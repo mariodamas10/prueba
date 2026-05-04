@@ -1,0 +1,95 @@
+// CipherBit monorepo pipeline – air-gapped environment
+// All images and artifacts are pulled from the internal registry/mirror only.
+
+pipeline {
+    agent {
+        label 'docker'
+    }
+
+    environment {
+        REGISTRY        = 'registry.internal:5000'
+        PIP_INDEX_URL   = 'http://pypi.internal/simple/'
+        NPM_REGISTRY    = 'http://npm.internal/'
+        DOCKER_CONFIG   = credentials('internal-registry-creds')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Verify offline artifacts') {
+            steps {
+                sh 'bash scripts/verify-offline.sh'
+            }
+        }
+
+        stage('Build') {
+            parallel {
+                stage('Ingestor') {
+                    steps {
+                        sh 'bash ci/scripts/build-ingestor.sh'
+                    }
+                }
+                stage('Backend') {
+                    steps {
+                        sh 'bash ci/scripts/build-backend.sh'
+                    }
+                }
+                stage('Frontend') {
+                    steps {
+                        sh 'bash ci/scripts/build-frontend.sh'
+                    }
+                }
+            }
+        }
+
+        stage('Test') {
+            parallel {
+                stage('Ingestor tests') {
+                    steps {
+                        sh """
+                            docker run --rm \
+                              -e PIP_INDEX_URL=${PIP_INDEX_URL} \
+                              ${REGISTRY}/cipherbit-ingestor:${BUILD_NUMBER} \
+                              pytest tests/ -v
+                        """
+                    }
+                }
+                stage('Backend tests') {
+                    steps {
+                        sh """
+                            docker run --rm \
+                              -e PIP_INDEX_URL=${PIP_INDEX_URL} \
+                              ${REGISTRY}/cipherbit-backend:${BUILD_NUMBER} \
+                              pytest tests/ -v
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Push to internal registry') {
+            steps {
+                sh """
+                    docker push ${REGISTRY}/cipherbit-ingestor:${BUILD_NUMBER}
+                    docker push ${REGISTRY}/cipherbit-backend:${BUILD_NUMBER}
+                    docker push ${REGISTRY}/cipherbit-frontend:${BUILD_NUMBER}
+                """
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        failure {
+            mail to: 'devops@internal.local',
+                 subject: "CipherBit build FAILED: ${BUILD_NUMBER}",
+                 body: "Check ${BUILD_URL} for details."
+        }
+    }
+}

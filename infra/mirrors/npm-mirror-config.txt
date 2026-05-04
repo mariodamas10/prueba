@@ -1,0 +1,14 @@
+# npm mirror configuration for air-gapped deployments.
+# Apply with: npm config set registry http://npm.internal/
+# Or place .npmrc in the project root / user home.
+#
+# Internal npm mirror: Verdaccio / Artifactory / Nexus running on npm.internal.
+# Ensure the mirror has been populated via scripts/cache-npm-deps.sh before use.
+
+registry=http://npm.internal/
+# strict-ssl=false          # uncomment if the mirror uses HTTP only
+# fetch-retry-mintimeout=10000
+# fetch-retry-maxtimeout=60000
+
+# For scoped packages, override per-scope if needed:
+# @myorg:registry=http://npm.internal/

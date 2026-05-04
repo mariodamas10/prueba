@@ -1,0 +1,36 @@
+version: "3.9"
+
+# Development overrides – mount source for hot-reload.
+# Run with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  ingestor:
+    build:
+      context: ../ingestor
+      args:
+        PIP_INDEX_URL: "${PIP_INDEX_URL:-http://pypi.internal/simple/}"
+        PIP_TRUSTED_HOST: "${PIP_TRUSTED_HOST:-pypi.internal}"
+    volumes:
+      - ../ingestor/src:/app/src
+    environment:
+      DEBUG: "true"
+
+  backend:
+    build:
+      context: ../backend
+      args:
+        PIP_INDEX_URL: "${PIP_INDEX_URL:-http://pypi.internal/simple/}"
+        PIP_TRUSTED_HOST: "${PIP_TRUSTED_HOST:-pypi.internal}"
+    volumes:
+      - ../backend/src:/app/src
+    environment:
+      DEBUG: "true"
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-http://npm.internal/}"
+    volumes:
+      - ../frontend/src:/app/src
+    environment:
+      NODE_ENV: development

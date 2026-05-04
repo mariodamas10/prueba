@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cipherbit-ingestor"
+version = "0.1.0"
+description = "Vulnerability data ingestor for CipherBit"
+requires-python = ">=3.12"
+# Pin exact versions – no ^ or ~ ranges; ranges are resolved offline via requirements.txt.lock.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.2.0",
+  "pytest-cov==5.0.0",
+  "ruff==0.4.4",
+  "mypy==1.10.0",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+strict = true

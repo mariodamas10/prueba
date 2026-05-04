@@ -1,0 +1,26 @@
+# Docker registry mirror configuration for air-gapped deployments.
+# Internal registry: Docker Registry v2 / Harbor / Nexus on registry.internal:5000.
+#
+# To configure the Docker daemon to use the internal mirror, add to /etc/docker/daemon.json:
+#
+#   {
+#     "insecure-registries": ["registry.internal:5000"],
+#     "registry-mirrors": ["http://registry.internal:5000"]
+#   }
+#
+# Then restart dockerd: systemctl restart docker
+
+registry:
+  host: registry.internal
+  port: 5000
+  protocol: http          # change to https when TLS is configured
+  insecure: true          # set to false once TLS certificates are provisioned
+
+  # Base images that must be pre-loaded (see scripts/cache-docker-images.sh):
+  required_images:
+    - python:3.12-slim
+    - node:20-alpine
+    - nginx:alpine
+
+  # Credentials (reference Jenkins credential ID or Vault path):
+  credentials_id: internal-registry-creds

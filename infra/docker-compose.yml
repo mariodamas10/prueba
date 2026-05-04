@@ -1,0 +1,29 @@
+version: "3.9"
+
+# Production composition – all images pulled from internal registry.
+services:
+  ingestor:
+    image: registry.internal:5000/cipherbit-ingestor:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    networks:
+      - cipherbit
+
+  backend:
+    image: registry.internal:5000/cipherbit-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    networks:
+      - cipherbit
+
+  frontend:
+    image: registry.internal:5000/cipherbit-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - cipherbit
+
+networks:
+  cipherbit:
+    driver: bridge

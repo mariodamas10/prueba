@@ -1,0 +1,85 @@
+# Air-gapped pre-commit configuration.
+# ALL hooks are LOCAL – no network access is required to install or run them.
+# Install: pip install pre-commit gitleaks  (on a networked machine, then transfer)
+#          pre-commit install --hook-type commit-msg
+#          pre-commit install
+
+repos:
+  # ── Secret scanning (local binary – must be pre-installed) ─────────────────
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks – secret detection
+        language: system
+        # gitleaks must be installed on the system PATH (offline binary).
+        entry: gitleaks detect --source . --redact --no-git
+        pass_filenames: false
+        stages: [pre-commit]
+
+  # ── Conventional commits (local script – no network) ──────────────────────
+  - repo: local
+    hooks:
+      - id: conventional-commits
+        name: conventional-commits – commit message format
+        language: script
+        # Minimal local check; replace with a pre-installed binary if available.
+        entry: scripts/check-commit-msg.sh
+        stages: [commit-msg]
+
+  # ── General file hygiene (built-in hooks, no external download) ───────────
+  - repo: local
+    hooks:
+      - id: trailing-whitespace
+        name: trailing-whitespace
+        language: system
+        entry: python3 -c "
+import sys, pathlib
+errors = []
+for f in sys.argv[1:]:
+    lines = pathlib.Path(f).read_text(errors='replace').splitlines()
+    for i, l in enumerate(lines, 1):
+        if l != l.rstrip():
+            errors.append(f'{f}:{i}: trailing whitespace')
+if errors:
+    print('\n'.join(errors)); sys.exit(1)
+"
+        types: [text]
+
+      - id: check-yaml
+        name: check-yaml
+        language: system
+        entry: python3 -c "
+import sys, yaml
+for f in sys.argv[1:]:
+    try:
+        yaml.safe_load_all(open(f))
+    except yaml.YAMLError as e:
+        print(f'{f}: {e}'); sys.exit(1)
+"
+        types: [yaml]
+
+      - id: check-json
+        name: check-json
+        language: system
+        entry: python3 -c "
+import sys, json
+for f in sys.argv[1:]:
+    try:
+        json.load(open(f))
+    except json.JSONDecodeError as e:
+        print(f'{f}: {e}'); sys.exit(1)
+"
+        types: [json]
+
+      - id: detect-private-key
+        name: detect-private-key
+        language: system
+        entry: python3 -c "
+import sys, re, pathlib
+pattern = re.compile(r'-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----')
+for f in sys.argv[1:]:
+    text = pathlib.Path(f).read_text(errors='replace')
+    if pattern.search(text):
+        print(f'{f}: possible private key detected'); sys.exit(1)
+"
+        types: [text]

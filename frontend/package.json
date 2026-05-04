@@ -1,0 +1,13 @@
+{
+  "name": "cipherbit-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo TODO",
+    "build": "echo TODO",
+    "test": "echo TODO",
+    "lint": "echo TODO"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

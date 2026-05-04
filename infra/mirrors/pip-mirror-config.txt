@@ -1,0 +1,17 @@
+# pip mirror configuration for air-gapped deployments.
+# Place this file at ~/.config/pip/pip.conf (Linux) or %APPDATA%\pip\pip.ini (Windows).
+#
+# Internal PyPI mirror: Devpi / Artifactory / Nexus running on pypi.internal.
+# Ensure the mirror has been populated via scripts/cache-pip-deps.sh before use.
+
+[global]
+index-url = http://pypi.internal/simple/
+trusted-host = pypi.internal
+no-cache-dir = false
+timeout = 30
+retries = 3
+
+# Disable checking PyPI for new versions (fully offline).
+# Uncomment on fully isolated hosts:
+# no-index = true
+# find-links = /opt/cipherbit/pip-packages/

@@ -1,0 +1,8 @@
+# Pre-resolved, pinned dependency list for the backend service.
+# Generated with: pip-compile --generate-hashes pyproject.toml
+# DO NOT edit version ranges here – update pyproject.toml and re-run pip-compile on a networked machine,
+# then copy this file into the repo for air-gapped builds.
+
+# TODO: populate with actual pinned + hashed requirements, e.g.:
+# fastapi==0.111.0 \
+#     --hash=sha256:...
