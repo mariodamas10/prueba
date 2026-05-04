@@ -1,0 +1,22 @@
+{
+  "issues": [
+    {
+      "checker": "USE_AFTER_FREE",
+      "checkerName": "Use After Free",
+      "description": "Use after free detected",
+      "impact": "High",
+      "cwe": 416,
+      "file": "src/main.c",
+      "lineNumber": 42,
+      "function": "handle_request",
+      "events": [
+        {
+          "file": "src/main.c",
+          "lineNumber": 40,
+          "description": "Allocation site",
+          "function": "handle_request"
+        }
+      ]
+    }
+  ]
+}

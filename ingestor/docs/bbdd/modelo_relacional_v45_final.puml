@@ -1,0 +1,371 @@
+@startuml
+
+'======================================================
+' DIAGRAMA ER  —  Plataforma DevSecOps escalable
+' Modelo Relacional v4.5  |  PostgreSQL
+'
+' * = NOT NULL     sin * = nullable
+' Enumeraciones omitidas del diagrama (ver schema DDL)
+'
+' Cardinalidades crow's foot:
+'   FK NOT NULL  →  padre ||--o{  hijo
+'   FK nullable  →  padre |o--o{  hijo
+'   FK NOT NULL + mínimo 1  →  padre ||--|{  hijo
+'======================================================
+
+top to bottom direction
+
+skinparam entityFontSize 9
+skinparam entityFontName Arial
+skinparam entityBorderColor #2874A6
+skinparam entityBackgroundColor #FFFFFF
+skinparam entityHeaderBackgroundColor #D6EAF8
+skinparam ArrowColor #2874A6
+skinparam ArrowThickness 1.2
+skinparam linetype ortho
+skinparam nodesep 42
+skinparam ranksep 52
+skinparam shadowing false
+
+hide circle
+hide empty methods
+
+'------------------------------------------------------
+' RANGO 0 — Raíces sin FK entrante
+'------------------------------------------------------
+
+entity "project" as P {
+  * id             : UUID <<PK>>
+  --
+  * name           : VARCHAR(200)
+    repo_url       : TEXT
+  * language       : VARCHAR(80)
+  * platform_type  : PlatformType
+    description    : TEXT
+  * created_at     : TIMESTAMP
+  * updated_at     : TIMESTAMP
+}
+
+entity "vulnerability_bundle" as VB {
+  * id                 : UUID <<PK>>
+  --
+  * bundle_name        : VARCHAR(200)
+  * bundle_version     : VARCHAR(120)
+  * generated_at       : TIMESTAMP
+    imported_at        : TIMESTAMP
+    valid_until        : TIMESTAMP
+  * sha256             : CHAR(64)
+  * signature_verified : BOOLEAN
+  * status             : BundleStatus
+  * source_host_label  : VARCHAR(120)
+    import_method      : VARCHAR(120)
+    metadata_path      : TEXT
+    notes              : TEXT
+}
+
+entity "vulnerability" as V {
+  * id               : UUID <<PK>>
+  --
+  * vulnerability_id : VARCHAR(100)
+  * source           : VARCHAR(80)
+    title            : TEXT
+    description      : TEXT
+  * base_severity    : SeverityLevel
+    cvss_score       : NUMERIC(3,1)
+    epss_score       : NUMERIC(7,5)
+    epss_percentile  : NUMERIC(7,5)
+    cwe_ids          : TEXT
+    published_at     : TIMESTAMP
+    modified_at      : TIMESTAMP
+  --
+  UNIQUE(source, vulnerability_id)
+}
+
+'------------------------------------------------------
+' RANGO 1 — Ejecución
+'------------------------------------------------------
+
+entity "analysis_execution" as AE {
+  * id                      : UUID <<PK>>
+  --
+  * project_id              : UUID <<FK>>
+    vulnerability_bundle_id : UUID <<FK>>
+  * execution_type          : ExecutionType
+    pipeline_id             : VARCHAR(120)
+    build_number            : INTEGER
+    branch                  : VARCHAR(160)
+    commit_sha              : VARCHAR(64)
+  * started_at              : TIMESTAMP
+    finished_at             : TIMESTAMP
+  * status                  : ExecutionStatus
+    trigger_type            : VARCHAR(80)
+    notes                   : TEXT
+}
+
+'------------------------------------------------------
+' RANGO 2 — Motor central
+'------------------------------------------------------
+
+entity "tool_run" as TR {
+  * id              : UUID <<PK>>
+  --
+  * execution_id    : UUID <<FK>>
+  * tool_name       : VARCHAR(120)
+  * tool_version    : VARCHAR(120)
+  * started_at      : TIMESTAMP
+    finished_at     : TIMESTAMP
+    duration_sec    : INTEGER
+    exit_code       : INTEGER
+  * status          : ExecutionStatus
+    config_hash     : CHAR(64)
+    command_summary : TEXT
+}
+
+entity "product_component" as PC {
+  * id                           : UUID <<PK>>
+  --
+  * execution_id                 : UUID <<FK>>
+  * name                         : VARCHAR(220)
+    version                      : VARCHAR(120)
+    purl                         : TEXT
+    cpe                          : TEXT
+  * component_role               : ComponentRole
+  * included_in_product_build    : BOOLEAN
+  * included_in_runtime_artifact : BOOLEAN
+  * confidence                   : NUMERIC(5,2)
+  * manually_reviewed            : BOOLEAN
+  * review_status                : ReviewStatus
+    notes                        : TEXT
+}
+
+'------------------------------------------------------
+' RANGO 3 — Hijos directos de tool_run
+'------------------------------------------------------
+
+entity "sast_finding" as SASTF {
+  * id                : UUID <<PK>>
+  --
+  * tool_run_id       : UUID <<FK>>
+  * rule_id           : VARCHAR(200)
+  * rule_name         : VARCHAR(200)
+  * message           : TEXT
+  * severity          : SeverityLevel
+    security_severity : NUMERIC(3,1)
+    precision         : VARCHAR(80)
+    category          : VARCHAR(120)
+    cwe_ids           : TEXT
+  * status            : FindingStatus
+}
+
+entity "compliance_finding" as CF {
+  * id          : UUID <<PK>>
+  --
+  * tool_run_id : UUID <<FK>>
+  * standard    : VARCHAR(120)
+  * rule_id     : VARCHAR(160)
+  * rule_name   : VARCHAR(220)
+  * message     : TEXT
+  * severity    : SeverityLevel
+  * file_path   : TEXT
+  * start_line  : INTEGER
+  * status      : FindingStatus
+}
+
+entity "secret_finding" as SF {
+  * id              : UUID <<PK>>
+  --
+  * tool_run_id     : UUID <<FK>>
+  * detector        : VARCHAR(120)
+  * rule_id         : VARCHAR(200)
+    description     : TEXT
+  * file_path       : TEXT
+  * start_line      : INTEGER
+    end_line        : INTEGER
+  * redaction_state : VARCHAR(80)
+  * status          : FindingStatus
+}
+
+entity "artifact" as A {
+  * id               : UUID <<PK>>
+  --
+  * tool_run_id      : UUID <<FK>>
+  * artifact_type    : ArtifactType
+  * logical_name     : VARCHAR(200)
+  * storage_uri      : TEXT
+    sha256           : CHAR(64)
+    size_bytes       : BIGINT
+  * retention_policy : VARCHAR(120)
+  * created_at       : TIMESTAMP
+}
+
+entity "fuzzing_result" as FR {
+  * id                      : UUID <<PK>>
+  --
+  * tool_run_id             : UUID <<FK>>
+  * harness_name            : VARCHAR(200)
+  * corpus_count            : INTEGER
+  * persistent_corpus_used  : BOOLEAN
+  * persistent_synced       : BOOLEAN
+  * execs_total             : BIGINT
+    execs_per_sec           : NUMERIC(12,2)
+    coverage_units          : INTEGER
+    peak_rss_mb             : INTEGER
+  * status                  : ExecutionStatus
+}
+
+'------------------------------------------------------
+' RANGO 4 — Hijos de rango 3 (A, SASTF, FR) + CSE
+'------------------------------------------------------
+
+entity "sast_finding_location" as SASTFL {
+  * id            : UUID <<PK>>
+  --
+  * finding_id    : UUID <<FK>>
+  * file_path     : TEXT
+  * start_line    : INTEGER
+    end_line      : INTEGER
+    start_column  : INTEGER
+    end_column    : INTEGER
+    function_name : VARCHAR(200)
+    message       : TEXT
+}
+
+entity "component_source_evidence" as CSE {
+  * id                   : UUID <<PK>>
+  --
+  * product_component_id : UUID <<FK>>
+  * source_type          : SourceType
+    tool_run_id          : UUID <<FK>>
+    artifact_id          : UUID <<FK>>
+    raw_component_ref    : TEXT
+    raw_name             : VARCHAR(220)
+    raw_version          : VARCHAR(120)
+    raw_purl             : TEXT
+    raw_cpe              : TEXT
+    evidence_path        : TEXT
+  * confidence           : NUMERIC(5,2)
+}
+
+entity "fuzzing_crash" as FC {
+  * id                : UUID <<PK>>
+  --
+  * fuzzing_result_id : UUID <<FK>>
+    crash_artifact_id : UUID <<FK>>
+    signal            : VARCHAR(80)
+    sanitizer         : VARCHAR(120)
+  * crash_type        : VARCHAR(160)
+    stacktrace_hash   : CHAR(64)
+  * status            : FindingStatus
+}
+
+entity "firmware_analysis_result" as FAR {
+  * id                   : UUID <<PK>>
+  --
+  * tool_run_id          : UUID <<FK>>
+  * firmware_artifact_id : UUID <<FK>>
+  * target_type          : VARCHAR(80)
+    modules_executed     : INTEGER
+    findings_count       : INTEGER
+  * cve_binary_tool_used : BOOLEAN
+  * sbom_generated       : BOOLEAN
+}
+
+entity "hardening_result" as HR {
+  * id             : UUID <<PK>>
+  --
+  * tool_run_id    : UUID <<FK>>
+  * artifact_id    : UUID <<FK>>
+  * binary_path    : TEXT
+  * arch           : VARCHAR(80)
+  * nx             : BOOLEAN
+  * pie            : BOOLEAN
+  * relro          : VARCHAR(80)
+  * canary         : BOOLEAN
+  * fortify_source : BOOLEAN
+  * stripped       : BOOLEAN
+  * passed         : BOOLEAN
+}
+
+'------------------------------------------------------
+' RANGO 5 — sca_finding (máximo padre en rango 4: CSE)
+'------------------------------------------------------
+
+entity "sca_finding" as SCAF {
+  * id                   : UUID <<PK>>
+  --
+  * tool_run_id          : UUID <<FK>>
+  * product_component_id : UUID <<FK>>
+  * vulnerability_id     : UUID <<FK>>
+    source_evidence_id   : UUID <<FK>>
+  * match_type           : VARCHAR(120)
+  * reported_severity    : SeverityLevel
+  * detection_phase      : DetectionPhase
+  * product_impact       : BOOLEAN
+  * fix_available        : BOOLEAN
+    fix_versions         : TEXT
+  * status               : FindingStatus
+    evidence             : TEXT
+}
+
+'======================================================
+' RELACIONES  (crow's foot)
+'======================================================
+
+' -- Rango 0 → 1 --
+P    ||--o{  AE    : ""
+VB   |o--o{  AE    : ""
+
+' -- Rango 1 → 2 --
+AE   ||--o{  TR    : ""
+AE   ||--o{  PC    : ""
+
+' -- Rango 2 → 3 --
+TR   ||--o{  SASTF : ""
+TR   ||--o{  CF    : ""
+TR   ||--o{  SF    : ""
+TR   ||--o{  A     : ""
+TR   ||--o{  FR    : ""
+
+' -- Rango 3 → 4 --
+SASTF||--|{  SASTFL: ""
+PC   ||--|{  CSE   : ""
+TR   |o--o{  CSE   : ""
+A    |o--o{  CSE   : ""
+FR   ||--o{  FC    : ""
+A    |o--o{  FC    : ""
+TR   ||--o{  FAR   : ""
+A    ||--o{  FAR   : ""
+TR   ||--o{  HR    : ""
+A    ||--o{  HR    : ""
+
+' -- Rango 4 → 5 --
+TR   ||--o{  SCAF  : ""
+PC   ||--o{  SCAF  : ""
+CSE  |o--o{  SCAF  : ""
+V    ||--o{  SCAF  : ""
+
+'======================================================
+' ANCLAJES (top to bottom)
+' -[hidden]right- = mismo rango, más a la derecha
+' -[hidden]down-  = fuerza al siguiente rango
+'======================================================
+
+' Rango 0: P (izq) | VB (izq-centro) — V flota a la dcha naturalmente junto a SCAF
+P   -[hidden]right- VB
+
+' Rango 2: TR (izq) | PC (dcha)
+TR  -[hidden]right- PC
+
+' Rango 3 (izq → dcha): SASTF | CF | SF | A | FR
+SASTF -[hidden]right- CF
+CF    -[hidden]right- SF
+SF    -[hidden]right- A
+A     -[hidden]right- FR
+
+' Rango 4 (izq → dcha): SASTFL | FC | FAR | HR | CSE
+SASTFL -[hidden]right- FC
+FC     -[hidden]right- FAR
+FAR    -[hidden]right- HR
+HR     -[hidden]right- CSE
+
+@enduml

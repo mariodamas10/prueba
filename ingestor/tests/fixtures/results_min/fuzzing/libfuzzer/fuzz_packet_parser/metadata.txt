@@ -1,0 +1,5 @@
+corpus_count: 8
+execs_total: 500
+execs_per_sec: 100.0
+coverage_units: 200
+peak_rss_mb: 96

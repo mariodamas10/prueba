@@ -1,0 +1,12 @@
+[
+  {
+    "Description": "Hardcoded token",
+    "StartLine": 5,
+    "EndLine": 5,
+    "File": "src/secret.c",
+    "RuleID": "generic-api-key",
+    "Detector": "generic-api-key",
+    "Secret": "SHOULD_NOT_BE_STORED",
+    "Match": "SHOULD_NOT_BE_STORED"
+  }
+]

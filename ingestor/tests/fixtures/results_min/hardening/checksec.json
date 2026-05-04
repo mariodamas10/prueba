@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "file": "build/src/mosquitto",
+      "arch": "x86_64",
+      "nx": "enabled",
+      "pie": "pie",
+      "relro": "full",
+      "canary": "enabled",
+      "fortify_source": "enabled",
+      "stripped": "no"
+    }
+  ]
+}

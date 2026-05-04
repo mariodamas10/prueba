@@ -1,0 +1,2 @@
+cve_counter,modules_executed,sbom_generated,cve_binary_tool_used
+15,,true,false

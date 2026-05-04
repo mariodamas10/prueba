@@ -1,0 +1,25 @@
+{
+  "matches": [
+    {
+      "vulnerability": {
+        "id": "CVE-2020-0001",
+        "severity": "High",
+        "description": "Example vulnerability",
+        "cvss": [
+          { "version": "3.1", "metrics": { "baseScore": 7.5 } }
+        ],
+        "fix": { "versions": ["1.2.3"] },
+        "dataSource": "https://nvd.nist.gov"
+      },
+      "artifact": {
+        "name": "libfoo",
+        "version": "1.0.0",
+        "purl": "pkg:generic/libfoo@1.0.0",
+        "cpe": "cpe:2.3:a:libfoo:libfoo:1.0.0:*:*:*:*:*:*:*"
+      },
+      "matchDetails": [
+        { "type": "exact-direct-match" }
+      ]
+    }
+  ]
+}
