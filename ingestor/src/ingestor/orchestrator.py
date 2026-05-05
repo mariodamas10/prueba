@@ -389,22 +389,22 @@ def ingest(config: IngestConfig) -> IngestSummary:
                     fortify_source=result.fortify_source,
                     stripped=result.stripped,
                     passed=result.passed,
-                )
+            )
 
             if parsed.firmware_summary:
-                summary = parsed.firmware_summary
-                tool_run_id = tool_run_ids.get(summary.run_key or summary.tool_name)
-                artifact_id = artifact_ids.get(summary.firmware_artifact_path)
+                firmware_summary = parsed.firmware_summary
+                tool_run_id = tool_run_ids.get(firmware_summary.run_key or firmware_summary.tool_name)
+                artifact_id = artifact_ids.get(firmware_summary.firmware_artifact_path)
                 if tool_run_id and artifact_id:
                     insert_firmware_analysis_result(
                         cursor,
                         tool_run_id=tool_run_id,
                         firmware_artifact_id=artifact_id,
-                        target_type=summary.target_type,
-                        modules_executed=summary.modules_executed,
-                        findings_count=summary.findings_count,
-                        cve_binary_tool_used=summary.cve_binary_tool_used,
-                        sbom_generated=summary.sbom_generated,
+                        target_type=firmware_summary.target_type,
+                        modules_executed=firmware_summary.modules_executed,
+                        findings_count=firmware_summary.findings_count,
+                        cve_binary_tool_used=firmware_summary.cve_binary_tool_used,
+                        sbom_generated=firmware_summary.sbom_generated,
                     )
                 else:
                     logger.warning("Skipping firmware summary without tool_run or artifact")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -136,3 +137,63 @@ def test_firmware_summary_uses_real_emba_csv_logs_format(tmp_path):
     assert parsed.firmware_summary.modules_executed is None
     assert parsed.firmware_summary.cve_binary_tool_used is True
     assert parsed.firmware_summary.sbom_generated is True
+
+
+def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkeypatch):
+    from ingestor.config import IngestConfig
+    import ingestor.orchestrator as orchestrator
+
+    emba_dir = tmp_path / "emba"
+    firmware_dir = tmp_path / "firmware"
+    emba_dir.mkdir()
+    firmware_dir.mkdir()
+    (emba_dir / "f50_base_aggregator.csv").write_text(
+        "cve_counter\n15\n",
+        encoding="utf-8",
+    )
+    firmware_path = firmware_dir / "mosquitto-rootfs.tar.gz"
+    firmware_path.write_bytes(b"")
+
+    class FakeDatabase:
+        @contextmanager
+        def transaction(self):
+            yield object()
+
+    inserted_firmware: dict[str, object] = {}
+
+    monkeypatch.setattr(orchestrator, "Database", lambda dsn: FakeDatabase())
+    monkeypatch.setattr(orchestrator, "_resolve_vulnerability_bundle", lambda results_dir: None)
+    monkeypatch.setattr(orchestrator, "get_or_create_project", lambda *args, **kwargs: "project-id")
+    monkeypatch.setattr(orchestrator, "create_analysis_execution", lambda *args, **kwargs: "execution-id")
+    monkeypatch.setattr(orchestrator, "create_tool_run", lambda *args, **kwargs: "tool-run-id")
+    monkeypatch.setattr(orchestrator, "register_artifact", lambda *args, **kwargs: f"artifact-{kwargs['logical_name']}")
+    monkeypatch.setattr(orchestrator, "update_analysis_execution_status", lambda *args, **kwargs: None)
+
+    def fake_insert_firmware_analysis_result(*args, **kwargs):
+        inserted_firmware.update(kwargs)
+        return "firmware-result-id"
+
+    monkeypatch.setattr(
+        orchestrator,
+        "insert_firmware_analysis_result",
+        fake_insert_firmware_analysis_result,
+    )
+
+    summary = orchestrator.ingest(
+        IngestConfig(
+            results_dir=tmp_path,
+            dsn="postgresql://example",
+            project_name="test-project",
+            repo_url=None,
+            branch=None,
+            commit_sha=None,
+            pipeline_id="pipeline-id",
+            build_number=44,
+            execution_type="manual_probe",
+            trigger_type="manual",
+        )
+    )
+
+    assert summary.firmware_summary_detected == 1
+    assert summary.artifacts_detected == 2
+    assert inserted_firmware["target_type"] == "rootfs_tar"
