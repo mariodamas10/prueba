@@ -10,9 +10,12 @@ def insert_firmware_analysis_result(
     target_type: str,
     modules_executed: Optional[int],
     findings_count: Optional[int],
-    cve_binary_tool_used: bool,
-    sbom_generated: bool,
+    cve_binary_tool_used: Optional[bool],
+    sbom_generated: Optional[bool],
 ) -> str:
+    cve_binary_tool_used = bool(cve_binary_tool_used)
+    sbom_generated = bool(sbom_generated)
+
     cursor.execute(
         """
         INSERT INTO firmware_analysis_result (

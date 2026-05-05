@@ -24,3 +24,45 @@ def test_emba_f50_no_modules(fixtures_dir):
     summary = parse_f50_aggregator(path)
     assert summary is not None
     assert summary.modules_executed is None
+
+
+def test_emba_f50_semicolon_key_value_csv(tmp_path):
+    path = tmp_path / "f50_base_aggregator.csv"
+    path.write_text(
+        "\n".join(
+            [
+                "architecture_verified;x64/EL;NA;NA",
+                "files;13;NA;NA",
+                "directories;19;NA;NA",
+                "cve_counter;15;NA;NA",
+                "cve_high;10;3;NA;NA",
+                "cve_medium;4;NA;NA",
+                "exploits;3;NA;NA",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    summary = parse_f50_aggregator(path)
+
+    assert summary is not None
+    assert summary.findings_count == 15
+    assert summary.modules_executed is None
+    assert summary.cve_binary_tool_used is None
+    assert summary.sbom_generated is None
+
+
+def test_emba_f50_text_strips_ansi_and_detects_cve_count_and_sbom(tmp_path):
+    path = tmp_path / "f50_base_aggregator.txt"
+    path.write_text(
+        "\x1b[32mIdentified 15 CVE entries\x1b[0m\n"
+        "SBOM including 42 software components\n",
+        encoding="utf-8",
+    )
+
+    summary = parse_f50_aggregator(path)
+
+    assert summary is not None
+    assert summary.findings_count == 15
+    assert summary.modules_executed is None
+    assert summary.sbom_generated is True

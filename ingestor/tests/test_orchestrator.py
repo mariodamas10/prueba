@@ -99,3 +99,40 @@ def test_firmware_artifact_registered(tmp_path):
         artifact.path == str(firmware_path) and artifact.artifact_type == "firmware_archive"
         for artifact in parsed.artifacts
     )
+
+
+def test_firmware_summary_uses_real_emba_csv_logs_format(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    emba_dir = tmp_path / "emba"
+    csv_logs_dir = emba_dir / "csv_logs"
+    firmware_dir = tmp_path / "firmware"
+    csv_logs_dir.mkdir(parents=True)
+    firmware_dir.mkdir()
+
+    (csv_logs_dir / "f50_base_aggregator.csv").write_text(
+        "\n".join(
+            [
+                "architecture_verified;x64/EL;NA;NA",
+                "files;13;NA;NA",
+                "directories;19;NA;NA",
+                "cve_counter;15;NA;NA",
+                "cve_high;10;3;NA;NA",
+                "cve_medium;4;NA;NA",
+                "sbom_generated;true;NA;NA",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    (emba_dir / "f17_cve_bin_tool.txt").write_text("used\n", encoding="utf-8")
+    firmware_path = firmware_dir / "mosquitto-rootfs.tar.gz"
+    firmware_path.write_bytes(b"")
+
+    parsed = parse_results(tmp_path)
+
+    assert parsed.firmware_summary is not None
+    assert parsed.firmware_summary.target_type == "rootfs_tar"
+    assert parsed.firmware_summary.findings_count == 15
+    assert parsed.firmware_summary.modules_executed is None
+    assert parsed.firmware_summary.cve_binary_tool_used is True
+    assert parsed.firmware_summary.sbom_generated is True

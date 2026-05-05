@@ -681,6 +681,7 @@ def _parse_sbom_inventory(ctx: ParseContext) -> None:
 
 
 def _parse_emba(ctx: ParseContext) -> None:
+    emba_sbom_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
     emba_vex_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_vex_sbom.json"
     if emba_vex_path.exists():
         ctx.ensure_tool("emba/vex", "emba")
@@ -692,18 +693,28 @@ def _parse_emba(ctx: ParseContext) -> None:
     else:
         logger.info("Missing EMBA VEX SBOM")
 
-    f50_csv = ctx.results_dir / "emba" / "f50_base_aggregator.csv"
-    f50_txt = ctx.results_dir / "emba" / "f50_base_aggregator.txt"
-    f50_path = f50_csv if f50_csv.exists() else f50_txt if f50_txt.exists() else None
+    f50_candidates = [
+        ctx.results_dir / "emba" / "f50_base_aggregator.csv",
+        ctx.results_dir / "emba" / "csv_logs" / "f50_base_aggregator.csv",
+        ctx.results_dir / "emba" / "f50_base_aggregator.txt",
+    ]
+    f50_path = next((candidate for candidate in f50_candidates if candidate.exists()), None)
     if f50_path:
         ctx.ensure_tool("emba/f50", "emba")
         ctx.add_artifact("emba/f50", "text_report", f50_path)
         f50_data = parse_f50_aggregator(f50_path)
         firmware_artifact = _find_firmware_artifact(ctx.results_dir)
         if firmware_artifact:
-            emba_sbom_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
-            emba_vex_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_vex_sbom.json"
-            sbom_generated = emba_sbom_path.exists() or emba_vex_path.exists()
+            cve_binary_tool_used = (
+                f50_data.cve_binary_tool_used
+                if f50_data and f50_data.cve_binary_tool_used is not None
+                else _infer_cve_binary_tool_used(ctx.results_dir, emba_vex_path)
+            )
+            sbom_generated = bool(
+                (f50_data.sbom_generated if f50_data and f50_data.sbom_generated is not None else False)
+                or emba_sbom_path.exists()
+                or emba_vex_path.exists()
+            )
             ctx.add_artifact(
                 "emba/f50",
                 _artifact_type_for_firmware(firmware_artifact),
@@ -716,8 +727,8 @@ def _parse_emba(ctx: ParseContext) -> None:
                 target_type=_target_type_for_firmware(firmware_artifact),
                 modules_executed=f50_data.modules_executed if f50_data else None,
                 findings_count=f50_data.findings_count if f50_data else None,
-                cve_binary_tool_used=f50_data.cve_binary_tool_used if f50_data else False,
-                sbom_generated=sbom_generated,
+                cve_binary_tool_used=bool(cve_binary_tool_used),
+                sbom_generated=bool(sbom_generated),
             )
         else:
             logger.warning("EMBA summary found but firmware artifact not detected")
@@ -856,6 +867,26 @@ def _target_type_for_firmware(path: Path) -> str:
     if suffix in {".img"}:
         return "firmware_image"
     return "elf_binary"
+
+
+def _infer_cve_binary_tool_used(results_dir: Path, emba_vex_path: Path) -> bool:
+    """
+    Infer whether EMBA incorporated CVE-Binary-Tool evidence.
+
+    The f50 aggregator does not always expose this value as an explicit boolean.
+    In this pipeline, the EMBA CycloneDX VEX SBOM is the source used for firmware CVEs.
+    If it exists, or if EMBA f17 CVE-Binary-Tool artifacts exist, we treat the capability
+    as used.
+    """
+    emba_dir = results_dir / "emba"
+    evidence_paths = [
+        emba_vex_path,
+        emba_dir / "f17_cve_bin_tool",
+        emba_dir / "f17_cve_bin_tool.txt",
+        emba_dir / "html-report" / "f17_cve_bin_tool",
+        emba_dir / "html-report" / "f17_cve_bin_tool" / "res",
+    ]
+    return any(path.exists() for path in evidence_paths)
 
 
 def _collect_firmware_candidates(firmware_dir: Path) -> list[Path]:
