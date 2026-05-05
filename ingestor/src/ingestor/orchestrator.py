@@ -58,6 +58,11 @@ from .loaders.vulnerability_bundle_loader import upsert_vulnerability_bundle
 
 logger = logging.getLogger(__name__)
 
+LEGACY_BUNDLE_MANIFEST_PATHS = [
+    Path("/opt/devsecops-lab/vuln-dbs/current-bundle-manifest.json"),
+    Path("/opt/devsecops-lab/imports/current-bundle-manifest.json"),
+]
+
 
 def ingest(config: IngestConfig) -> IngestSummary:
     config.validate()
@@ -728,6 +733,17 @@ def _parse_sca(ctx: ParseContext) -> None:
     else:
         logger.info("Missing Grype vendor JSON")
 
+    grype_emba_path = ctx.results_dir / "sca" / "grype-emba.json"
+    if grype_emba_path.exists():
+        ctx.ensure_tool("grype/emba", "grype")
+        ctx.add_artifact("grype/emba", "json", grype_emba_path)
+        comps, vulns, finds = parse_grype(grype_emba_path, detection_phase="firmware")
+        ctx.raw_components.extend([replace(c, run_key="grype/emba") for c in comps])
+        ctx.vulnerabilities.extend(vulns)
+        ctx.sca_findings.extend([replace(f, run_key="grype/emba") for f in finds])
+    else:
+        logger.info("Missing Grype EMBA JSON")
+
     owasp_path = ctx.results_dir / "sca" / "owaspdc.json"
     if owasp_path.exists():
         ctx.ensure_tool("owaspdc", "owaspdc")
@@ -1068,13 +1084,10 @@ def _select_evidence_id(
 
 
 def _resolve_vulnerability_bundle(results_dir: Path) -> Optional[VulnerabilityBundleSpec]:
-    manifest_paths = [
-        Path("/opt/devsecops-lab/vuln-dbs/current-bundle-manifest.json"),
-        Path("/opt/devsecops-lab/imports/current-bundle-manifest.json"),
-    ]
-    for path in manifest_paths:
-        spec = _bundle_from_manifest(path)
+    for path in _bundle_manifest_candidates(results_dir):
+        spec = _bundle_from_manifest(path, require_contents=True)
         if spec:
+            logger.info("Loaded vulnerability bundle metadata from %s", path)
             return spec
 
     grype_status_path = results_dir / "sca" / "grype-db-status.json"
@@ -1082,32 +1095,96 @@ def _resolve_vulnerability_bundle(results_dir: Path) -> Optional[VulnerabilityBu
     if spec:
         return spec
 
+    for path in LEGACY_BUNDLE_MANIFEST_PATHS:
+        spec = _bundle_from_manifest(path, require_contents=False)
+        if spec:
+            logger.info("Loaded vulnerability bundle metadata from %s", path)
+            return spec
+
     logger.info("No vulnerability bundle metadata found")
     return None
 
 
-def _bundle_from_manifest(path: Path) -> Optional[VulnerabilityBundleSpec]:
+def _bundle_manifest_candidates(results_dir: Path) -> list[Path]:
+    relative_candidates = [
+        Path("current-bundle-manifest.json"),
+        Path("metadata") / "current-bundle-manifest.json",
+        Path("sca") / "current-bundle-manifest.json",
+        Path("sca") / "vulnerability-bundle.json",
+        Path("metadata") / "vulnerability-bundle.json",
+    ]
+    metadata_candidates = [
+        Path("metadata") / "current-bundle-manifest.json",
+        Path("metadata") / "vulnerability-bundle.json",
+    ]
+
+    candidates: list[Path] = []
+    seen: set[Path] = set()
+
+    def add(candidate: Path) -> None:
+        resolved = candidate.resolve() if candidate.exists() else candidate
+        if resolved in seen:
+            return
+        seen.add(resolved)
+        candidates.append(candidate)
+
+    for relative in relative_candidates:
+        add(results_dir / relative)
+
+    for base in results_dir.parents:
+        for relative in metadata_candidates:
+            add(base / relative)
+
+    return candidates
+
+
+def _bundle_from_manifest(path: Path, require_contents: bool = True) -> Optional[VulnerabilityBundleSpec]:
     if not path.exists():
         return None
     data = read_json(path)
     if not isinstance(data, dict):
         return None
     payload = data.get("bundle") if isinstance(data.get("bundle"), dict) else data
+    if require_contents and "contents" not in payload and "contents" not in data:
+        logger.warning("Ignoring bundle manifest without contents: %s", path)
+        return None
 
     bundle_name = _first_manifest_value(payload, ["bundle_name", "bundleName", "name"])
-    bundle_version = _first_manifest_value(payload, ["bundle_version", "bundleVersion", "version"])
     generated_at = _parse_datetime(
-        _first_manifest_value(payload, ["generated_at", "generatedAt", "created_at", "createdAt"])
+        _first_manifest_value(
+            payload,
+            [
+                "generated_at",
+                "generatedAt",
+                "generated_at_utc",
+                "generatedAtUtc",
+                "created_at",
+                "createdAt",
+            ],
+        )
     )
-    sha256 = _first_manifest_value(payload, ["sha256", "checksum", "sha"]) or ""
+    bundle_version = _first_manifest_value(
+        payload,
+        ["bundle_version", "bundleVersion", "version"],
+    )
+    if not bundle_version and generated_at:
+        bundle_version = generated_at.strftime("%Y%m%dT%H%M%SZ")
+    if not bundle_version:
+        bundle_version = _first_manifest_value(payload, ["generated_at_utc", "generatedAtUtc"])
+    if generated_at is None and bundle_version:
+        generated_at = _parse_bundle_version_datetime(bundle_version)
+    if generated_at is None:
+        generated_at = _file_mtime_datetime(path)
+    sha256 = _first_manifest_value(payload, ["sha256", "checksum", "sha"]) or file_info(path)[0] or ""
     source_host_label = _first_manifest_value(
         payload, ["source_host_label", "sourceHostLabel", "source", "host"]
-    )
+    ) or "monitoring-snapshot"
     if not (bundle_name and bundle_version and generated_at and sha256 and source_host_label):
+        logger.warning("Ignoring incomplete bundle manifest: %s", path)
         return None
 
     imported_at = _parse_datetime(
-        _first_manifest_value(payload, ["imported_at", "importedAt"])
+        _first_manifest_value(payload, ["imported_at", "importedAt", "imported_at_utc", "importedAtUtc"])
     )
     valid_until = _parse_datetime(
         _first_manifest_value(payload, ["valid_until", "validUntil", "expires_at", "expiresAt"])
@@ -1136,6 +1213,26 @@ def _bundle_from_manifest(path: Path) -> Optional[VulnerabilityBundleSpec]:
         metadata_path=metadata_path,
         notes=notes,
     )
+
+
+def _parse_bundle_version_datetime(value: str) -> Optional[datetime]:
+    parsed = _parse_datetime(value)
+    if parsed:
+        return parsed
+    text = value.strip()
+    for fmt in ("%Y%m%dT%H%M%SZ", "%Y%m%d%H%M%S", "%Y%m%d"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def _file_mtime_datetime(path: Path) -> Optional[datetime]:
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    except OSError:
+        return None
 
 
 def _bundle_from_grype_status(path: Path) -> Optional[VulnerabilityBundleSpec]:

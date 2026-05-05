@@ -229,6 +229,135 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
     assert codeql_run.exit_code == 0
 
 
+def test_grype_emba_monitoring_result_is_parsed_as_firmware(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    sca_dir = tmp_path / "sca"
+    sca_dir.mkdir()
+    (sca_dir / "grype-emba.json").write_text(
+        json.dumps(
+            {
+                "matches": [
+                    {
+                        "vulnerability": {
+                            "id": "CVE-2024-0001",
+                            "severity": "High",
+                            "description": "Firmware CVE",
+                        },
+                        "artifact": {
+                            "id": "pkg:deb/debian/openssl@3.0.0",
+                            "name": "openssl",
+                            "version": "3.0.0",
+                            "purl": "pkg:deb/debian/openssl@3.0.0",
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    parsed = parse_results(tmp_path)
+
+    assert any(run.run_key == "grype/emba" for run in parsed.tool_runs)
+    assert len(parsed.sca_findings) == 1
+    assert parsed.sca_findings[0].detection_phase == "firmware"
+    assert parsed.sca_findings[0].run_key == "grype/emba"
+
+
+def _write_bundle_manifest(path: Path, bundle_name: str = "vuln-intel-bundle-20260501T075803Z") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "bundle_name": bundle_name,
+                "generated_at_utc": "2026-05-01T07:58:03Z",
+                "source_host_label": "frontier-host",
+                "status": "active",
+                "contents": [
+                    {
+                        "name": "grype-db",
+                        "sha256": "a" * 64,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_resolve_bundle_from_ci_results_sca_manifest(tmp_path, monkeypatch):
+    import ingestor.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "LEGACY_BUNDLE_MANIFEST_PATHS", [])
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    _write_bundle_manifest(results_dir / "sca" / "current-bundle-manifest.json")
+
+    spec = orchestrator._resolve_vulnerability_bundle(results_dir)
+
+    assert spec is not None
+    assert spec.bundle_name == "vuln-intel-bundle-20260501T075803Z"
+    assert spec.bundle_version == "20260501T075803Z"
+    assert spec.source_host_label == "frontier-host"
+
+
+def test_resolve_bundle_from_offline_snapshot_metadata(tmp_path, monkeypatch):
+    import ingestor.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "LEGACY_BUNDLE_MANIFEST_PATHS", [])
+    results_dir = tmp_path / "monitoring" / "mosquitto" / "runs" / "17" / "etl" / "44" / "raw" / "results"
+    results_dir.mkdir(parents=True)
+    _write_bundle_manifest(
+        tmp_path
+        / "monitoring"
+        / "mosquitto"
+        / "runs"
+        / "17"
+        / "etl"
+        / "44"
+        / "metadata"
+        / "current-bundle-manifest.json"
+    )
+
+    spec = orchestrator._resolve_vulnerability_bundle(results_dir)
+
+    assert spec is not None
+    assert spec.bundle_name == "vuln-intel-bundle-20260501T075803Z"
+
+
+def test_resolve_bundle_from_monitoring_run_metadata(tmp_path, monkeypatch):
+    import ingestor.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "LEGACY_BUNDLE_MANIFEST_PATHS", [])
+    results_dir = tmp_path / "monitoring" / "mosquitto" / "runs" / "17" / "etl" / "44" / "raw" / "results"
+    results_dir.mkdir(parents=True)
+    _write_bundle_manifest(
+        tmp_path
+        / "monitoring"
+        / "mosquitto"
+        / "runs"
+        / "17"
+        / "metadata"
+        / "current-bundle-manifest.json"
+    )
+
+    spec = orchestrator._resolve_vulnerability_bundle(results_dir)
+
+    assert spec is not None
+    assert spec.bundle_name == "vuln-intel-bundle-20260501T075803Z"
+
+
+def test_resolve_bundle_absent_returns_none(tmp_path, monkeypatch):
+    import ingestor.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "LEGACY_BUNDLE_MANIFEST_PATHS", [])
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+
+    assert orchestrator._resolve_vulnerability_bundle(results_dir) is None
+
+
 def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkeypatch):
     from ingestor.config import IngestConfig
     import ingestor.orchestrator as orchestrator
