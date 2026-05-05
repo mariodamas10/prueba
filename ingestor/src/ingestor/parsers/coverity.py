@@ -17,17 +17,28 @@ def parse_coverity_sast(path: Path, tool_name: str = "coverity") -> list[Normali
     findings: list[NormalizedSastFinding] = []
 
     for issue in issues:
+        props = issue.get("checkerProperties") if isinstance(issue.get("checkerProperties"), dict) else {}
         rule_id = _first_value(issue, ["checker", "checkerName", "displayType", "rule"]) or "unknown"
-        rule_name = _first_value(issue, ["checkerName", "displayType", "rule"]) or rule_id
-        message = _first_value(
-            issue, ["displayType", "description", "issueDescription", "message", "summary"]
-        ) or ""
-        severity_raw = _first_value(issue, ["impact", "severity", "severityLevel"])
+        rule_name = (
+            _first_value(props, ["subcategoryShortDescription"])
+            or _first_value(issue, ["checkerName", "displayType", "rule"])
+            or rule_id
+        )
+        message = (
+            _first_value(props, ["subcategoryLongDescription", "subcategoryShortDescription"])
+            or _first_value(issue, ["description", "issueDescription", "message", "summary", "displayType"])
+            or ""
+        )
+        severity_raw = _first_value(props, ["impact"]) or _first_value(
+            issue, ["impact", "severity", "severityLevel"]
+        )
         severity = map_severity(severity_raw)
         cwe_ids = _normalize_cwe(issue.get("cwe") or issue.get("cweId") or issue.get("cweIds"))
 
         locations: list[NormalizedSastLocation] = []
         main_location = _build_location_from_issue(issue)
+        if not main_location:
+            main_location = _build_location_from_event(_main_event(issue))
         if main_location:
             locations.append(main_location)
 
@@ -61,14 +72,23 @@ def parse_coverity_compliance(
     findings: list[NormalizedComplianceFinding] = []
 
     for issue in issues:
+        props = issue.get("checkerProperties") if isinstance(issue.get("checkerProperties"), dict) else {}
         rule_id = _first_value(issue, ["checker", "checkerName", "displayType", "rule"]) or "unknown"
-        rule_name = _first_value(issue, ["checkerName", "displayType", "rule"]) or rule_id
-        message = _first_value(
-            issue, ["displayType", "description", "issueDescription", "message", "summary"]
-        ) or ""
-        severity = map_severity(_first_value(issue, ["impact", "severity", "severityLevel"]))
+        rule_name = (
+            _first_value(props, ["subcategoryShortDescription"])
+            or _first_value(issue, ["checkerName", "displayType", "rule"])
+            or rule_id
+        )
+        message = (
+            _first_value(props, ["subcategoryLongDescription", "subcategoryShortDescription"])
+            or _first_value(issue, ["description", "issueDescription", "message", "summary", "displayType"])
+            or ""
+        )
+        severity = map_severity(
+            _first_value(props, ["impact"]) or _first_value(issue, ["impact", "severity", "severityLevel"])
+        )
         location = _build_location_from_issue(issue) or _build_location_from_event(
-            _first_event(issue)
+            _main_event(issue)
         )
         if not location:
             logger.warning("Skipping compliance issue without location: %s", rule_id)
@@ -118,16 +138,26 @@ def _first_value(issue: dict[str, Any], keys: list[str]) -> Optional[str]:
 
 
 def _build_location_from_issue(issue: dict[str, Any]) -> NormalizedSastLocation | None:
-    file_path = _first_value(issue, ["file", "filePath", "path"])
-    line = _first_int(issue, ["lineNumber", "line", "startLine"])
+    file_path = _first_value(
+        issue,
+        [
+            "strippedMainEventFilePathname",
+            "mainEventFilePathname",
+            "filePathname",
+            "file",
+            "filePath",
+            "path",
+        ],
+    )
+    line = _first_int(issue, ["mainEventLineNumber", "lineNumber", "line", "startLine"])
     if not file_path or line is None:
         return None
     return NormalizedSastLocation(
         file_path=file_path,
         start_line=line,
-        end_line=_first_int(issue, ["endLine"]),
-        start_column=None,
-        end_column=None,
+        end_line=_first_int(issue, ["mainEventEndLineNumber", "endLine"]),
+        start_column=_first_int(issue, ["mainEventColumnNumber", "column", "startColumn"]),
+        end_column=_first_int(issue, ["mainEventEndColumnNumber", "endColumn"]),
         function_name=_first_value(issue, ["function", "functionName"]),
         message=_first_value(issue, ["eventDescription", "description"]),
     )
@@ -136,16 +166,25 @@ def _build_location_from_issue(issue: dict[str, Any]) -> NormalizedSastLocation 
 def _build_location_from_event(event: Any) -> NormalizedSastLocation | None:
     if not isinstance(event, dict):
         return None
-    file_path = _first_value(event, ["file", "filePath", "path"])
+    file_path = _first_value(
+        event,
+        [
+            "strippedFilePathname",
+            "filePathname",
+            "file",
+            "filePath",
+            "path",
+        ],
+    )
     line = _first_int(event, ["lineNumber", "line", "startLine"])
     if not file_path or line is None:
         return None
     return NormalizedSastLocation(
         file_path=file_path,
         start_line=line,
-        end_line=_first_int(event, ["endLine"]),
-        start_column=None,
-        end_column=None,
+        end_line=_first_int(event, ["endLineNumber", "endLine"]),
+        start_column=_first_int(event, ["columnNumber", "column", "startColumn"]),
+        end_column=_first_int(event, ["endColumnNumber", "endColumn"]),
         function_name=_first_value(event, ["function", "functionName"]),
         message=_first_value(event, ["description", "message"]),
     )
@@ -185,8 +224,11 @@ def _normalize_cwe(value: Any) -> Optional[str]:
     return None
 
 
-def _first_event(issue: dict[str, Any]) -> Any:
+def _main_event(issue: dict[str, Any]) -> Any:
     events = issue.get("events") or []
-    if isinstance(events, list) and events:
-        return events[0]
-    return None
+    if not isinstance(events, list) or not events:
+        return None
+    for event in events:
+        if isinstance(event, dict) and event.get("main") is True:
+            return event
+    return events[0]

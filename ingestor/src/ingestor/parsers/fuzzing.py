@@ -11,10 +11,16 @@ from ..models import NormalizedFuzzingCrash, NormalizedFuzzingResult
 logger = logging.getLogger(__name__)
 
 RE_EXECS_TOTAL = re.compile(r"execs[_ ]?total[:=]\s*(\d+)", re.IGNORECASE)
-RE_EXECS_PER_SEC = re.compile(r"execs[/ ]?s[:=]\s*([0-9.]+)", re.IGNORECASE)
+RE_EXECS_PER_SEC = re.compile(r"execs?[/ ]?s[:=]\s*([0-9.]+)", re.IGNORECASE)
 RE_COVERAGE = re.compile(r"(?:coverage|cov)[:=]\s*(\d+)", re.IGNORECASE)
 RE_CORPUS = re.compile(r"(?:corpus|corp)[:=]\s*(\d+)", re.IGNORECASE)
 RE_RSS = re.compile(r"rss[:=]\s*(\d+)\s*mb", re.IGNORECASE)
+RE_STAT_EXECS_TOTAL = re.compile(r"stat::number_of_executed_units:\s*(\d+)", re.IGNORECASE)
+RE_STAT_EXECS_PER_SEC = re.compile(r"stat::average_exec_per_sec:\s*([0-9.]+)", re.IGNORECASE)
+RE_STAT_COVERAGE = re.compile(r"stat::new_units_added:\s*(\d+)", re.IGNORECASE)
+RE_STAT_RSS = re.compile(r"stat::peak_rss_mb:\s*(\d+)", re.IGNORECASE)
+RE_STAT_CORPUS = re.compile(r"stat::corpus_size:\s*(\d+)", re.IGNORECASE)
+RE_DONE_RUNS = re.compile(r"done\s+(\d+)\s+runs?\s+in\s+(\d+)\s+second", re.IGNORECASE)
 
 CRASH_PATTERNS = [
     re.compile(r"addresssanitizer", re.IGNORECASE),
@@ -41,7 +47,7 @@ def parse_libfuzzer(
         log_text = read_text(harness_dir / "run.log") or ""
 
         log_metrics, log_crashes = _parse_run_log(log_text)
-        merged = {**log_metrics, **metadata}
+        merged = {**metadata, **log_metrics}
 
         status = _resolve_status(exit_code, log_text)
         results.append(
@@ -54,6 +60,8 @@ def parse_libfuzzer(
                 coverage_units=merged.get("coverage_units"),
                 peak_rss_mb=merged.get("peak_rss_mb"),
                 status=status,
+                persistent_corpus_used=merged.get("persistent_corpus_used", False),
+                persistent_synced=merged.get("persistent_synced", False),
             )
         )
 
@@ -72,9 +80,9 @@ def parse_libfuzzer(
     return results, crashes
 
 
-def _parse_metadata(path: Path) -> dict[str, Optional[float]]:
+def _parse_metadata(path: Path) -> dict[str, Optional[float | bool]]:
     text = read_text(path) or ""
-    metrics: dict[str, Optional[float]] = {}
+    metrics: dict[str, Optional[float | bool]] = {}
     for line in text.splitlines():
         key, value = _split_kv(line)
         if not key or value is None:
@@ -89,6 +97,8 @@ def _parse_metadata(path: Path) -> dict[str, Optional[float]]:
             metrics["coverage_units"] = int(value)
         if key in {"peak_rss_mb", "peak_rss"}:
             metrics["peak_rss_mb"] = int(value)
+        if key in {"persistent_synced", "persistent_corpus_used"}:
+            metrics[key] = _parse_bool(value)
     return metrics
 
 
@@ -116,16 +126,44 @@ def _parse_run_log(text: str) -> tuple[dict[str, Optional[float]], list[str]]:
     metrics: dict[str, Optional[float]] = {}
     crash_lines: list[str] = []
     for line in text.splitlines():
-        if RE_EXECS_TOTAL.search(line):
-            metrics["execs_total"] = int(RE_EXECS_TOTAL.search(line).group(1))
-        if RE_EXECS_PER_SEC.search(line):
-            metrics["execs_per_sec"] = float(RE_EXECS_PER_SEC.search(line).group(1))
-        if RE_COVERAGE.search(line):
-            metrics["coverage_units"] = int(RE_COVERAGE.search(line).group(1))
-        if RE_CORPUS.search(line):
-            metrics["corpus_count"] = int(RE_CORPUS.search(line).group(1))
-        if RE_RSS.search(line):
-            metrics["peak_rss_mb"] = int(RE_RSS.search(line).group(1))
+        match = RE_EXECS_TOTAL.search(line)
+        if match:
+            metrics["execs_total"] = int(match.group(1))
+        match = RE_EXECS_PER_SEC.search(line)
+        if match:
+            metrics["execs_per_sec"] = float(match.group(1))
+        match = RE_COVERAGE.search(line)
+        if match:
+            metrics["coverage_units"] = int(match.group(1))
+        match = RE_CORPUS.search(line)
+        if match:
+            metrics["corpus_count"] = int(match.group(1))
+        match = RE_RSS.search(line)
+        if match:
+            metrics["peak_rss_mb"] = int(match.group(1))
+
+        match = RE_STAT_EXECS_TOTAL.search(line)
+        if match:
+            metrics["execs_total"] = int(match.group(1))
+        match = RE_STAT_EXECS_PER_SEC.search(line)
+        if match:
+            metrics["execs_per_sec"] = float(match.group(1))
+        match = RE_STAT_COVERAGE.search(line)
+        if match:
+            metrics["coverage_units"] = int(match.group(1))
+        match = RE_STAT_RSS.search(line)
+        if match:
+            metrics["peak_rss_mb"] = int(match.group(1))
+        match = RE_STAT_CORPUS.search(line)
+        if match:
+            metrics["corpus_count"] = int(match.group(1))
+        match = RE_DONE_RUNS.search(line)
+        if match and "execs_total" not in metrics:
+            runs = int(match.group(1))
+            seconds = int(match.group(2))
+            metrics["execs_total"] = runs
+            if seconds > 0:
+                metrics["execs_per_sec"] = runs / seconds
 
         for pattern in CRASH_PATTERNS:
             if pattern.search(line):
@@ -161,3 +199,8 @@ def _extract_sanitizer(text: str) -> Optional[str]:
     if "memorysanitizer" in lowered:
         return "MemorySanitizer"
     return None
+
+
+def _parse_bool(value: str) -> bool:
+    lowered = value.strip().lower()
+    return lowered in {"true", "yes", "1"}

@@ -33,6 +33,7 @@ def get_or_create_project(
 def create_analysis_execution(
     cursor,
     project_id: str,
+    vulnerability_bundle_id: Optional[str],
     execution_type: str,
     pipeline_id: Optional[str],
     build_number: Optional[int],
@@ -47,6 +48,7 @@ def create_analysis_execution(
         """
         INSERT INTO analysis_execution (
             project_id,
+            vulnerability_bundle_id,
             execution_type,
             pipeline_id,
             build_number,
@@ -57,11 +59,12 @@ def create_analysis_execution(
             trigger_type,
             notes
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
             project_id,
+            vulnerability_bundle_id,
             execution_type,
             pipeline_id,
             build_number,

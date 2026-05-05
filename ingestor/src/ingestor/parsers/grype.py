@@ -23,6 +23,7 @@ def parse_grype(
     findings: list[NormalizedScaFinding] = []
 
     matches = data.get("matches", []) or []
+    component_lookup: dict[str, str] = {}
     for idx, match in enumerate(matches):
         vuln = match.get("vulnerability", {}) if isinstance(match, dict) else {}
         artifact = match.get("artifact", {}) if isinstance(match, dict) else {}
@@ -46,20 +47,24 @@ def parse_grype(
             )
         )
 
-        raw_id = f"{tool_name}:{idx}"
-        component = RawComponent(
-            raw_id=raw_id,
-            name=artifact.get("name"),
-            version=artifact.get("version"),
-            purl=artifact.get("purl"),
-            cpe=_first_cpe(artifact.get("cpe")),
-            bom_ref=None,
-            source_type="external",
-            tool_name=tool_name,
-            artifact_path=str(path),
-            evidence_path=None,
-        )
-        components.append(component)
+        component_key = _component_key(artifact)
+        raw_id = component_lookup.get(component_key)
+        if not raw_id:
+            raw_id = f"{tool_name}:{len(component_lookup)}"
+            component_lookup[component_key] = raw_id
+            component = RawComponent(
+                raw_id=raw_id,
+                name=artifact.get("name"),
+                version=artifact.get("version"),
+                purl=artifact.get("purl"),
+                cpe=_first_cpe(artifact.get("cpe")),
+                bom_ref=None,
+                source_type="external",
+                tool_name=tool_name,
+                artifact_path=str(path),
+                evidence_path=f"$.matches[{idx}]",
+            )
+            components.append(component)
 
         match_type = _extract_match_type(match.get("matchDetails"))
         fix_versions = _join_list(vuln.get("fix", {}).get("versions") if isinstance(vuln.get("fix"), dict) else None)
@@ -148,3 +153,13 @@ def _first_cpe(value: Any) -> Optional[str]:
     if isinstance(value, str) and value.strip():
         return value.strip()
     return None
+
+
+def _component_key(artifact: dict[str, Any]) -> str:
+    purl = artifact.get("purl")
+    if isinstance(purl, str) and purl.strip():
+        return f"purl:{purl.strip().lower()}"
+    name = (artifact.get("name") or "unknown").strip().lower()
+    version = (artifact.get("version") or "").strip().lower()
+    cpe = _first_cpe(artifact.get("cpe")) or ""
+    return f"name:{name}|version:{version}|cpe:{cpe.lower()}"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from .models import ComponentEvidence, NormalizedComponent, NormalizedComponentSet, RawComponent
@@ -9,8 +10,23 @@ CONFIDENCE_BY_SOURCE_COUNT = {
     2: 0.9,
 }
 
+FILE_LIKE_SUFFIXES = {
+    ".cmake",
+    ".cfg",
+    ".ini",
+    ".json",
+    ".md",
+    ".py",
+    ".rst",
+    ".toml",
+    ".txt",
+    ".yaml",
+    ".yml",
+}
+
 
 def normalize_components(raw_components: list[RawComponent]) -> NormalizedComponentSet:
+    raw_components = [raw for raw in raw_components if not _should_filter_component(raw)]
     grouped: dict[str, list[RawComponent]] = {}
     raw_to_key: dict[str, str] = {}
 
@@ -28,7 +44,11 @@ def normalize_components(raw_components: list[RawComponent]) -> NormalizedCompon
         component_role = _first_value([comp.component_role for comp in group]) or "product_dependency"
 
         included_in_product_build = _resolve_included_in_build(group, component_role)
-        included_in_runtime_artifact = included_in_product_build
+        included_in_runtime_artifact = _resolve_included_in_runtime(
+            group,
+            component_role,
+            default_value=included_in_product_build,
+        )
 
         evidence = [
             ComponentEvidence(
@@ -136,6 +156,40 @@ def _resolve_included_in_build(group: list[RawComponent], component_role: str) -
     for comp in group:
         if comp.included_in_product_build is False:
             return False
+    for comp in group:
         if comp.included_in_product_build is True:
             return True
     return True
+
+
+def _resolve_included_in_runtime(
+    group: list[RawComponent],
+    component_role: str,
+    default_value: bool,
+) -> bool:
+    if component_role == "sca_validation_fixture":
+        return False
+    for comp in group:
+        if comp.included_in_runtime_artifact is False:
+            return False
+    for comp in group:
+        if comp.included_in_runtime_artifact is True:
+            return True
+    return default_value
+
+
+def _should_filter_component(component: RawComponent) -> bool:
+    if component.purl or component.cpe:
+        return False
+    name = component.name or ""
+    if not name:
+        return True
+    lowered = name.strip().lower()
+    if lowered == "cmakelists.txt":
+        return True
+    suffix = Path(lowered).suffix
+    if suffix in FILE_LIKE_SUFFIXES:
+        return True
+    if ("/" in lowered or "\\" in lowered) and suffix in FILE_LIKE_SUFFIXES:
+        return True
+    return False

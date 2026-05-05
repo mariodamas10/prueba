@@ -39,7 +39,7 @@ def parse_owasp_dependency_check(
             source_type="external",
             tool_name=tool_name,
             artifact_path=str(path),
-            evidence_path=None,
+            evidence_path=f"$.dependencies[{dep_index}]",
         )
         components.append(component)
 

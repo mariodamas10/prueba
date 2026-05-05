@@ -22,6 +22,9 @@ def parse_checksec(path: Path, tool_name: str = "checksec") -> list[NormalizedHa
         canary = _parse_bool(entry.get("canary") or entry.get("Canary"))
         fortify = _parse_bool(entry.get("fortify_source") or entry.get("FORTIFY_SOURCE"))
         stripped = _parse_bool(entry.get("stripped") or entry.get("Stripped"))
+        if stripped is False and ("symbols" in entry or "Symbols" in entry):
+            symbols = _parse_bool(entry.get("symbols") or entry.get("Symbols"))
+            stripped = not symbols if symbols is not None else stripped
 
         passed = nx and pie and canary and relro == "full" and fortify
 
@@ -49,6 +52,16 @@ def _extract_entries(data: Any) -> list[dict[str, Any]]:
         return [entry for entry in data if isinstance(entry, dict)]
     if not isinstance(data, dict):
         return []
+    if data and all(isinstance(value, dict) for value in data.values()):
+        entries = []
+        for key, value in data.items():
+            if not isinstance(value, dict):
+                continue
+            entry = {"file": key}
+            entry.update(value)
+            entries.append(entry)
+        if entries:
+            return entries
     for key in ["files", "results", "analysis", "binaries"]:
         value = data.get(key)
         if isinstance(value, list):

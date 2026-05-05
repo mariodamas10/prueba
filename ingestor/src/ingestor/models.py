@@ -158,6 +158,7 @@ class RawComponent:
     confidence: float = 0.8
     component_role: Optional[str] = None
     included_in_product_build: Optional[bool] = None
+    included_in_runtime_artifact: Optional[bool] = None
     run_key: str = ""
 
 
@@ -246,6 +247,8 @@ class NormalizedFuzzingResult:
     coverage_units: Optional[int]
     peak_rss_mb: Optional[int]
     status: str
+    persistent_corpus_used: bool = False
+    persistent_synced: bool = False
     run_key: str = ""
 
     def __post_init__(self) -> None:

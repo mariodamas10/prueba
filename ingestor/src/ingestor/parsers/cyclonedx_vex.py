@@ -38,7 +38,7 @@ def parse_cyclonedx_vex(
                 source_type="emba_sbom",
                 tool_name=tool_name,
                 artifact_path=str(path),
-                evidence_path=f"components[{index}]",
+                evidence_path=f"$.components[{index}]",
             )
         )
 

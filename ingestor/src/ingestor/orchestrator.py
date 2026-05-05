@@ -8,11 +8,12 @@ from typing import Optional
 
 from .config import IngestConfig
 from .db import Database
-from .filesystem import file_info, resolve_path
+from .filesystem import file_info, read_json, resolve_path
 from .models import (
     ArtifactSpec,
     IngestSummary,
     NormalizedComplianceFinding,
+    NormalizedComponent,
     NormalizedComponentSet,
     NormalizedFuzzingCrash,
     NormalizedFuzzingResult,
@@ -53,6 +54,7 @@ from .loaders.sast_loader import insert_sast_finding, insert_sast_location
 from .loaders.sca_loader import insert_sca_finding
 from .loaders.secret_loader import insert_secret_finding
 from .loaders.vulnerability_loader import upsert_vulnerability
+from .loaders.vulnerability_bundle_loader import upsert_vulnerability_bundle
 
 logger = logging.getLogger(__name__)
 
@@ -86,9 +88,29 @@ def ingest(config: IngestConfig) -> IngestSummary:
                 description=None,
             )
 
+            bundle_spec = _resolve_vulnerability_bundle(config.results_dir)
+            bundle_id = None
+            if bundle_spec:
+                bundle_id = upsert_vulnerability_bundle(
+                    cursor,
+                    bundle_name=bundle_spec.bundle_name,
+                    bundle_version=bundle_spec.bundle_version,
+                    generated_at=bundle_spec.generated_at,
+                    imported_at=bundle_spec.imported_at,
+                    valid_until=bundle_spec.valid_until,
+                    sha256=bundle_spec.sha256,
+                    signature_verified=bundle_spec.signature_verified,
+                    status=bundle_spec.status,
+                    source_host_label=bundle_spec.source_host_label,
+                    import_method=bundle_spec.import_method,
+                    metadata_path=bundle_spec.metadata_path,
+                    notes=bundle_spec.notes,
+                )
+
             execution_id = create_analysis_execution(
                 cursor,
                 project_id=project_id,
+                vulnerability_bundle_id=bundle_id,
                 execution_type=config.execution_type,
                 pipeline_id=config.pipeline_id,
                 build_number=config.build_number,
@@ -136,6 +158,7 @@ def ingest(config: IngestConfig) -> IngestSummary:
 
             component_ids: dict[str, str] = {}
             evidence_ids: dict[str, str] = {}
+            component_evidence_index: dict[str, list[dict[str, str | None]]] = {}
             for component in normalized_components.components.values():
                 component_id = upsert_product_component(
                     cursor,
@@ -180,6 +203,14 @@ def ingest(config: IngestConfig) -> IngestSummary:
                         confidence=evidence.confidence,
                     )
                     evidence_ids[evidence.raw_id] = evidence_id
+                    component_evidence_index.setdefault(component.key, []).append(
+                        {
+                            "evidence_id": evidence_id,
+                            "source_type": evidence.source_type,
+                            "artifact_path": evidence.artifact_path,
+                            "raw_id": evidence.raw_id,
+                        }
+                    )
 
             vulnerability_ids: dict[str, str] = {}
             for vuln in parsed.vulnerabilities:
@@ -214,14 +245,14 @@ def ingest(config: IngestConfig) -> IngestSummary:
                     logger.warning("Skipping SCA finding without vulnerability: %s", finding.vulnerability_key)
                     continue
 
-                product_impact = (
-                    component.component_role != "sca_validation_fixture"
-                    and component.included_in_product_build
-                )
-                source_evidence_id = (
-                    evidence_ids.get(finding.source_evidence_raw_id)
-                    if finding.source_evidence_raw_id
-                    else None
+                product_impact = _resolve_product_impact(component)
+                preferred_sources = _preferred_sources_for_finding(finding)
+                source_evidence_id = _select_evidence_id(
+                    component_key=component_key,
+                    preferred_sources=preferred_sources,
+                    component_evidence_index=component_evidence_index,
+                    evidence_ids=evidence_ids,
+                    fallback_raw_id=finding.source_evidence_raw_id,
                 )
 
                 insert_sca_finding(
@@ -319,6 +350,8 @@ def ingest(config: IngestConfig) -> IngestSummary:
                     coverage_units=result.coverage_units,
                     peak_rss_mb=result.peak_rss_mb,
                     status=result.status,
+                    persistent_corpus_used=result.persistent_corpus_used,
+                    persistent_synced=result.persistent_synced,
                 )
 
             for crash in parsed.fuzzing_crashes:
@@ -445,6 +478,22 @@ class ParseContext:
         )
 
 
+@dataclass(frozen=True)
+class VulnerabilityBundleSpec:
+    bundle_name: str
+    bundle_version: str
+    generated_at: datetime
+    imported_at: Optional[datetime]
+    valid_until: Optional[datetime]
+    sha256: str
+    signature_verified: bool
+    status: str
+    source_host_label: str
+    import_method: Optional[str]
+    metadata_path: Optional[str]
+    notes: Optional[str]
+
+
 def parse_results(results_dir: Path) -> ParsedResults:
     ctx = ParseContext(
         results_dir=results_dir,
@@ -499,12 +548,12 @@ def _parse_sast(ctx: ParseContext) -> None:
 
     coverity_sast_path = ctx.results_dir / "sast" / "coverity-standard.json"
     if coverity_sast_path.exists():
-        ctx.ensure_tool("coverity/sast", "coverity")
+        ctx.ensure_tool("coverity/sast", "coverity-standard")
         ctx.add_artifact("coverity/sast", "json", coverity_sast_path)
         ctx.sast_findings.extend(
             [
                 replace(f, run_key="coverity/sast")
-                for f in parse_coverity_sast(coverity_sast_path, tool_name="coverity")
+                for f in parse_coverity_sast(coverity_sast_path, tool_name="coverity-standard")
             ]
         )
     else:
@@ -514,13 +563,13 @@ def _parse_sast(ctx: ParseContext) -> None:
 def _parse_compliance(ctx: ParseContext) -> None:
     cert_path = ctx.results_dir / "compliance" / "coverity-cert.json"
     if cert_path.exists():
-        ctx.ensure_tool("coverity/compliance/cert", "coverity")
+        ctx.ensure_tool("coverity/compliance/cert", "coverity-cert")
         ctx.add_artifact("coverity/compliance/cert", "json", cert_path)
         ctx.compliance_findings.extend(
             [
                 replace(f, run_key="coverity/compliance/cert")
                 for f in parse_coverity_compliance(
-                    cert_path, standard="CERT_C", tool_name="coverity"
+                    cert_path, standard="CERT_C", tool_name="coverity-cert"
                 )
             ]
         )
@@ -529,13 +578,13 @@ def _parse_compliance(ctx: ParseContext) -> None:
 
     misra_path = ctx.results_dir / "compliance" / "coverity-misra.json"
     if misra_path.exists():
-        ctx.ensure_tool("coverity/compliance/misra", "coverity")
+        ctx.ensure_tool("coverity/compliance/misra", "coverity-misra")
         ctx.add_artifact("coverity/compliance/misra", "json", misra_path)
         ctx.compliance_findings.extend(
             [
                 replace(f, run_key="coverity/compliance/misra")
                 for f in parse_coverity_compliance(
-                    misra_path, standard="MISRA_C_2012", tool_name="coverity"
+                    misra_path, standard="MISRA_C_2012", tool_name="coverity-misra"
                 )
             ]
         )
@@ -683,7 +732,7 @@ def _parse_hardening(ctx: ParseContext) -> None:
         ctx.add_artifact("checksec", "json", checksec_path)
         parsed_hardening = parse_checksec(checksec_path)
         for entry in parsed_hardening:
-            resolved_binary = resolve_path(ctx.results_dir, entry.binary_path)
+            resolved_binary = _resolve_binary_path(ctx.results_dir, entry.binary_path)
             updated = replace(
                 entry,
                 binary_path=str(resolved_binary),
@@ -772,26 +821,25 @@ def _dedupe_artifacts(artifacts: list[ArtifactSpec]) -> list[ArtifactSpec]:
 
 
 def _find_firmware_artifact(results_dir: Path) -> Optional[Path]:
-    build_dir = results_dir / "build" / "src"
-    if not build_dir.exists() or not build_dir.is_dir():
-        return None
-    candidates = [path for path in build_dir.iterdir() if path.is_file()]
-    if not candidates:
-        return None
-    if len(candidates) == 1:
-        return candidates[0]
-
-    firmware_candidates = [
-        path
-        for path in candidates
-        if "".join(path.suffixes).lower() in {".tar", ".tar.gz", ".tgz", ".img"}
-    ]
+    firmware_dir = results_dir / "firmware"
+    firmware_candidates = _collect_firmware_candidates(firmware_dir)
     if firmware_candidates:
-        logger.warning("Multiple firmware artifacts found, selecting largest by size")
+        if len(firmware_candidates) > 1:
+            logger.warning("Multiple firmware artifacts found, selecting largest by size")
         return max(firmware_candidates, key=lambda path: path.stat().st_size)
 
-    logger.warning("Multiple artifacts found, selecting largest by size")
-    return max(candidates, key=lambda path: path.stat().st_size)
+    build_dirs = [results_dir / "build" / "src", results_dir / "build"]
+    build_candidates: list[Path] = []
+    for build_dir in build_dirs:
+        if build_dir.exists() and build_dir.is_dir():
+            build_candidates.extend([path for path in build_dir.iterdir() if path.is_file()])
+    if not build_candidates:
+        return None
+    if len(build_candidates) == 1:
+        return build_candidates[0]
+
+    logger.warning("Multiple build artifacts found, selecting largest by size")
+    return max(build_candidates, key=lambda path: path.stat().st_size)
 
 
 def _artifact_type_for_firmware(path: Path) -> str:
@@ -808,3 +856,217 @@ def _target_type_for_firmware(path: Path) -> str:
     if suffix in {".img"}:
         return "firmware_image"
     return "elf_binary"
+
+
+def _collect_firmware_candidates(firmware_dir: Path) -> list[Path]:
+    if not firmware_dir.exists() or not firmware_dir.is_dir():
+        return []
+    candidates = [path for path in firmware_dir.iterdir() if path.is_file()]
+    if not candidates:
+        return []
+    preferred = [
+        path
+        for path in candidates
+        if "".join(path.suffixes).lower() in {".tar", ".tar.gz", ".tgz", ".img"}
+    ]
+    return preferred or candidates
+
+
+def _resolve_binary_path(results_dir: Path, binary_path: str) -> Path:
+    resolved = resolve_path(results_dir, binary_path)
+    if resolved.exists():
+        return resolved
+    normalized = binary_path.replace("\\", "/")
+    if "/" in normalized:
+        fallback = results_dir / "build" / Path(normalized).name
+        if fallback.exists():
+            return fallback
+    return resolved
+
+
+def _resolve_product_impact(component: NormalizedComponent) -> bool:
+    if component.component_role == "sca_validation_fixture":
+        return False
+    if component.component_role == "optional_dependency" and not (
+        component.included_in_product_build or component.included_in_runtime_artifact
+    ):
+        return False
+    return component.included_in_product_build or component.included_in_runtime_artifact
+
+
+def _preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
+    run_key = (finding.run_key or "").lower()
+    if run_key.startswith("grype/vendor"):
+        return ["vendor_manifest"]
+    if run_key.startswith("grype/source"):
+        return ["syft_sbom"]
+    if run_key.startswith("emba/vex"):
+        return ["emba_sbom"]
+    if run_key.startswith("owaspdc"):
+        return ["syft_sbom", "vendor_manifest", "emba_sbom"]
+    if finding.detection_phase == "firmware":
+        return ["emba_sbom"]
+    return []
+
+
+def _select_evidence_id(
+    component_key: str,
+    preferred_sources: list[str],
+    component_evidence_index: dict[str, list[dict[str, str | None]]],
+    evidence_ids: dict[str, str],
+    fallback_raw_id: str | None,
+) -> str | None:
+    entries = component_evidence_index.get(component_key, [])
+    if fallback_raw_id:
+        fallback_id = evidence_ids.get(fallback_raw_id)
+        if fallback_id:
+            for entry in entries:
+                if entry.get("evidence_id") == fallback_id:
+                    if not preferred_sources or entry.get("source_type") in preferred_sources:
+                        return fallback_id
+    for source in preferred_sources:
+        for entry in entries:
+            if entry.get("source_type") == source:
+                return entry.get("evidence_id")
+    if fallback_raw_id and fallback_raw_id in evidence_ids:
+        return evidence_ids[fallback_raw_id]
+    if entries:
+        return entries[0].get("evidence_id")
+    return None
+
+
+def _resolve_vulnerability_bundle(results_dir: Path) -> Optional[VulnerabilityBundleSpec]:
+    manifest_paths = [
+        Path("/opt/devsecops-lab/vuln-dbs/current-bundle-manifest.json"),
+        Path("/opt/devsecops-lab/imports/current-bundle-manifest.json"),
+    ]
+    for path in manifest_paths:
+        spec = _bundle_from_manifest(path)
+        if spec:
+            return spec
+
+    grype_status_path = results_dir / "sca" / "grype-db-status.json"
+    spec = _bundle_from_grype_status(grype_status_path)
+    if spec:
+        return spec
+
+    logger.info("No vulnerability bundle metadata found")
+    return None
+
+
+def _bundle_from_manifest(path: Path) -> Optional[VulnerabilityBundleSpec]:
+    if not path.exists():
+        return None
+    data = read_json(path)
+    if not isinstance(data, dict):
+        return None
+    payload = data.get("bundle") if isinstance(data.get("bundle"), dict) else data
+
+    bundle_name = _first_manifest_value(payload, ["bundle_name", "bundleName", "name"])
+    bundle_version = _first_manifest_value(payload, ["bundle_version", "bundleVersion", "version"])
+    generated_at = _parse_datetime(
+        _first_manifest_value(payload, ["generated_at", "generatedAt", "created_at", "createdAt"])
+    )
+    sha256 = _first_manifest_value(payload, ["sha256", "checksum", "sha"]) or ""
+    source_host_label = _first_manifest_value(
+        payload, ["source_host_label", "sourceHostLabel", "source", "host"]
+    )
+    if not (bundle_name and bundle_version and generated_at and sha256 and source_host_label):
+        return None
+
+    imported_at = _parse_datetime(
+        _first_manifest_value(payload, ["imported_at", "importedAt"])
+    )
+    valid_until = _parse_datetime(
+        _first_manifest_value(payload, ["valid_until", "validUntil", "expires_at", "expiresAt"])
+    )
+    signature_verified = _parse_bool(
+        _first_manifest_value(payload, ["signature_verified", "signatureVerified"])
+    )
+    status = _first_manifest_value(payload, ["status"]) or "imported"
+    import_method = _first_manifest_value(payload, ["import_method", "importMethod"])
+    metadata_path = _first_manifest_value(payload, ["metadata_path", "metadataPath", "path"]) or str(
+        path
+    )
+    notes = _first_manifest_value(payload, ["notes", "note"])
+
+    return VulnerabilityBundleSpec(
+        bundle_name=bundle_name,
+        bundle_version=bundle_version,
+        generated_at=generated_at,
+        imported_at=imported_at,
+        valid_until=valid_until,
+        sha256=sha256,
+        signature_verified=signature_verified,
+        status=status,
+        source_host_label=source_host_label,
+        import_method=import_method,
+        metadata_path=metadata_path,
+        notes=notes,
+    )
+
+
+def _bundle_from_grype_status(path: Path) -> Optional[VulnerabilityBundleSpec]:
+    if not path.exists():
+        return None
+    data = read_json(path)
+    if not isinstance(data, dict):
+        return None
+
+    sha256 = data.get("checksum") or data.get("sha256")
+    generated_at = _parse_datetime(data.get("built") or data.get("updated"))
+    if not sha256 or not generated_at:
+        return None
+
+    bundle_version = str(data.get("schemaVersion") or data.get("dbVersion") or "unknown")
+    source_host_label = str(data.get("location") or data.get("source") or "unknown")
+
+    return VulnerabilityBundleSpec(
+        bundle_name="grype-db",
+        bundle_version=bundle_version,
+        generated_at=generated_at,
+        imported_at=None,
+        valid_until=None,
+        sha256=str(sha256),
+        signature_verified=False,
+        status="imported",
+        source_host_label=source_host_label,
+        import_method="grype-db-status",
+        metadata_path=str(path),
+        notes=None,
+    )
+
+
+def _first_manifest_value(payload: dict, keys: list[str]) -> Optional[str]:
+    for key in keys:
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        if value is not None and not isinstance(value, (list, dict)):
+            return str(value)
+    return None
+
+
+def _parse_datetime(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _parse_bool(value: Optional[str]) -> bool:
+    if value is None:
+        return False
+    return str(value).strip().lower() in {"true", "yes", "1"}
