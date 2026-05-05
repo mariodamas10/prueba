@@ -1084,25 +1084,65 @@ def _select_evidence_id(
 
 
 def _resolve_vulnerability_bundle(results_dir: Path) -> Optional[VulnerabilityBundleSpec]:
-    for path in _bundle_manifest_candidates(results_dir):
-        spec = _bundle_from_manifest(path, require_contents=True)
-        if spec:
-            logger.info("Loaded vulnerability bundle metadata from %s", path)
-            return spec
+    local_manifest = _best_bundle_from_manifests(
+        _bundle_manifest_candidates(results_dir),
+        require_contents=True,
+    )
+    if local_manifest:
+        path, spec = local_manifest
+        logger.info("Loaded vulnerability bundle metadata from %s", path)
+        return spec
 
     grype_status_path = results_dir / "sca" / "grype-db-status.json"
     spec = _bundle_from_grype_status(grype_status_path)
     if spec:
         return spec
 
-    for path in LEGACY_BUNDLE_MANIFEST_PATHS:
-        spec = _bundle_from_manifest(path, require_contents=False)
-        if spec:
-            logger.info("Loaded vulnerability bundle metadata from %s", path)
-            return spec
+    legacy_manifest = _best_bundle_from_manifests(
+        LEGACY_BUNDLE_MANIFEST_PATHS,
+        require_contents=False,
+    )
+    if legacy_manifest:
+        path, spec = legacy_manifest
+        logger.info("Loaded vulnerability bundle metadata from %s", path)
+        return spec
 
     logger.info("No vulnerability bundle metadata found")
     return None
+
+
+def _best_bundle_from_manifests(
+    candidates: list[Path],
+    require_contents: bool,
+) -> Optional[tuple[Path, VulnerabilityBundleSpec]]:
+    best: Optional[tuple[int, int, Path, VulnerabilityBundleSpec]] = None
+    for index, path in enumerate(candidates):
+        spec = _bundle_from_manifest(path, require_contents=require_contents)
+        if not spec:
+            continue
+        score = _bundle_metadata_score(spec)
+        if best is None or score > best[0]:
+            best = (score, index, path, spec)
+    if best is None:
+        return None
+    return best[2], best[3]
+
+
+def _bundle_metadata_score(spec: VulnerabilityBundleSpec) -> int:
+    score = 0
+    if spec.imported_at is not None:
+        score += 8
+    if spec.valid_until is not None:
+        score += 4
+    if spec.import_method:
+        score += 2
+    if spec.notes:
+        score += 1
+    if spec.signature_verified:
+        score += 1
+    if spec.status == "active":
+        score += 1
+    return score
 
 
 def _bundle_manifest_candidates(results_dir: Path) -> list[Path]:

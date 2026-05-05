@@ -348,6 +348,57 @@ def test_resolve_bundle_from_monitoring_run_metadata(tmp_path, monkeypatch):
     assert spec.bundle_name == "vuln-intel-bundle-20260501T075803Z"
 
 
+def test_resolve_bundle_prefers_enriched_parent_metadata(tmp_path, monkeypatch):
+    import ingestor.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "LEGACY_BUNDLE_MANIFEST_PATHS", [])
+    results_dir = tmp_path / "monitoring" / "mosquitto" / "runs" / "17" / "etl" / "44" / "raw" / "results"
+    results_dir.mkdir(parents=True)
+    _write_bundle_manifest(results_dir / "sca" / "current-bundle-manifest.json")
+
+    enriched_path = (
+        tmp_path
+        / "monitoring"
+        / "mosquitto"
+        / "runs"
+        / "17"
+        / "etl"
+        / "44"
+        / "metadata"
+        / "current-bundle-manifest.json"
+    )
+    enriched_path.parent.mkdir(parents=True, exist_ok=True)
+    enriched_path.write_text(
+        json.dumps(
+            {
+                "bundle_name": "vuln-intel-bundle-20260501T075803Z",
+                "bundle_version": "20260501T075803Z",
+                "generated_at_utc": "2026-05-01T07:58:03Z",
+                "source_host_label": "frontier-host",
+                "contents": {"grype_db": True},
+                "imported_at_utc": "2026-05-05T16:48:15Z",
+                "valid_until": "2026-05-31T07:58:03Z",
+                "sha256": "d" * 64,
+                "signature_verified": True,
+                "status": "active",
+                "import_method": "manual_transfer_via_windows_exchange",
+                "metadata_path": "/opt/devsecops-lab/imports/current-bundle-manifest.json",
+                "notes": "Imported by import-vuln-bundle.sh",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    spec = orchestrator._resolve_vulnerability_bundle(results_dir)
+
+    assert spec is not None
+    assert spec.imported_at is not None
+    assert spec.valid_until is not None
+    assert spec.import_method == "manual_transfer_via_windows_exchange"
+    assert spec.notes == "Imported by import-vuln-bundle.sh"
+    assert spec.metadata_path == "/opt/devsecops-lab/imports/current-bundle-manifest.json"
+
+
 def test_resolve_bundle_absent_returns_none(tmp_path, monkeypatch):
     import ingestor.orchestrator as orchestrator
 
