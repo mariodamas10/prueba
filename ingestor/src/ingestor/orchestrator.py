@@ -440,6 +440,7 @@ def ingest(config: IngestConfig) -> IngestSummary:
 class ParseContext:
     results_dir: Path
     tool_runs: dict[str, ToolRunPlan]
+    tool_run_metadata: dict[str, dict]
     artifacts: list[ArtifactSpec]
     sast_findings: list[NormalizedSastFinding]
     compliance_findings: list[NormalizedComplianceFinding]
@@ -455,13 +456,21 @@ class ParseContext:
     def ensure_tool(self, run_key: str, tool_name: str | None = None) -> None:
         if run_key not in self.tool_runs:
             now = datetime.now(timezone.utc)
+            metadata = self.tool_run_metadata.get(run_key, {})
+            metadata_tool_name = _metadata_str(metadata, "tool_name")
+            started_at = _metadata_datetime(metadata, "started_at") or now
+            finished_at = _metadata_datetime(metadata, "finished_at") or started_at
             self.tool_runs[run_key] = ToolRunPlan(
                 run_key=run_key,
-                tool_name=tool_name or run_key,
-                tool_version="unknown",
-                status="success",
-                started_at=now,
-                finished_at=now,
+                tool_name=metadata_tool_name or tool_name or run_key,
+                tool_version=_metadata_str(metadata, "tool_version") or "unknown",
+                status=_metadata_status(metadata, "status"),
+                started_at=started_at,
+                finished_at=finished_at,
+                exit_code=_metadata_int(metadata, "exit_code"),
+                duration_sec=_metadata_int(metadata, "duration_sec"),
+                config_hash=_metadata_str(metadata, "config_hash"),
+                command_summary=_metadata_str(metadata, "command_summary"),
             )
 
     def add_artifact(self, run_key: str, artifact_type: str, path: Path) -> None:
@@ -494,10 +503,102 @@ class VulnerabilityBundleSpec:
     notes: Optional[str]
 
 
+def _load_tool_run_metadata(results_dir: Path) -> dict[str, dict]:
+    metadata_path = _find_metadata_file(results_dir, "tool-runs.json")
+    if metadata_path is None:
+        metadata_path = _find_metadata_file(results_dir, "tool_runs.json")
+    if metadata_path is None:
+        return {}
+
+    data = read_json(metadata_path)
+    if isinstance(data, dict):
+        raw_entries = data.get("tool_runs") or data.get("toolRuns") or data.get("runs") or []
+    elif isinstance(data, list):
+        raw_entries = data
+    else:
+        return {}
+
+    metadata: dict[str, dict] = {}
+    for entry in raw_entries:
+        if not isinstance(entry, dict):
+            continue
+        run_key = _first_metadata_value(entry, ["run_key", "runKey", "id"])
+        if not run_key:
+            continue
+        metadata[str(run_key)] = entry
+
+    if metadata:
+        logger.info("Loaded tool run metadata from %s", metadata_path)
+    return metadata
+
+
+def _find_metadata_file(results_dir: Path, filename: str) -> Optional[Path]:
+    candidates = [
+        results_dir / "metadata" / filename,
+        results_dir.parent / "metadata" / filename,
+        results_dir.parent.parent / "metadata" / filename,
+    ]
+    return next((path for path in candidates if path.exists()), None)
+
+
+def _metadata_str(metadata: dict, key: str) -> Optional[str]:
+    value = _first_metadata_value(metadata, [key, _camel_case(key)])
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _metadata_int(metadata: dict, key: str) -> Optional[int]:
+    value = _first_metadata_value(metadata, [key, _camel_case(key)])
+    if value is None or value == "":
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        logger.warning("Invalid integer in tool run metadata: %s=%r", key, value)
+        return None
+
+
+def _metadata_datetime(metadata: dict, key: str) -> Optional[datetime]:
+    value = _first_metadata_value(metadata, [key, _camel_case(key)])
+    if value is None:
+        return None
+    return _parse_datetime(str(value))
+
+
+def _metadata_status(metadata: dict, key: str) -> str:
+    status = (_metadata_str(metadata, key) or "success").lower()
+    aliases = {
+        "failure": "failed",
+        "cancelled": "canceled",
+        "aborted": "canceled",
+    }
+    status = aliases.get(status, status)
+    if status in {"queued", "running", "success", "failed", "unstable", "skipped", "canceled", "timeout"}:
+        return status
+    logger.warning("Invalid tool run status in metadata: %s", status)
+    return "success"
+
+
+def _first_metadata_value(metadata: dict, keys: list[str]):
+    for key in keys:
+        value = metadata.get(key)
+        if value is not None:
+            return value
+    return None
+
+
+def _camel_case(value: str) -> str:
+    parts = value.split("_")
+    return parts[0] + "".join(part.capitalize() for part in parts[1:])
+
+
 def parse_results(results_dir: Path) -> ParsedResults:
     ctx = ParseContext(
         results_dir=results_dir,
         tool_runs={},
+        tool_run_metadata=_load_tool_run_metadata(results_dir),
         artifacts=[],
         sast_findings=[],
         compliance_findings=[],

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -137,6 +138,95 @@ def test_firmware_summary_uses_real_emba_csv_logs_format(tmp_path):
     assert parsed.firmware_summary.modules_executed is None
     assert parsed.firmware_summary.cve_binary_tool_used is True
     assert parsed.firmware_summary.sbom_generated is True
+
+
+def test_tool_run_metadata_enriches_detected_tools(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    sast_dir = tmp_path / "sast"
+    metadata_dir = tmp_path / "metadata"
+    sast_dir.mkdir()
+    metadata_dir.mkdir()
+
+    (sast_dir / "codeql.sarif").write_text(
+        json.dumps(
+            {
+                "runs": [
+                    {
+                        "tool": {"driver": {"rules": []}},
+                        "results": [],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (metadata_dir / "tool-runs.json").write_text(
+        json.dumps(
+            {
+                "tool_runs": [
+                    {
+                        "run_key": "codeql",
+                        "tool_name": "codeql",
+                        "tool_version": "2.17.8",
+                        "status": "success",
+                        "started_at": "2026-05-05T09:00:00Z",
+                        "finished_at": "2026-05-05T09:02:03Z",
+                        "duration_sec": 123,
+                        "exit_code": 0,
+                        "config_hash": "abc123",
+                        "command_summary": "codeql database analyze ...",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    parsed = parse_results(tmp_path)
+    codeql_run = next(run for run in parsed.tool_runs if run.run_key == "codeql")
+
+    assert codeql_run.tool_version == "2.17.8"
+    assert codeql_run.duration_sec == 123
+    assert codeql_run.exit_code == 0
+    assert codeql_run.config_hash == "abc123"
+    assert codeql_run.command_summary == "codeql database analyze ..."
+
+
+def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    snapshot_dir = tmp_path / "44"
+    results_dir = snapshot_dir / "raw" / "results"
+    metadata_dir = snapshot_dir / "metadata"
+    sast_dir = results_dir / "sast"
+    sast_dir.mkdir(parents=True)
+    metadata_dir.mkdir()
+
+    (sast_dir / "codeql.sarif").write_text(
+        json.dumps({"runs": [{"tool": {"driver": {"rules": []}}, "results": []}]}),
+        encoding="utf-8",
+    )
+    (metadata_dir / "tool-runs.json").write_text(
+        json.dumps(
+            [
+                {
+                    "runKey": "codeql",
+                    "toolVersion": "2.17.8",
+                    "durationSec": 5,
+                    "exitCode": 0,
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    parsed = parse_results(results_dir)
+    codeql_run = next(run for run in parsed.tool_runs if run.run_key == "codeql")
+
+    assert codeql_run.tool_version == "2.17.8"
+    assert codeql_run.duration_sec == 5
+    assert codeql_run.exit_code == 0
 
 
 def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkeypatch):
