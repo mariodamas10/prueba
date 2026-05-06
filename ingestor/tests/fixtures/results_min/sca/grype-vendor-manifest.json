@@ -8,8 +8,20 @@
         "cvss": [
           { "version": "3.1", "metrics": { "baseScore": 7.5 } }
         ],
+        "epss": [
+          { "epss": 0.92544, "percentile": 0.99744, "date": "2026-04-30" }
+        ],
+        "cwes": [
+          { "cwe": "CWE-787", "type": "Primary" },
+          { "cwe": "CWE-120", "type": "Secondary" }
+        ],
         "fix": { "versions": ["1.2.3"] },
-        "dataSource": "https://nvd.nist.gov"
+        "dataSource": "https://nvd.nist.gov/vuln/detail/CVE-2020-0001",
+        "urls": [
+          "https://nvd.nist.gov/vuln/detail/CVE-2020-0001",
+          "https://example.test/advisory/CVE-2020-0001"
+        ],
+        "risk": 86.99136
       },
       "artifact": {
         "name": "libfoo",

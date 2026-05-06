@@ -205,15 +205,15 @@ Catálogo global de vulnerabilidades normalizadas. Actúa como lookup table comp
 | `id` | UUID | No | Clave primaria interna |
 | `vulnerability_id` | VARCHAR(100) | No | Identificador externo: `CVE-YYYY-NNNNN`, `GHSA-xxx`, `OSV-YYYY-NNNNN` |
 | `source` | VARCHAR(80) | No | Fuente de la vulnerabilidad: `nvd`, `github`, `osv`, `grype-internal` |
-| `title` | TEXT | Sí | Título breve de la vulnerabilidad |
 | `description` | TEXT | Sí | Descripción completa |
 | `base_severity` | severity_level | No | Severidad base de la vulnerabilidad (NVD/CVSS) |
 | `cvss_score` | NUMERIC(3,1) | Sí | Puntuación CVSS numérica (0.0–10.0) |
 | `epss_score` | NUMERIC(7,5) | Sí | Probabilidad de explotación en 30 días [0, 1] |
 | `epss_percentile` | NUMERIC(7,5) | Sí | Percentil EPSS respecto al total de vulnerabilidades conocidas |
 | `cwe_ids` | TEXT | Sí | Lista de CWE separada por comas |
-| `published_at` | TIMESTAMPTZ | Sí | Fecha de publicación en la fuente |
-| `modified_at` | TIMESTAMPTZ | Sí | Última actualización en la fuente |
+| `data_source_url` | TEXT | Si | URL canonica de la fuente cuando la herramienta la proporciona |
+| `reference_urls` | JSONB | Si | Lista de URLs de referencia entregadas por la herramienta o feed |
+| `risk_score` | NUMERIC(10,5) | Si | Puntuacion de priorizacion proporcionada por la herramienta/feed |
 
 **Restricción:** `UNIQUE(source, vulnerability_id)`
 

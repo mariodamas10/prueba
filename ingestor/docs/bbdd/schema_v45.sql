@@ -252,6 +252,10 @@ CREATE TABLE product_component (
     notes                         TEXT
 );
 
+CREATE UNIQUE INDEX uq_product_component_execution_purl
+    ON product_component (execution_id, purl)
+    WHERE purl IS NOT NULL;
+
 COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, vendor-manifest, revisión manual). No es el SBOM bruto.';
 COMMENT ON COLUMN product_component.component_role            IS 'sca_validation_fixture: componente añadido solo para demostrar detección; no pertenece al producto real.';
 COMMENT ON COLUMN product_component.included_in_product_build IS 'FALSE para fixtures SCA de validación. Determina junto con component_role si product_impact es aplicable.';
@@ -290,15 +294,15 @@ CREATE TABLE vulnerability (
     id               UUID           PRIMARY KEY DEFAULT gen_random_uuid(),
     vulnerability_id VARCHAR(100)   NOT NULL,
     source           VARCHAR(80)    NOT NULL,
-    title            TEXT,
     description      TEXT,
     base_severity    severity_level NOT NULL DEFAULT 'unknown',
     cvss_score       NUMERIC(3,1),
     epss_score       NUMERIC(7,5),
     epss_percentile  NUMERIC(7,5),
     cwe_ids          TEXT,
-    published_at     TIMESTAMPTZ,
-    modified_at      TIMESTAMPTZ,
+    data_source_url  TEXT,
+    reference_urls   JSONB,
+    risk_score       NUMERIC(10,5),
 
     CONSTRAINT uq_vulnerability UNIQUE (source, vulnerability_id)
 );
@@ -308,6 +312,10 @@ COMMENT ON COLUMN vulnerability.vulnerability_id IS 'Identificador externo: CVE-
 COMMENT ON COLUMN vulnerability.source           IS 'Fuente de la vulnerabilidad: nvd, github, osv, grype-internal, etc.';
 COMMENT ON COLUMN vulnerability.epss_score       IS 'EPSS: Exploit Prediction Scoring System. Probabilidad de explotación en los próximos 30 días [0,1].';
 COMMENT ON COLUMN vulnerability.cwe_ids          IS 'Lista de CWE separada por comas (p.ej. CWE-79,CWE-89). TEXT por simplicidad; puede normalizarse en tabla auxiliar si se requieren consultas por CWE.';
+COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posicion relativa de la probabilidad de explotacion frente al resto de vulnerabilidades.';
+COMMENT ON COLUMN vulnerability.data_source_url  IS 'URL canonica de la fuente que describe la vulnerabilidad cuando la herramienta la proporciona.';
+COMMENT ON COLUMN vulnerability.reference_urls   IS 'Lista JSON de URLs de referencia publicadas por la herramienta o feed de vulnerabilidades.';
+COMMENT ON COLUMN vulnerability.risk_score       IS 'Puntuacion de priorizacion proporcionada por la herramienta/feed, por ejemplo risk de Grype. No equivale a CVSS ni EPSS.';
 
 -- ============================================================
 -- sca_finding

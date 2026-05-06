@@ -1,33 +1,38 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from . import bundle_metadata
+from .bundle_metadata import (
+    LEGACY_BUNDLE_MANIFEST_PATHS,
+    VulnerabilityBundleSpec,
+    resolve_vulnerability_bundle,
+)
 from .config import IngestConfig
 from .db import Database
-from .filesystem import file_info, read_json, resolve_path
+from .filesystem import resolve_path
 from .models import (
     ArtifactSpec,
     IngestSummary,
-    NormalizedComplianceFinding,
     NormalizedComponent,
     NormalizedComponentSet,
-    NormalizedFuzzingCrash,
-    NormalizedFuzzingResult,
     NormalizedFirmwareSummary,
-    NormalizedHardeningResult,
     NormalizedScaFinding,
-    NormalizedSecretFinding,
-    NormalizedSastFinding,
-    NormalizedVulnerability,
     ParsedResults,
-    RawComponent,
-    ToolRunPlan,
 )
 from .normalize import normalize_components
+from .parse_context import ParsedResultsBuilder as ParseContext, load_tool_run_metadata
+from .execution_persistence import (
+    PersistenceHooks,
+    persist_execution,
+    preferred_sources_for_finding,
+    resolve_product_impact,
+    select_evidence_id,
+)
 from .parsers.checksec import parse_checksec
 from .parsers.coverity import parse_coverity_compliance, parse_coverity_sast
 from .parsers.cyclonedx import parse_cyclonedx_components
@@ -55,19 +60,39 @@ from .loaders.sca_loader import insert_sca_finding
 from .loaders.secret_loader import insert_secret_finding
 from .loaders.vulnerability_loader import upsert_vulnerability
 from .loaders.vulnerability_bundle_loader import upsert_vulnerability_bundle
+from .tool_catalog import RunKeys, tool_name_for
 
 logger = logging.getLogger(__name__)
 
-LEGACY_BUNDLE_MANIFEST_PATHS = [
-    Path("/opt/devsecops-lab/vuln-dbs/current-bundle-manifest.json"),
-    Path("/opt/devsecops-lab/imports/current-bundle-manifest.json"),
-]
+
+def _persistence_hooks() -> PersistenceHooks:
+    return PersistenceHooks(
+        resolve_vulnerability_bundle=_resolve_vulnerability_bundle,
+        get_or_create_project=get_or_create_project,
+        upsert_vulnerability_bundle=upsert_vulnerability_bundle,
+        create_analysis_execution=create_analysis_execution,
+        create_tool_run=create_tool_run,
+        register_artifact=register_artifact,
+        upsert_product_component=upsert_product_component,
+        insert_component_source_evidence=insert_component_source_evidence,
+        upsert_vulnerability=upsert_vulnerability,
+        insert_sca_finding=insert_sca_finding,
+        insert_sast_finding=insert_sast_finding,
+        insert_sast_location=insert_sast_location,
+        insert_compliance_finding=insert_compliance_finding,
+        insert_secret_finding=insert_secret_finding,
+        insert_fuzzing_result=insert_fuzzing_result,
+        insert_fuzzing_crash=insert_fuzzing_crash,
+        insert_hardening_result=insert_hardening_result,
+        insert_firmware_analysis_result=insert_firmware_analysis_result,
+        update_analysis_execution_status=update_analysis_execution_status,
+    )
 
 
 def ingest(config: IngestConfig) -> IngestSummary:
     config.validate()
 
-    parsed = parse_results(config.results_dir)
+    parsed = parse_results(config.results_dir, execution_type=config.execution_type)
     normalized_components = normalize_components(parsed.raw_components)
     summary = build_summary(parsed, normalized_components)
 
@@ -84,342 +109,13 @@ def ingest(config: IngestConfig) -> IngestSummary:
 
     try:
         with db.transaction() as cursor:
-            project_id = get_or_create_project(
+            execution_id = persist_execution(
                 cursor,
-                name=config.project_name,
-                repo_url=config.repo_url,
-                language=config.language,
-                platform_type=config.platform_type,
-                description=None,
-            )
-
-            bundle_spec = _resolve_vulnerability_bundle(config.results_dir)
-            bundle_id = None
-            if bundle_spec:
-                bundle_id = upsert_vulnerability_bundle(
-                    cursor,
-                    bundle_name=bundle_spec.bundle_name,
-                    bundle_version=bundle_spec.bundle_version,
-                    generated_at=bundle_spec.generated_at,
-                    imported_at=bundle_spec.imported_at,
-                    valid_until=bundle_spec.valid_until,
-                    sha256=bundle_spec.sha256,
-                    signature_verified=bundle_spec.signature_verified,
-                    status=bundle_spec.status,
-                    source_host_label=bundle_spec.source_host_label,
-                    import_method=bundle_spec.import_method,
-                    metadata_path=bundle_spec.metadata_path,
-                    notes=bundle_spec.notes,
-                )
-
-            execution_id = create_analysis_execution(
-                cursor,
-                project_id=project_id,
-                vulnerability_bundle_id=bundle_id,
-                execution_type=config.execution_type,
-                pipeline_id=config.pipeline_id,
-                build_number=config.build_number,
-                branch=config.branch,
-                commit_sha=config.commit_sha,
-                status="running",
-                trigger_type=config.trigger_type,
-                notes=None,
+                config=config,
+                parsed=parsed,
+                normalized_components=normalized_components,
+                hooks=_persistence_hooks(),
                 started_at=now,
-            )
-
-            tool_run_ids: dict[str, str] = {}
-            for plan in parsed.tool_runs:
-                tool_run_ids[plan.run_key] = create_tool_run(
-                    cursor,
-                    execution_id=execution_id,
-                    tool_name=plan.tool_name,
-                    tool_version=plan.tool_version,
-                    started_at=plan.started_at,
-                    finished_at=plan.finished_at,
-                    duration_sec=plan.duration_sec,
-                    exit_code=plan.exit_code,
-                    status=plan.status,
-                    config_hash=plan.config_hash,
-                    command_summary=plan.command_summary,
-                )
-
-            artifact_ids: dict[str, str] = {}
-            for artifact in parsed.artifacts:
-                tool_run_id = tool_run_ids.get(artifact.run_key)
-                if not tool_run_id:
-                    logger.warning("Skipping artifact without tool_run: %s", artifact.path)
-                    continue
-                sha256, size_bytes = file_info(Path(artifact.path))
-                artifact_id = register_artifact(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    artifact_type=artifact.artifact_type,
-                    logical_name=artifact.logical_name,
-                    storage_uri=artifact.path,
-                    sha256=sha256,
-                    size_bytes=size_bytes,
-                )
-                artifact_ids[artifact.path] = artifact_id
-
-            component_ids: dict[str, str] = {}
-            evidence_ids: dict[str, str] = {}
-            component_evidence_index: dict[str, list[dict[str, str | None]]] = {}
-            for component in normalized_components.components.values():
-                component_id = upsert_product_component(
-                    cursor,
-                    execution_id=execution_id,
-                    name=component.name,
-                    version=component.version,
-                    purl=component.purl,
-                    cpe=component.cpe,
-                    component_role=component.component_role,
-                    included_in_product_build=component.included_in_product_build,
-                    included_in_runtime_artifact=component.included_in_runtime_artifact,
-                    confidence=component.confidence,
-                    manually_reviewed=False,
-                    review_status=component.review_status,
-                    notes=component.notes,
-                )
-                component_ids[component.key] = component_id
-
-                for evidence in component.evidences:
-                    tool_run_id = None
-                    if evidence.run_key:
-                        tool_run_id = tool_run_ids.get(evidence.run_key)
-                    elif evidence.tool_name:
-                        tool_run_id = tool_run_ids.get(evidence.tool_name)
-                    artifact_id = (
-                        artifact_ids.get(evidence.artifact_path)
-                        if evidence.artifact_path
-                        else None
-                    )
-                    evidence_id = insert_component_source_evidence(
-                        cursor,
-                        product_component_id=component_id,
-                        source_type=evidence.source_type,
-                        tool_run_id=tool_run_id,
-                        artifact_id=artifact_id,
-                        raw_component_ref=evidence.raw_component_ref,
-                        raw_name=evidence.raw_name,
-                        raw_version=evidence.raw_version,
-                        raw_purl=evidence.raw_purl,
-                        raw_cpe=evidence.raw_cpe,
-                        evidence_path=evidence.evidence_path,
-                        confidence=evidence.confidence,
-                    )
-                    evidence_ids[evidence.raw_id] = evidence_id
-                    component_evidence_index.setdefault(component.key, []).append(
-                        {
-                            "evidence_id": evidence_id,
-                            "source_type": evidence.source_type,
-                            "artifact_path": evidence.artifact_path,
-                            "raw_id": evidence.raw_id,
-                        }
-                    )
-
-            vulnerability_ids: dict[str, str] = {}
-            for vuln in parsed.vulnerabilities:
-                key = f"{vuln.source}|{vuln.vulnerability_id}"
-                if key in vulnerability_ids:
-                    continue
-                vuln_id = upsert_vulnerability(
-                    cursor,
-                    vulnerability_id=vuln.vulnerability_id,
-                    source=vuln.source,
-                    title=vuln.title,
-                    description=vuln.description,
-                    base_severity=vuln.base_severity,
-                    cvss_score=vuln.cvss_score,
-                    cwe_ids=vuln.cwe_ids,
-                )
-                vulnerability_ids[key] = vuln_id
-
-            for finding in parsed.sca_findings:
-                tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping SCA finding without tool_run: %s", finding.tool_name)
-                    continue
-                component_key = normalized_components.raw_to_component_key.get(finding.component_raw_id)
-                if not component_key:
-                    logger.warning("Skipping SCA finding without component: %s", finding.component_raw_id)
-                    continue
-                component = normalized_components.components[component_key]
-                product_component_id = component_ids[component_key]
-                vuln_id = vulnerability_ids.get(finding.vulnerability_key)
-                if not vuln_id:
-                    logger.warning("Skipping SCA finding without vulnerability: %s", finding.vulnerability_key)
-                    continue
-
-                product_impact = _resolve_product_impact(component)
-                preferred_sources = _preferred_sources_for_finding(finding)
-                source_evidence_id = _select_evidence_id(
-                    component_key=component_key,
-                    preferred_sources=preferred_sources,
-                    component_evidence_index=component_evidence_index,
-                    evidence_ids=evidence_ids,
-                    fallback_raw_id=finding.source_evidence_raw_id,
-                )
-
-                insert_sca_finding(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    product_component_id=product_component_id,
-                    vulnerability_id=vuln_id,
-                    source_evidence_id=source_evidence_id,
-                    match_type=finding.match_type,
-                    reported_severity=finding.reported_severity,
-                    detection_phase=finding.detection_phase,
-                    product_impact=product_impact,
-                    fix_available=finding.fix_available,
-                    fix_versions=finding.fix_versions,
-                    evidence=finding.evidence,
-                )
-
-            for finding in parsed.sast_findings:
-                tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping SAST finding without tool_run: %s", finding.tool_name)
-                    continue
-                finding_id = insert_sast_finding(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    rule_id=finding.rule_id,
-                    rule_name=finding.rule_name,
-                    message=finding.message,
-                    severity=finding.severity,
-                    security_severity=finding.security_severity,
-                    precision=finding.precision,
-                    category=finding.category,
-                    cwe_ids=finding.cwe_ids,
-                )
-                for location in finding.locations:
-                    insert_sast_location(
-                        cursor,
-                        finding_id=finding_id,
-                        file_path=location.file_path,
-                        start_line=location.start_line,
-                        end_line=location.end_line,
-                        start_column=location.start_column,
-                        end_column=location.end_column,
-                        function_name=location.function_name,
-                        message=location.message,
-                    )
-
-            for finding in parsed.compliance_findings:
-                tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping compliance finding without tool_run: %s", finding.tool_name)
-                    continue
-                insert_compliance_finding(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    standard=finding.standard,
-                    rule_id=finding.rule_id,
-                    rule_name=finding.rule_name,
-                    message=finding.message,
-                    severity=finding.severity,
-                    file_path=finding.file_path,
-                    start_line=finding.start_line,
-                )
-
-            for finding in parsed.secret_findings:
-                tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping secret finding without tool_run: %s", finding.tool_name)
-                    continue
-                insert_secret_finding(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    detector=finding.detector,
-                    rule_id=finding.rule_id,
-                    description=finding.description,
-                    file_path=finding.file_path,
-                    start_line=finding.start_line,
-                    end_line=finding.end_line,
-                    redaction_state=finding.redaction_state,
-                )
-
-            fuzzing_result_ids: dict[str, str] = {}
-            for result in parsed.fuzzing_results:
-                tool_run_id = tool_run_ids.get(result.run_key or result.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping fuzzing result without tool_run: %s", result.tool_name)
-                    continue
-                fuzzing_result_ids[result.harness_name] = insert_fuzzing_result(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    harness_name=result.harness_name,
-                    corpus_count=result.corpus_count,
-                    execs_total=result.execs_total,
-                    execs_per_sec=result.execs_per_sec,
-                    coverage_units=result.coverage_units,
-                    peak_rss_mb=result.peak_rss_mb,
-                    status=result.status,
-                    persistent_corpus_used=result.persistent_corpus_used,
-                    persistent_synced=result.persistent_synced,
-                )
-
-            for crash in parsed.fuzzing_crashes:
-                result_id = fuzzing_result_ids.get(crash.harness_name)
-                if not result_id:
-                    continue
-                insert_fuzzing_crash(
-                    cursor,
-                    fuzzing_result_id=result_id,
-                    crash_type=crash.crash_type,
-                    signal=crash.signal,
-                    sanitizer=crash.sanitizer,
-                    stacktrace_hash=crash.stacktrace_hash,
-                )
-
-            for result in parsed.hardening_results:
-                tool_run_id = tool_run_ids.get(result.run_key or result.tool_name)
-                if not tool_run_id:
-                    logger.warning("Skipping hardening result without tool_run: %s", result.tool_name)
-                    continue
-                artifact_id = artifact_ids.get(result.artifact_path or result.binary_path)
-                if not artifact_id:
-                    logger.warning("Skipping hardening result without artifact: %s", result.binary_path)
-                    continue
-                insert_hardening_result(
-                    cursor,
-                    tool_run_id=tool_run_id,
-                    artifact_id=artifact_id,
-                    binary_path=result.binary_path,
-                    arch=result.arch,
-                    nx=result.nx,
-                    pie=result.pie,
-                    relro=result.relro,
-                    canary=result.canary,
-                    fortify_source=result.fortify_source,
-                    stripped=result.stripped,
-                    passed=result.passed,
-            )
-
-            if parsed.firmware_summary:
-                firmware_summary = parsed.firmware_summary
-                tool_run_id = tool_run_ids.get(firmware_summary.run_key or firmware_summary.tool_name)
-                artifact_id = artifact_ids.get(firmware_summary.firmware_artifact_path)
-                if tool_run_id and artifact_id:
-                    insert_firmware_analysis_result(
-                        cursor,
-                        tool_run_id=tool_run_id,
-                        firmware_artifact_id=artifact_id,
-                        target_type=firmware_summary.target_type,
-                        modules_executed=firmware_summary.modules_executed,
-                        findings_count=firmware_summary.findings_count,
-                        cve_binary_tool_used=firmware_summary.cve_binary_tool_used,
-                        sbom_generated=firmware_summary.sbom_generated,
-                    )
-                else:
-                    logger.warning("Skipping firmware summary without tool_run or artifact")
-
-            update_analysis_execution_status(
-                cursor,
-                execution_id=execution_id,
-                status="success",
-                finished_at=datetime.now(timezone.utc),
-                notes=None,
             )
     except Exception as exc:
         logger.exception("Ingestion failed")
@@ -441,169 +137,12 @@ def ingest(config: IngestConfig) -> IngestSummary:
     return summary
 
 
-@dataclass
-class ParseContext:
-    results_dir: Path
-    tool_runs: dict[str, ToolRunPlan]
-    tool_run_metadata: dict[str, dict]
-    artifacts: list[ArtifactSpec]
-    sast_findings: list[NormalizedSastFinding]
-    compliance_findings: list[NormalizedComplianceFinding]
-    secret_findings: list[NormalizedSecretFinding]
-    raw_components: list[RawComponent]
-    vulnerabilities: list[NormalizedVulnerability]
-    sca_findings: list[NormalizedScaFinding]
-    fuzzing_results: list[NormalizedFuzzingResult]
-    fuzzing_crashes: list[NormalizedFuzzingCrash]
-    hardening_results: list[NormalizedHardeningResult]
-    firmware_summary: Optional[NormalizedFirmwareSummary] = None
-
-    def ensure_tool(self, run_key: str, tool_name: str | None = None) -> None:
-        if run_key not in self.tool_runs:
-            now = datetime.now(timezone.utc)
-            metadata = self.tool_run_metadata.get(run_key, {})
-            metadata_tool_name = _metadata_str(metadata, "tool_name")
-            started_at = _metadata_datetime(metadata, "started_at") or now
-            finished_at = _metadata_datetime(metadata, "finished_at") or started_at
-            self.tool_runs[run_key] = ToolRunPlan(
-                run_key=run_key,
-                tool_name=metadata_tool_name or tool_name or run_key,
-                tool_version=_metadata_str(metadata, "tool_version") or "unknown",
-                status=_metadata_status(metadata, "status"),
-                started_at=started_at,
-                finished_at=finished_at,
-                exit_code=_metadata_int(metadata, "exit_code"),
-                duration_sec=_metadata_int(metadata, "duration_sec"),
-                config_hash=_metadata_str(metadata, "config_hash"),
-                command_summary=_metadata_str(metadata, "command_summary"),
-            )
-
-    def add_artifact(self, run_key: str, artifact_type: str, path: Path) -> None:
-        self.ensure_tool(run_key)
-        logical_name = _logical_name(self.results_dir, path)
-        self.artifacts.append(
-            ArtifactSpec(
-                run_key=run_key,
-                tool_name=self.tool_runs[run_key].tool_name,
-                artifact_type=artifact_type,
-                logical_name=logical_name,
-                path=str(path),
-            )
-        )
-
-
-@dataclass(frozen=True)
-class VulnerabilityBundleSpec:
-    bundle_name: str
-    bundle_version: str
-    generated_at: datetime
-    imported_at: Optional[datetime]
-    valid_until: Optional[datetime]
-    sha256: str
-    signature_verified: bool
-    status: str
-    source_host_label: str
-    import_method: Optional[str]
-    metadata_path: Optional[str]
-    notes: Optional[str]
-
-
-def _load_tool_run_metadata(results_dir: Path) -> dict[str, dict]:
-    metadata_path = _find_metadata_file(results_dir, "tool-runs.json")
-    if metadata_path is None:
-        metadata_path = _find_metadata_file(results_dir, "tool_runs.json")
-    if metadata_path is None:
-        return {}
-
-    data = read_json(metadata_path)
-    if isinstance(data, dict):
-        raw_entries = data.get("tool_runs") or data.get("toolRuns") or data.get("runs") or []
-    elif isinstance(data, list):
-        raw_entries = data
-    else:
-        return {}
-
-    metadata: dict[str, dict] = {}
-    for entry in raw_entries:
-        if not isinstance(entry, dict):
-            continue
-        run_key = _first_metadata_value(entry, ["run_key", "runKey", "id"])
-        if not run_key:
-            continue
-        metadata[str(run_key)] = entry
-
-    if metadata:
-        logger.info("Loaded tool run metadata from %s", metadata_path)
-    return metadata
-
-
-def _find_metadata_file(results_dir: Path, filename: str) -> Optional[Path]:
-    candidates = [
-        results_dir / "metadata" / filename,
-        results_dir.parent / "metadata" / filename,
-        results_dir.parent.parent / "metadata" / filename,
-    ]
-    return next((path for path in candidates if path.exists()), None)
-
-
-def _metadata_str(metadata: dict, key: str) -> Optional[str]:
-    value = _first_metadata_value(metadata, [key, _camel_case(key)])
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text or None
-
-
-def _metadata_int(metadata: dict, key: str) -> Optional[int]:
-    value = _first_metadata_value(metadata, [key, _camel_case(key)])
-    if value is None or value == "":
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        logger.warning("Invalid integer in tool run metadata: %s=%r", key, value)
-        return None
-
-
-def _metadata_datetime(metadata: dict, key: str) -> Optional[datetime]:
-    value = _first_metadata_value(metadata, [key, _camel_case(key)])
-    if value is None:
-        return None
-    return _parse_datetime(str(value))
-
-
-def _metadata_status(metadata: dict, key: str) -> str:
-    status = (_metadata_str(metadata, key) or "success").lower()
-    aliases = {
-        "failure": "failed",
-        "cancelled": "canceled",
-        "aborted": "canceled",
-    }
-    status = aliases.get(status, status)
-    if status in {"queued", "running", "success", "failed", "unstable", "skipped", "canceled", "timeout"}:
-        return status
-    logger.warning("Invalid tool run status in metadata: %s", status)
-    return "success"
-
-
-def _first_metadata_value(metadata: dict, keys: list[str]):
-    for key in keys:
-        value = metadata.get(key)
-        if value is not None:
-            return value
-    return None
-
-
-def _camel_case(value: str) -> str:
-    parts = value.split("_")
-    return parts[0] + "".join(part.capitalize() for part in parts[1:])
-
-
-def parse_results(results_dir: Path) -> ParsedResults:
+def parse_results(results_dir: Path, execution_type: str = "ci_pipeline") -> ParsedResults:
     ctx = ParseContext(
         results_dir=results_dir,
+        execution_type=(execution_type or "ci_pipeline").strip().lower(),
         tool_runs={},
-        tool_run_metadata=_load_tool_run_metadata(results_dir),
+        tool_run_metadata=load_tool_run_metadata(results_dir),
         artifacts=[],
         sast_findings=[],
         compliance_findings=[],
@@ -644,21 +183,27 @@ def parse_results(results_dir: Path) -> ParsedResults:
 def _parse_sast(ctx: ParseContext) -> None:
     codeql_path = ctx.results_dir / "sast" / "codeql.sarif"
     if codeql_path.exists():
-        ctx.ensure_tool("codeql", "codeql")
-        ctx.add_artifact("codeql", "sarif", codeql_path)
+        ctx.ensure_tool(RunKeys.CODEQL)
+        ctx.add_artifact(RunKeys.CODEQL, "sarif", codeql_path)
         ctx.sast_findings.extend(
-            [replace(f, run_key="codeql") for f in parse_sarif_codeql(codeql_path, tool_name="codeql")]
+            [
+                replace(f, run_key=RunKeys.CODEQL)
+                for f in parse_sarif_codeql(
+                    codeql_path,
+                    tool_name=tool_name_for(RunKeys.CODEQL) or "codeql",
+                )
+            ]
         )
     else:
         logger.info("Missing CodeQL SARIF")
 
     coverity_sast_path = ctx.results_dir / "sast" / "coverity-standard.json"
     if coverity_sast_path.exists():
-        ctx.ensure_tool("coverity/sast", "coverity-standard")
-        ctx.add_artifact("coverity/sast", "json", coverity_sast_path)
+        ctx.ensure_tool(RunKeys.COVERITY_SAST)
+        ctx.add_artifact(RunKeys.COVERITY_SAST, "json", coverity_sast_path)
         ctx.sast_findings.extend(
             [
-                replace(f, run_key="coverity/sast")
+                replace(f, run_key=RunKeys.COVERITY_SAST)
                 for f in parse_coverity_sast(coverity_sast_path, tool_name="coverity-standard")
             ]
         )
@@ -669,11 +214,11 @@ def _parse_sast(ctx: ParseContext) -> None:
 def _parse_compliance(ctx: ParseContext) -> None:
     cert_path = ctx.results_dir / "compliance" / "coverity-cert.json"
     if cert_path.exists():
-        ctx.ensure_tool("coverity/compliance/cert", "coverity-cert")
-        ctx.add_artifact("coverity/compliance/cert", "json", cert_path)
+        ctx.ensure_tool(RunKeys.COVERITY_CERT)
+        ctx.add_artifact(RunKeys.COVERITY_CERT, "json", cert_path)
         ctx.compliance_findings.extend(
             [
-                replace(f, run_key="coverity/compliance/cert")
+                replace(f, run_key=RunKeys.COVERITY_CERT)
                 for f in parse_coverity_compliance(
                     cert_path, standard="CERT_C", tool_name="coverity-cert"
                 )
@@ -684,11 +229,11 @@ def _parse_compliance(ctx: ParseContext) -> None:
 
     misra_path = ctx.results_dir / "compliance" / "coverity-misra.json"
     if misra_path.exists():
-        ctx.ensure_tool("coverity/compliance/misra", "coverity-misra")
-        ctx.add_artifact("coverity/compliance/misra", "json", misra_path)
+        ctx.ensure_tool(RunKeys.COVERITY_MISRA)
+        ctx.add_artifact(RunKeys.COVERITY_MISRA, "json", misra_path)
         ctx.compliance_findings.extend(
             [
-                replace(f, run_key="coverity/compliance/misra")
+                replace(f, run_key=RunKeys.COVERITY_MISRA)
                 for f in parse_coverity_compliance(
                     misra_path, standard="MISRA_C_2012", tool_name="coverity-misra"
                 )
@@ -701,10 +246,16 @@ def _parse_compliance(ctx: ParseContext) -> None:
 def _parse_secrets(ctx: ParseContext) -> None:
     gitleaks_path = ctx.results_dir / "sast" / "gitleaks.json"
     if gitleaks_path.exists():
-        ctx.ensure_tool("gitleaks", "gitleaks")
-        ctx.add_artifact("gitleaks", "json", gitleaks_path)
+        ctx.ensure_tool(RunKeys.GITLEAKS)
+        ctx.add_artifact(RunKeys.GITLEAKS, "json", gitleaks_path)
         ctx.secret_findings.extend(
-            [replace(f, run_key="gitleaks") for f in parse_gitleaks(gitleaks_path, tool_name="gitleaks")]
+            [
+                replace(f, run_key=RunKeys.GITLEAKS)
+                for f in parse_gitleaks(
+                    gitleaks_path,
+                    tool_name=tool_name_for(RunKeys.GITLEAKS) or "gitleaks",
+                )
+            ]
         )
     else:
         logger.info("Missing Gitleaks JSON")
@@ -713,45 +264,49 @@ def _parse_secrets(ctx: ParseContext) -> None:
 def _parse_sca(ctx: ParseContext) -> None:
     grype_source_path = ctx.results_dir / "sca" / "grype-source.json"
     if grype_source_path.exists():
-        ctx.ensure_tool("grype/source", "grype")
-        ctx.add_artifact("grype/source", "json", grype_source_path)
+        ctx.ensure_tool(RunKeys.GRYPE_SOURCE)
+        ctx.add_artifact(RunKeys.GRYPE_SOURCE, "json", grype_source_path)
         comps, vulns, finds = parse_grype(grype_source_path, detection_phase="sbom")
-        ctx.raw_components.extend([replace(c, run_key="grype/source") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.GRYPE_SOURCE) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key="grype/source") for f in finds])
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.GRYPE_SOURCE) for f in finds])
     else:
         logger.info("Missing Grype source JSON")
 
     grype_vendor_path = ctx.results_dir / "sca" / "grype-vendor-manifest.json"
     if grype_vendor_path.exists():
-        ctx.ensure_tool("grype/vendor", "grype")
-        ctx.add_artifact("grype/vendor", "json", grype_vendor_path)
+        ctx.ensure_tool(RunKeys.GRYPE_VENDOR)
+        ctx.add_artifact(RunKeys.GRYPE_VENDOR, "json", grype_vendor_path)
         comps, vulns, finds = parse_grype(grype_vendor_path, detection_phase="vendoring")
-        ctx.raw_components.extend([replace(c, run_key="grype/vendor") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.GRYPE_VENDOR) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key="grype/vendor") for f in finds])
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.GRYPE_VENDOR) for f in finds])
     else:
         logger.info("Missing Grype vendor JSON")
 
     grype_emba_path = ctx.results_dir / "sca" / "grype-emba.json"
-    if grype_emba_path.exists():
-        ctx.ensure_tool("grype/emba", "grype")
-        ctx.add_artifact("grype/emba", "json", grype_emba_path)
+    if ctx.execution_type == "offline_reanalysis" and grype_emba_path.exists():
+        ctx.ensure_tool(RunKeys.GRYPE_EMBA)
+        ctx.add_artifact(RunKeys.GRYPE_EMBA, "json", grype_emba_path)
         comps, vulns, finds = parse_grype(grype_emba_path, detection_phase="firmware")
-        ctx.raw_components.extend([replace(c, run_key="grype/emba") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.GRYPE_EMBA) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key="grype/emba") for f in finds])
-    else:
-        logger.info("Missing Grype EMBA JSON")
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.GRYPE_EMBA) for f in finds])
+    elif grype_emba_path.exists():
+        logger.info("Ignoring Grype EMBA JSON outside offline reanalysis")
+    elif ctx.execution_type == "offline_reanalysis" and (
+        ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
+    ).exists():
+        logger.warning("Missing Grype EMBA JSON for offline reanalysis")
 
     owasp_path = ctx.results_dir / "sca" / "owaspdc.json"
     if owasp_path.exists():
-        ctx.ensure_tool("owaspdc", "owaspdc")
-        ctx.add_artifact("owaspdc", "json", owasp_path)
+        ctx.ensure_tool(RunKeys.OWASPDC)
+        ctx.add_artifact(RunKeys.OWASPDC, "json", owasp_path)
         comps, vulns, finds = parse_owasp_dependency_check(owasp_path)
-        ctx.raw_components.extend([replace(c, run_key="owaspdc") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.OWASPDC) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key="owaspdc") for f in finds])
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.OWASPDC) for f in finds])
     else:
         logger.info("Missing OWASP Dependency-Check JSON")
 
@@ -759,40 +314,40 @@ def _parse_sca(ctx: ParseContext) -> None:
 def _parse_sbom_inventory(ctx: ParseContext) -> None:
     sbom_source_path = ctx.results_dir / "sca" / "sbom-source.cyclonedx.json"
     if sbom_source_path.exists():
-        ctx.ensure_tool("syft", "syft")
-        ctx.add_artifact("syft", "sbom", sbom_source_path)
+        ctx.ensure_tool(RunKeys.SYFT)
+        ctx.add_artifact(RunKeys.SYFT, "sbom", sbom_source_path)
         comps = parse_cyclonedx_components(
             sbom_source_path,
             source_type="syft_sbom",
-            tool_name="syft",
+            tool_name=tool_name_for(RunKeys.SYFT) or "syft",
         )
-        ctx.raw_components.extend([replace(c, run_key="syft") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.SYFT) for c in comps])
     else:
         logger.info("Missing Syft SBOM")
 
     vendor_manifest_path = ctx.results_dir / "sca" / "vendor-manifest.cdx.json"
     if vendor_manifest_path.exists():
-        ctx.ensure_tool("vendor-manifest", "vendor-manifest")
-        ctx.add_artifact("vendor-manifest", "sbom", vendor_manifest_path)
+        ctx.ensure_tool(RunKeys.VENDOR_MANIFEST)
+        ctx.add_artifact(RunKeys.VENDOR_MANIFEST, "sbom", vendor_manifest_path)
         comps = parse_cyclonedx_components(
             vendor_manifest_path,
             source_type="vendor_manifest",
-            tool_name="vendor-manifest",
+            tool_name=tool_name_for(RunKeys.VENDOR_MANIFEST) or "vendor-manifest",
         )
-        ctx.raw_components.extend([replace(c, run_key="vendor-manifest") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.VENDOR_MANIFEST) for c in comps])
     else:
         logger.info("Missing vendor manifest SBOM")
 
     emba_sbom_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
     if emba_sbom_path.exists():
-        ctx.ensure_tool("emba/sbom", "emba")
-        ctx.add_artifact("emba/sbom", "sbom", emba_sbom_path)
+        ctx.ensure_tool(RunKeys.EMBA_SBOM)
+        ctx.add_artifact(RunKeys.EMBA_SBOM, "sbom", emba_sbom_path)
         comps = parse_cyclonedx_components(
             emba_sbom_path,
             source_type="emba_sbom",
-            tool_name="emba",
+            tool_name=tool_name_for(RunKeys.EMBA_SBOM) or "emba",
         )
-        ctx.raw_components.extend([replace(c, run_key="emba/sbom") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.EMBA_SBOM) for c in comps])
     else:
         logger.info("Missing EMBA CycloneDX SBOM")
 
@@ -801,12 +356,12 @@ def _parse_emba(ctx: ParseContext) -> None:
     emba_sbom_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
     emba_vex_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_vex_sbom.json"
     if emba_vex_path.exists():
-        ctx.ensure_tool("emba/vex", "emba")
-        ctx.add_artifact("emba/vex", "sbom", emba_vex_path)
+        ctx.ensure_tool(RunKeys.EMBA_VEX)
+        ctx.add_artifact(RunKeys.EMBA_VEX, "sbom", emba_vex_path)
         comps, vulns, finds = parse_cyclonedx_vex(emba_vex_path)
-        ctx.raw_components.extend([replace(c, run_key="emba/vex") for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.EMBA_VEX) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key="emba/vex") for f in finds])
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.EMBA_VEX) for f in finds])
     else:
         logger.info("Missing EMBA VEX SBOM")
 
@@ -817,8 +372,8 @@ def _parse_emba(ctx: ParseContext) -> None:
     ]
     f50_path = next((candidate for candidate in f50_candidates if candidate.exists()), None)
     if f50_path:
-        ctx.ensure_tool("emba/f50", "emba")
-        ctx.add_artifact("emba/f50", "text_report", f50_path)
+        ctx.ensure_tool(RunKeys.EMBA_F50)
+        ctx.add_artifact(RunKeys.EMBA_F50, "text_report", f50_path)
         f50_data = parse_f50_aggregator(f50_path)
         firmware_artifact = _find_firmware_artifact(ctx.results_dir)
         if firmware_artifact:
@@ -833,13 +388,13 @@ def _parse_emba(ctx: ParseContext) -> None:
                 or emba_vex_path.exists()
             )
             ctx.add_artifact(
-                "emba/f50",
+                RunKeys.EMBA_F50,
                 _artifact_type_for_firmware(firmware_artifact),
                 firmware_artifact,
             )
             ctx.firmware_summary = NormalizedFirmwareSummary(
                 tool_name="emba",
-                run_key="emba/f50",
+                run_key=RunKeys.EMBA_F50,
                 firmware_artifact_path=str(firmware_artifact),
                 target_type=_target_type_for_firmware(firmware_artifact),
                 modules_executed=f50_data.modules_executed if f50_data else None,
@@ -856,8 +411,8 @@ def _parse_emba(ctx: ParseContext) -> None:
 def _parse_hardening(ctx: ParseContext) -> None:
     checksec_path = ctx.results_dir / "hardening" / "checksec.json"
     if checksec_path.exists():
-        ctx.ensure_tool("checksec", "checksec")
-        ctx.add_artifact("checksec", "json", checksec_path)
+        ctx.ensure_tool(RunKeys.CHECKSEC)
+        ctx.add_artifact(RunKeys.CHECKSEC, "json", checksec_path)
         parsed_hardening = parse_checksec(checksec_path)
         for entry in parsed_hardening:
             resolved_binary = _resolve_binary_path(ctx.results_dir, entry.binary_path)
@@ -865,11 +420,11 @@ def _parse_hardening(ctx: ParseContext) -> None:
                 entry,
                 binary_path=str(resolved_binary),
                 artifact_path=str(resolved_binary),
-                run_key="checksec",
+                run_key=RunKeys.CHECKSEC,
             )
             ctx.hardening_results.append(updated)
             if resolved_binary.exists():
-                ctx.add_artifact("checksec", "binary", resolved_binary)
+                ctx.add_artifact(RunKeys.CHECKSEC, "binary", resolved_binary)
             else:
                 logger.warning("Binary not found for hardening: %s", resolved_binary)
     else:
@@ -880,21 +435,21 @@ def _parse_fuzzing(ctx: ParseContext) -> None:
     fuzzing_root = ctx.results_dir / "fuzzing" / "libfuzzer"
     parsed_fuzzing_results, parsed_crashes = parse_libfuzzer(fuzzing_root)
     if parsed_fuzzing_results:
-        ctx.ensure_tool("libfuzzer", "libfuzzer")
-        ctx.fuzzing_results.extend([replace(r, run_key="libfuzzer") for r in parsed_fuzzing_results])
+        ctx.ensure_tool(RunKeys.LIBFUZZER)
+        ctx.fuzzing_results.extend([replace(r, run_key=RunKeys.LIBFUZZER) for r in parsed_fuzzing_results])
         ctx.fuzzing_crashes.extend(parsed_crashes)
         for harness in fuzzing_root.iterdir() if fuzzing_root.exists() else []:
             if not harness.is_dir():
                 continue
             run_log = harness / "run.log"
             if run_log.exists():
-                ctx.add_artifact("libfuzzer", "log", run_log)
+                ctx.add_artifact(RunKeys.LIBFUZZER, "log", run_log)
             metadata = harness / "metadata.txt"
             if metadata.exists():
-                ctx.add_artifact("libfuzzer", "text_report", metadata)
+                ctx.add_artifact(RunKeys.LIBFUZZER, "text_report", metadata)
             exit_code = harness / "exit_code.txt"
             if exit_code.exists():
-                ctx.add_artifact("libfuzzer", "text_report", exit_code)
+                ctx.add_artifact(RunKeys.LIBFUZZER, "text_report", exit_code)
     else:
         logger.info("No libFuzzer results found")
 
@@ -927,13 +482,6 @@ def log_summary(summary: IngestSummary) -> None:
     logger.info("fuzzing_crashes_detected=%s", summary.fuzzing_crashes_detected)
     logger.info("hardening_results_detected=%s", summary.hardening_results_detected)
     logger.info("firmware_summary_detected=%s", summary.firmware_summary_detected)
-
-
-def _logical_name(root: Path, path: Path) -> str:
-    try:
-        return str(path.relative_to(root))
-    except ValueError:
-        return path.name
 
 
 def _dedupe_artifacts(artifacts: list[ArtifactSpec]) -> list[ArtifactSpec]:
@@ -1033,28 +581,11 @@ def _resolve_binary_path(results_dir: Path, binary_path: str) -> Path:
 
 
 def _resolve_product_impact(component: NormalizedComponent) -> bool:
-    if component.component_role == "sca_validation_fixture":
-        return False
-    if component.component_role == "optional_dependency" and not (
-        component.included_in_product_build or component.included_in_runtime_artifact
-    ):
-        return False
-    return component.included_in_product_build or component.included_in_runtime_artifact
+    return resolve_product_impact(component)
 
 
 def _preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
-    run_key = (finding.run_key or "").lower()
-    if run_key.startswith("grype/vendor"):
-        return ["vendor_manifest"]
-    if run_key.startswith("grype/source"):
-        return ["syft_sbom"]
-    if run_key.startswith("emba/vex"):
-        return ["emba_sbom"]
-    if run_key.startswith("owaspdc"):
-        return ["syft_sbom", "vendor_manifest", "emba_sbom"]
-    if finding.detection_phase == "firmware":
-        return ["emba_sbom"]
-    return []
+    return preferred_sources_for_finding(finding)
 
 
 def _select_evidence_id(
@@ -1064,278 +595,15 @@ def _select_evidence_id(
     evidence_ids: dict[str, str],
     fallback_raw_id: str | None,
 ) -> str | None:
-    entries = component_evidence_index.get(component_key, [])
-    if fallback_raw_id:
-        fallback_id = evidence_ids.get(fallback_raw_id)
-        if fallback_id:
-            for entry in entries:
-                if entry.get("evidence_id") == fallback_id:
-                    if not preferred_sources or entry.get("source_type") in preferred_sources:
-                        return fallback_id
-    for source in preferred_sources:
-        for entry in entries:
-            if entry.get("source_type") == source:
-                return entry.get("evidence_id")
-    if fallback_raw_id and fallback_raw_id in evidence_ids:
-        return evidence_ids[fallback_raw_id]
-    if entries:
-        return entries[0].get("evidence_id")
-    return None
+    return select_evidence_id(
+        component_key=component_key,
+        preferred_sources=preferred_sources,
+        component_evidence_index=component_evidence_index,
+        evidence_ids=evidence_ids,
+        fallback_raw_id=fallback_raw_id,
+    )
 
 
 def _resolve_vulnerability_bundle(results_dir: Path) -> Optional[VulnerabilityBundleSpec]:
-    local_manifest = _best_bundle_from_manifests(
-        _bundle_manifest_candidates(results_dir),
-        require_contents=True,
-    )
-    if local_manifest:
-        path, spec = local_manifest
-        logger.info("Loaded vulnerability bundle metadata from %s", path)
-        return spec
-
-    grype_status_path = results_dir / "sca" / "grype-db-status.json"
-    spec = _bundle_from_grype_status(grype_status_path)
-    if spec:
-        return spec
-
-    legacy_manifest = _best_bundle_from_manifests(
-        LEGACY_BUNDLE_MANIFEST_PATHS,
-        require_contents=False,
-    )
-    if legacy_manifest:
-        path, spec = legacy_manifest
-        logger.info("Loaded vulnerability bundle metadata from %s", path)
-        return spec
-
-    logger.info("No vulnerability bundle metadata found")
-    return None
-
-
-def _best_bundle_from_manifests(
-    candidates: list[Path],
-    require_contents: bool,
-) -> Optional[tuple[Path, VulnerabilityBundleSpec]]:
-    best: Optional[tuple[int, int, Path, VulnerabilityBundleSpec]] = None
-    for index, path in enumerate(candidates):
-        spec = _bundle_from_manifest(path, require_contents=require_contents)
-        if not spec:
-            continue
-        score = _bundle_metadata_score(spec)
-        if best is None or score > best[0]:
-            best = (score, index, path, spec)
-    if best is None:
-        return None
-    return best[2], best[3]
-
-
-def _bundle_metadata_score(spec: VulnerabilityBundleSpec) -> int:
-    score = 0
-    if spec.imported_at is not None:
-        score += 8
-    if spec.valid_until is not None:
-        score += 4
-    if spec.import_method:
-        score += 2
-    if spec.notes:
-        score += 1
-    if spec.signature_verified:
-        score += 1
-    if spec.status == "active":
-        score += 1
-    return score
-
-
-def _bundle_manifest_candidates(results_dir: Path) -> list[Path]:
-    relative_candidates = [
-        Path("current-bundle-manifest.json"),
-        Path("metadata") / "current-bundle-manifest.json",
-        Path("sca") / "current-bundle-manifest.json",
-        Path("sca") / "vulnerability-bundle.json",
-        Path("metadata") / "vulnerability-bundle.json",
-    ]
-    metadata_candidates = [
-        Path("metadata") / "current-bundle-manifest.json",
-        Path("metadata") / "vulnerability-bundle.json",
-    ]
-
-    candidates: list[Path] = []
-    seen: set[Path] = set()
-
-    def add(candidate: Path) -> None:
-        resolved = candidate.resolve() if candidate.exists() else candidate
-        if resolved in seen:
-            return
-        seen.add(resolved)
-        candidates.append(candidate)
-
-    for relative in relative_candidates:
-        add(results_dir / relative)
-
-    for base in results_dir.parents:
-        for relative in metadata_candidates:
-            add(base / relative)
-
-    return candidates
-
-
-def _bundle_from_manifest(path: Path, require_contents: bool = True) -> Optional[VulnerabilityBundleSpec]:
-    if not path.exists():
-        return None
-    data = read_json(path)
-    if not isinstance(data, dict):
-        return None
-    payload = data.get("bundle") if isinstance(data.get("bundle"), dict) else data
-    if require_contents and "contents" not in payload and "contents" not in data:
-        logger.warning("Ignoring bundle manifest without contents: %s", path)
-        return None
-
-    bundle_name = _first_manifest_value(payload, ["bundle_name", "bundleName", "name"])
-    generated_at = _parse_datetime(
-        _first_manifest_value(
-            payload,
-            [
-                "generated_at",
-                "generatedAt",
-                "generated_at_utc",
-                "generatedAtUtc",
-                "created_at",
-                "createdAt",
-            ],
-        )
-    )
-    bundle_version = _first_manifest_value(
-        payload,
-        ["bundle_version", "bundleVersion", "version"],
-    )
-    if not bundle_version and generated_at:
-        bundle_version = generated_at.strftime("%Y%m%dT%H%M%SZ")
-    if not bundle_version:
-        bundle_version = _first_manifest_value(payload, ["generated_at_utc", "generatedAtUtc"])
-    if generated_at is None and bundle_version:
-        generated_at = _parse_bundle_version_datetime(bundle_version)
-    if generated_at is None:
-        generated_at = _file_mtime_datetime(path)
-    sha256 = _first_manifest_value(payload, ["sha256", "checksum", "sha"]) or file_info(path)[0] or ""
-    source_host_label = _first_manifest_value(
-        payload, ["source_host_label", "sourceHostLabel", "source", "host"]
-    ) or "monitoring-snapshot"
-    if not (bundle_name and bundle_version and generated_at and sha256 and source_host_label):
-        logger.warning("Ignoring incomplete bundle manifest: %s", path)
-        return None
-
-    imported_at = _parse_datetime(
-        _first_manifest_value(payload, ["imported_at", "importedAt", "imported_at_utc", "importedAtUtc"])
-    )
-    valid_until = _parse_datetime(
-        _first_manifest_value(payload, ["valid_until", "validUntil", "expires_at", "expiresAt"])
-    )
-    signature_verified = _parse_bool(
-        _first_manifest_value(payload, ["signature_verified", "signatureVerified"])
-    )
-    status = _first_manifest_value(payload, ["status"]) or "imported"
-    import_method = _first_manifest_value(payload, ["import_method", "importMethod"])
-    metadata_path = _first_manifest_value(payload, ["metadata_path", "metadataPath", "path"]) or str(
-        path
-    )
-    notes = _first_manifest_value(payload, ["notes", "note"])
-
-    return VulnerabilityBundleSpec(
-        bundle_name=bundle_name,
-        bundle_version=bundle_version,
-        generated_at=generated_at,
-        imported_at=imported_at,
-        valid_until=valid_until,
-        sha256=sha256,
-        signature_verified=signature_verified,
-        status=status,
-        source_host_label=source_host_label,
-        import_method=import_method,
-        metadata_path=metadata_path,
-        notes=notes,
-    )
-
-
-def _parse_bundle_version_datetime(value: str) -> Optional[datetime]:
-    parsed = _parse_datetime(value)
-    if parsed:
-        return parsed
-    text = value.strip()
-    for fmt in ("%Y%m%dT%H%M%SZ", "%Y%m%d%H%M%S", "%Y%m%d"):
-        try:
-            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
-        except ValueError:
-            continue
-    return None
-
-
-def _file_mtime_datetime(path: Path) -> Optional[datetime]:
-    try:
-        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
-    except OSError:
-        return None
-
-
-def _bundle_from_grype_status(path: Path) -> Optional[VulnerabilityBundleSpec]:
-    if not path.exists():
-        return None
-    data = read_json(path)
-    if not isinstance(data, dict):
-        return None
-
-    sha256 = data.get("checksum") or data.get("sha256")
-    generated_at = _parse_datetime(data.get("built") or data.get("updated"))
-    if not sha256 or not generated_at:
-        return None
-
-    bundle_version = str(data.get("schemaVersion") or data.get("dbVersion") or "unknown")
-    source_host_label = str(data.get("location") or data.get("source") or "unknown")
-
-    return VulnerabilityBundleSpec(
-        bundle_name="grype-db",
-        bundle_version=bundle_version,
-        generated_at=generated_at,
-        imported_at=None,
-        valid_until=None,
-        sha256=str(sha256),
-        signature_verified=False,
-        status="imported",
-        source_host_label=source_host_label,
-        import_method="grype-db-status",
-        metadata_path=str(path),
-        notes=None,
-    )
-
-
-def _first_manifest_value(payload: dict, keys: list[str]) -> Optional[str]:
-    for key in keys:
-        value = payload.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-        if value is not None and not isinstance(value, (list, dict)):
-            return str(value)
-    return None
-
-
-def _parse_datetime(value: Optional[str]) -> Optional[datetime]:
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        return value
-    text = str(value).strip()
-    if not text:
-        return None
-    if text.endswith("Z"):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed
-
-
-def _parse_bool(value: Optional[str]) -> bool:
-    if value is None:
-        return False
-    return str(value).strip().lower() in {"true", "yes", "1"}
+    bundle_metadata.LEGACY_BUNDLE_MANIFEST_PATHS = LEGACY_BUNDLE_MANIFEST_PATHS
+    return resolve_vulnerability_bundle(results_dir)

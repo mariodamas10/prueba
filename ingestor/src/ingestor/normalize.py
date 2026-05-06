@@ -116,18 +116,20 @@ def component_dedupe_key(raw: RawComponent) -> str:
 def normalize_purl(value: Optional[str]) -> Optional[str]:
     if not value:
         return None
-    normalized = value.strip().lower()
+    normalized = value.strip().strip("'\"").lower()
     if "?" in normalized:
         normalized = normalized.split("?", 1)[0]
     if "#" in normalized:
         normalized = normalized.split("#", 1)[0]
-    return normalized
+    normalized = normalized.rstrip(" .;,")
+    return normalized or None
 
 
 def normalize_cpe(value: Optional[str]) -> Optional[str]:
     if not value:
         return None
-    return value.strip().lower()
+    normalized = value.strip().strip("'\"").lower().rstrip(" .;,")
+    return normalized or None
 
 
 def normalize_name(value: Optional[str]) -> str:
@@ -139,7 +141,7 @@ def normalize_name(value: Optional[str]) -> str:
 def _normalize_value(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None
-    stripped = value.strip()
+    stripped = value.strip().rstrip(" .;,")
     return stripped or None
 
 

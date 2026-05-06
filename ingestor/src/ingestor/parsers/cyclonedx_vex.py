@@ -52,7 +52,6 @@ def parse_cyclonedx_vex(
             continue
         source = _normalize_source(vuln.get("source"))
         description = vuln.get("description") or vuln.get("detail")
-        title = vuln.get("title") or vuln.get("name")
         severity, cvss_score = _extract_severity(vuln.get("ratings"))
         cwe_ids = _normalize_cwe(vuln.get("cwes"))
 
@@ -60,11 +59,15 @@ def parse_cyclonedx_vex(
             NormalizedVulnerability(
                 vulnerability_id=vuln_id,
                 source=source,
-                title=title,
                 description=description,
                 base_severity=severity,
                 cvss_score=cvss_score,
+                epss_score=None,
+                epss_percentile=None,
                 cwe_ids=cwe_ids,
+                data_source_url=_source_url(vuln.get("source")),
+                reference_urls=_extract_reference_urls(vuln.get("advisories") or vuln.get("references")),
+                risk_score=None,
             )
         )
 
@@ -104,6 +107,29 @@ def _normalize_source(value: Any) -> str:
         if name:
             return str(name).lower()
     return str(value).lower()
+
+
+def _source_url(value: Any) -> Optional[str]:
+    if isinstance(value, dict):
+        url = value.get("url")
+        if isinstance(url, str) and url.strip():
+            return url.strip()
+    return None
+
+
+def _extract_reference_urls(value: Any) -> Optional[tuple[str, ...]]:
+    if not isinstance(value, list):
+        return None
+    urls: list[str] = []
+    for entry in value:
+        url = None
+        if isinstance(entry, dict):
+            url = entry.get("url")
+        elif isinstance(entry, str):
+            url = entry
+        if isinstance(url, str) and url.strip():
+            urls.append(url.strip())
+    return tuple(dict.fromkeys(urls)) or None
 
 
 def _extract_severity(ratings: Any) -> tuple[str, Optional[float]]:

@@ -68,15 +68,15 @@ entity "vulnerability" as V {
   --
   * vulnerability_id : VARCHAR(100)
   * source           : VARCHAR(80)
-    title            : TEXT
     description      : TEXT
   * base_severity    : SeverityLevel
     cvss_score       : NUMERIC(3,1)
     epss_score       : NUMERIC(7,5)
     epss_percentile  : NUMERIC(7,5)
     cwe_ids          : TEXT
-    published_at     : TIMESTAMP
-    modified_at      : TIMESTAMP
+    data_source_url  : TEXT
+    reference_urls   : JSONB
+    risk_score       : NUMERIC(10,5)
   --
   UNIQUE(source, vulnerability_id)
 }
@@ -136,6 +136,8 @@ entity "product_component" as PC {
   * manually_reviewed            : BOOLEAN
   * review_status                : ReviewStatus
     notes                        : TEXT
+  --
+  UNIQUE(execution_id, purl)
 }
 
 '------------------------------------------------------

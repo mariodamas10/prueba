@@ -15,6 +15,10 @@ ingestor/
     models.py
     normalize.py
     orchestrator.py
+    parse_context.py
+    tool_catalog.py
+    bundle_metadata.py
+    execution_persistence.py
     parsers/
     loaders/
   tests/
@@ -49,6 +53,7 @@ python -m ingestor.cli --results-dir tests/fixtures/results_min --dry-run --proj
 - Gitleaks: sast/gitleaks.json
 - Coverity compliance: compliance/coverity-cert.json, compliance/coverity-misra.json
 - Grype: sca/grype-source.json, sca/grype-vendor-manifest.json
+- Grype offline firmware reanalysis: sca/grype-emba.json
 - OWASP Dependency-Check: sca/owaspdc.json
 - CycloneDX SBOM: sca/sbom-source.cyclonedx.json, sca/vendor-manifest.cdx.json, emba/SBOM/EMBA_cyclonedx_sbom.json
 - CycloneDX VEX: emba/SBOM/EMBA_cyclonedx_vex_sbom.json
@@ -74,7 +79,24 @@ python -m ingestor.cli --results-dir tests/fixtures/results_min --dry-run --proj
 
 - EMBA_cyclonedx_vex_sbom.json is the source of firmware vulnerabilities. Components are linked to CVEs via affects/ref and bom-ref.
 - EMBA_cyclonedx_sbom.json is used only for inventory evidence. If vulnerabilities are empty, it does not generate sca_finding.
+- sca/grype-emba.json is consumed only for `offline_reanalysis`. In CI, firmware CVEs come from EMBA VEX and any Grype result over the EMBA SBOM is ignored.
 - f50_base_aggregator contributes summary fields only when present; modules_executed is never invented.
+
+## Extension contract
+
+Adding a new tool should follow the same boundaries:
+
+1. Add a parser under `src/ingestor/parsers/` that returns existing normalized models when possible.
+2. Register each logical execution in `tool_catalog.py` with a stable `run_key`, for example `tool/source` or `tool/firmware`.
+3. Register the expected artifact path and parser call from `orchestrator.parse_results`.
+4. Prefer reusing existing persistence loaders. Add a new loader only when the schema has a distinct result table.
+5. Add one parser unit test and one orchestration test proving the artifact is detected, assigned to the right `run_key`, and persisted through the expected normalized model.
+
+The intended dependency direction is:
+
+`cli/config -> orchestrator -> parsers + normalize + loaders -> db`
+
+Parsers should not talk to PostgreSQL, and loaders should not know about Jenkins paths or tool-specific file layouts.
 
 ## Why artifacts stay outside the database
 

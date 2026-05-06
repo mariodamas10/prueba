@@ -3,6 +3,47 @@ from __future__ import annotations
 from typing import Optional
 
 
+def _find_existing_product_component(
+    cursor,
+    execution_id: str,
+    name: str,
+    version: Optional[str],
+    purl: Optional[str],
+    cpe: Optional[str],
+) -> Optional[str]:
+    if purl:
+        cursor.execute(
+            """
+            SELECT id
+            FROM product_component
+            WHERE execution_id = %s
+              AND purl = %s
+            LIMIT 1
+            """,
+            (execution_id, purl),
+        )
+        row = cursor.fetchone()
+        if row:
+            return row[0]
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM product_component
+        WHERE execution_id = %s
+          AND name = %s
+          AND COALESCE(version, '') = COALESCE(%s, '')
+          AND COALESCE(cpe, '') = COALESCE(%s, '')
+        LIMIT 1
+        """,
+        (execution_id, name, version, cpe),
+    )
+    row = cursor.fetchone()
+    if row:
+        return row[0]
+    return None
+
+
 def upsert_product_component(
     cursor,
     execution_id: str,
@@ -18,6 +59,17 @@ def upsert_product_component(
     review_status: str,
     notes: Optional[str],
 ) -> str:
+    existing_id = _find_existing_product_component(
+        cursor,
+        execution_id=execution_id,
+        name=name,
+        version=version,
+        purl=purl,
+        cpe=cpe,
+    )
+    if existing_id:
+        return existing_id
+
     cursor.execute(
         """
         INSERT INTO product_component (

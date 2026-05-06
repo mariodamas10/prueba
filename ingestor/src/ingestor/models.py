@@ -208,11 +208,15 @@ class NormalizedComponentSet:
 class NormalizedVulnerability:
     vulnerability_id: str
     source: str
-    title: Optional[str]
     description: Optional[str]
     base_severity: str
     cvss_score: Optional[float]
+    epss_score: Optional[float]
+    epss_percentile: Optional[float]
     cwe_ids: Optional[str]
+    data_source_url: Optional[str] = None
+    reference_urls: Optional[tuple[str, ...]] = None
+    risk_score: Optional[float] = None
 
     def __post_init__(self) -> None:
         _validate_enum(self.base_severity, VALID_SEVERITIES, "base_severity", "NormalizedVulnerability")

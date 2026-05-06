@@ -60,11 +60,15 @@ def parse_owasp_dependency_check(
                 NormalizedVulnerability(
                     vulnerability_id=vuln_id,
                     source=source,
-                    title=vuln.get("name"),
                     description=description,
                     base_severity=severity,
                     cvss_score=cvss_score,
+                    epss_score=None,
+                    epss_percentile=None,
                     cwe_ids=cwe_ids,
+                    data_source_url=_extract_reference_url(vuln.get("references")),
+                    reference_urls=_extract_reference_urls(vuln.get("references")),
+                    risk_score=None,
                 )
             )
 
@@ -119,6 +123,26 @@ def _extract_cvss_score(vuln: dict[str, Any]) -> Optional[float]:
         if isinstance(score, (int, float)):
             return float(score)
     return None
+
+
+def _extract_reference_url(value: Any) -> Optional[str]:
+    urls = _extract_reference_urls(value)
+    return urls[0] if urls else None
+
+
+def _extract_reference_urls(value: Any) -> Optional[tuple[str, ...]]:
+    if not isinstance(value, list):
+        return None
+    urls: list[str] = []
+    for entry in value:
+        url = None
+        if isinstance(entry, dict):
+            url = entry.get("url")
+        elif isinstance(entry, str):
+            url = entry
+        if isinstance(url, str) and url.strip():
+            urls.append(url.strip())
+    return tuple(dict.fromkeys(urls)) or None
 
 
 def _normalize_cwe(value: Any) -> Optional[str]:

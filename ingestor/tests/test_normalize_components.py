@@ -37,3 +37,40 @@ def test_normalize_components_merges_sources():
     component = next(iter(normalized.components.values()))
     assert component.review_status == "auto_accepted"
     assert component.confidence >= 0.9
+
+
+def test_normalize_components_merges_purl_variants_with_trailing_punctuation():
+    raw_components = [
+        RawComponent(
+            raw_id="emba:glibc:1",
+            name="glibc",
+            version="2.36-9+deb12u13stablereleaseversion2.36",
+            purl="pkg:binary/mosquitto/glibc@2.36-9+deb12u13stablereleaseversion2.36?arch=x86-64&distro=mosquitto-devsecops-lab-2.0.18",
+            cpe="cpe:2.3:a:gnu:glibc:2.36-9+deb12u13stablereleaseversion2.36:*:*:*:*:*:*:*:*",
+            bom_ref="ref-1",
+            source_type="emba_sbom",
+            tool_name="emba",
+            artifact_path="sbom.json",
+            evidence_path=None,
+        ),
+        RawComponent(
+            raw_id="emba:glibc:2",
+            name="glibc",
+            version="2.36-9+deb12u13stablereleaseversion2.36.",
+            purl="pkg:binary/mosquitto/glibc@2.36-9+deb12u13stablereleaseversion2.36.?arch=x86-64&distro=mosquitto-devsecops-lab-2.0.18",
+            cpe="cpe:2.3:a:gnu:glibc:2.36-9+deb12u13stablereleaseversion2.36.:*:*:*:*:*:*:*:*",
+            bom_ref="ref-2",
+            source_type="emba_sbom",
+            tool_name="emba",
+            artifact_path="sbom.json",
+            evidence_path=None,
+        ),
+    ]
+
+    normalized = normalize_components(raw_components)
+
+    assert len(normalized.components) == 1
+    component = next(iter(normalized.components.values()))
+    assert component.purl == "pkg:binary/mosquitto/glibc@2.36-9+deb12u13stablereleaseversion2.36"
+    assert component.version == "2.36-9+deb12u13stablereleaseversion2.36"
+    assert component.cpe == "cpe:2.3:a:gnu:glibc:2.36-9+deb12u13stablereleaseversion2.36:*:*:*:*:*:*:*:*"

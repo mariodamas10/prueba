@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -257,12 +258,71 @@ def test_grype_emba_monitoring_result_is_parsed_as_firmware(tmp_path):
         encoding="utf-8",
     )
 
-    parsed = parse_results(tmp_path)
+    parsed = parse_results(tmp_path, execution_type="offline_reanalysis")
 
     assert any(run.run_key == "grype/emba" for run in parsed.tool_runs)
     assert len(parsed.sca_findings) == 1
     assert parsed.sca_findings[0].detection_phase == "firmware"
     assert parsed.sca_findings[0].run_key == "grype/emba"
+
+
+def test_ci_pipeline_ignores_grype_emba_when_present(tmp_path, caplog):
+    from ingestor.orchestrator import parse_results
+
+    sca_dir = tmp_path / "sca"
+    sca_dir.mkdir()
+    (sca_dir / "grype-emba.json").write_text(
+        json.dumps(
+            {
+                "matches": [
+                    {
+                        "vulnerability": {"id": "CVE-2024-0001", "severity": "High"},
+                        "artifact": {"name": "openssl", "version": "3.0.0"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with caplog.at_level(logging.INFO):
+        parsed = parse_results(tmp_path, execution_type="ci_pipeline")
+
+    assert not any(run.run_key == "grype/emba" for run in parsed.tool_runs)
+    assert not parsed.sca_findings
+    assert "Ignoring Grype EMBA JSON outside offline reanalysis" in caplog.text
+
+
+def test_ci_pipeline_does_not_warn_when_grype_emba_is_absent(tmp_path, caplog):
+    from ingestor.orchestrator import parse_results
+
+    emba_sbom_dir = tmp_path / "emba" / "SBOM"
+    emba_sbom_dir.mkdir(parents=True)
+    (emba_sbom_dir / "EMBA_cyclonedx_sbom.json").write_text(
+        json.dumps({"bomFormat": "CycloneDX", "components": []}),
+        encoding="utf-8",
+    )
+
+    with caplog.at_level(logging.INFO):
+        parse_results(tmp_path, execution_type="ci_pipeline")
+
+    assert "Missing Grype EMBA JSON" not in caplog.text
+
+
+def test_offline_reanalysis_warns_when_emba_sbom_exists_without_grype_emba(tmp_path, caplog):
+    from ingestor.orchestrator import parse_results
+
+    emba_sbom_dir = tmp_path / "emba" / "SBOM"
+    emba_sbom_dir.mkdir(parents=True)
+    (emba_sbom_dir / "EMBA_cyclonedx_sbom.json").write_text(
+        json.dumps({"bomFormat": "CycloneDX", "components": []}),
+        encoding="utf-8",
+    )
+
+    with caplog.at_level(logging.WARNING):
+        parse_results(tmp_path, execution_type="offline_reanalysis")
+
+    assert "Missing Grype EMBA JSON for offline reanalysis" in caplog.text
 
 
 def _write_bundle_manifest(path: Path, bundle_name: str = "vuln-intel-bundle-20260501T075803Z") -> None:
