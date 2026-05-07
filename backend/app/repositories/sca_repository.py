@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.sql import Select
 
 from app.core.errors import EntityNotFoundError
 from app.db.models import AnalysisExecution, ProductComponent, ScaFinding, ToolRun, Vulnerability
@@ -21,32 +22,23 @@ class ScaRepository:
         vulnerability_id: str | None = None,
         detection_phase: str | None = None,
         product_impact: bool | None = None,
+        included_in_product_build: bool | None = None,
+        included_in_runtime_artifact: bool | None = None,
         status: str | None = None,
     ) -> tuple[list[dict], int]:
         if self.db.get(AnalysisExecution, execution_id) is None:
             raise EntityNotFoundError("analysis_execution", str(execution_id))
 
-        filters = [ToolRun.execution_id == execution_id]
-        if severity:
-            filters.append(ScaFinding.reported_severity == severity)
-        if component:
-            filters.append(ProductComponent.name.ilike(f"%{component}%"))
-        if vulnerability_id:
-            filters.append(Vulnerability.vulnerability_id.ilike(f"%{vulnerability_id}%"))
-        if detection_phase:
-            filters.append(ScaFinding.detection_phase == detection_phase)
-        if product_impact is not None:
-            filters.append(ScaFinding.product_impact == product_impact)
-        if status:
-            filters.append(ScaFinding.status == status)
-
-        id_statement = (
-            select(ScaFinding.id)
-            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
-            .join(ProductComponent, ProductComponent.id == ScaFinding.product_component_id)
-            .join(Vulnerability, Vulnerability.id == ScaFinding.vulnerability_id)
-            .where(*filters)
-            .order_by(ScaFinding.reported_severity, Vulnerability.vulnerability_id, ScaFinding.id)
+        id_statement = self._build_id_statement(
+            execution_id=execution_id,
+            severity=severity,
+            component=component,
+            vulnerability_id=vulnerability_id,
+            detection_phase=detection_phase,
+            product_impact=product_impact,
+            included_in_product_build=included_in_product_build,
+            included_in_runtime_artifact=included_in_runtime_artifact,
+            status=status,
         )
         total = int(
             self.db.scalar(select(func.count()).select_from(id_statement.order_by(None).subquery())) or 0
@@ -70,6 +62,47 @@ class ScaRepository:
             finding.id: finding for finding in self.db.scalars(findings_statement).unique().all()
         }
         return [self._to_item(findings_by_id[finding_id]) for finding_id in paged_ids], total
+
+    @staticmethod
+    def _build_id_statement(
+        execution_id: UUID,
+        severity: str | None = None,
+        component: str | None = None,
+        vulnerability_id: str | None = None,
+        detection_phase: str | None = None,
+        product_impact: bool | None = None,
+        included_in_product_build: bool | None = None,
+        included_in_runtime_artifact: bool | None = None,
+        status: str | None = None,
+    ) -> Select:
+        filters = [ToolRun.execution_id == execution_id]
+        if severity:
+            filters.append(ScaFinding.reported_severity == severity)
+        if component:
+            filters.append(ProductComponent.name.ilike(f"%{component}%"))
+        if vulnerability_id:
+            filters.append(Vulnerability.vulnerability_id.ilike(f"%{vulnerability_id}%"))
+        if detection_phase:
+            filters.append(ScaFinding.detection_phase == detection_phase)
+        if product_impact is not None:
+            filters.append(ScaFinding.product_impact == product_impact)
+        if included_in_product_build is not None:
+            filters.append(ProductComponent.included_in_product_build == included_in_product_build)
+        if included_in_runtime_artifact is not None:
+            filters.append(
+                ProductComponent.included_in_runtime_artifact == included_in_runtime_artifact
+            )
+        if status:
+            filters.append(ScaFinding.status == status)
+
+        return (
+            select(ScaFinding.id)
+            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
+            .join(ProductComponent, ProductComponent.id == ScaFinding.product_component_id)
+            .join(Vulnerability, Vulnerability.id == ScaFinding.vulnerability_id)
+            .where(*filters)
+            .order_by(ScaFinding.reported_severity, Vulnerability.vulnerability_id, ScaFinding.id)
+        )
 
     @staticmethod
     def _to_item(finding: ScaFinding) -> dict:

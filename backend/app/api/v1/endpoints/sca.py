@@ -22,6 +22,8 @@ def list_sca_findings(
     vulnerability_id: str | None = None,
     detection_phase: str | None = None,
     product_impact: bool | None = None,
+    included_in_product_build: bool | None = None,
+    included_in_runtime_artifact: bool | None = None,
     status: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
@@ -35,6 +37,8 @@ def list_sca_findings(
         vulnerability_id=vulnerability_id,
         detection_phase=detection_phase,
         product_impact=product_impact,
+        included_in_product_build=included_in_product_build,
+        included_in_runtime_artifact=included_in_runtime_artifact,
         status=status,
     )
     return Page[ScaFindingRead](
