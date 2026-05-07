@@ -55,6 +55,7 @@ Makefile
 *.tar.gz
 *.whl
 /tmp/
+.tmp_frontend_inputs/
 
 # ── OS / Editor ──────────────────────────────────────────────────────────────
 .DS_Store
