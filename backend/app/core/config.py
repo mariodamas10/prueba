@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,16 +17,11 @@ class Settings(BaseSettings):
     )
     api_title: str = Field(default="DevSecOps Visualization API", validation_alias="API_TITLE")
     api_version: str = Field(default="0.1.0", validation_alias="API_VERSION")
-    cors_origins: list[str] = Field(default_factory=list, validation_alias="CORS_ORIGINS")
+    cors_origins: str = Field(default="", validation_alias="CORS_ORIGINS")
 
-    @field_validator("cors_origins", mode="before")
-    @classmethod
-    def parse_cors_origins(cls, value: str | list[str] | None) -> list[str]:
-        if value is None or value == "":
-            return []
-        if isinstance(value, list):
-            return value
-        return [origin.strip() for origin in value.split(",") if origin.strip()]
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache
