@@ -1,0 +1,552 @@
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, Optional
+
+from .bundle_metadata import VulnerabilityBundleSpec
+from .config import IngestConfig
+from .filesystem import file_info
+from .models import NormalizedComponent, NormalizedComponentSet, NormalizedScaFinding, ParsedResults
+from .tool_catalog import RunKeys
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class PersistenceHooks:
+    resolve_vulnerability_bundle: Callable[[Path], Optional[VulnerabilityBundleSpec]]
+    get_or_create_project: Callable
+    upsert_vulnerability_bundle: Callable
+    create_analysis_execution: Callable
+    create_tool_run: Callable
+    register_artifact: Callable
+    upsert_product_component: Callable
+    insert_component_source_evidence: Callable
+    upsert_vulnerability: Callable
+    insert_sca_finding: Callable
+    insert_sast_finding: Callable
+    insert_sast_location: Callable
+    insert_compliance_finding: Callable
+    insert_secret_finding: Callable
+    insert_fuzzing_result: Callable
+    insert_fuzzing_crash: Callable
+    insert_hardening_result: Callable
+    insert_firmware_analysis_result: Callable
+    update_analysis_execution_status: Callable
+
+
+def persist_execution(
+    cursor,
+    config: IngestConfig,
+    parsed: ParsedResults,
+    normalized_components: NormalizedComponentSet,
+    hooks: PersistenceHooks,
+    started_at: datetime,
+) -> str:
+    project_id = hooks.get_or_create_project(
+        cursor,
+        name=config.project_name,
+        repo_url=config.repo_url,
+        language=config.language,
+        platform_type=config.platform_type,
+        description=None,
+    )
+
+    bundle_spec = hooks.resolve_vulnerability_bundle(config.results_dir)
+    bundle_id = None
+    if bundle_spec:
+        bundle_id = hooks.upsert_vulnerability_bundle(
+            cursor,
+            bundle_name=bundle_spec.bundle_name,
+            bundle_version=bundle_spec.bundle_version,
+            generated_at=bundle_spec.generated_at,
+            imported_at=bundle_spec.imported_at,
+            valid_until=bundle_spec.valid_until,
+            sha256=bundle_spec.sha256,
+            signature_verified=bundle_spec.signature_verified,
+            status=bundle_spec.status,
+            source_host_label=bundle_spec.source_host_label,
+            import_method=bundle_spec.import_method,
+            metadata_path=bundle_spec.metadata_path,
+            notes=bundle_spec.notes,
+        )
+
+    execution_id = hooks.create_analysis_execution(
+        cursor,
+        project_id=project_id,
+        vulnerability_bundle_id=bundle_id,
+        execution_type=config.execution_type,
+        pipeline_id=config.pipeline_id,
+        build_number=config.build_number,
+        branch=config.branch,
+        commit_sha=config.commit_sha,
+        status="running",
+        trigger_type=config.trigger_type,
+        notes=None,
+        started_at=started_at,
+    )
+
+    tool_run_ids = _persist_tool_runs(cursor, parsed, execution_id, hooks)
+    artifact_ids = _persist_artifacts(cursor, parsed, tool_run_ids, hooks)
+    component_ids, evidence_ids, component_evidence_index = _persist_components(
+        cursor,
+        execution_id,
+        normalized_components,
+        tool_run_ids,
+        artifact_ids,
+        hooks,
+    )
+    vulnerability_ids = _persist_vulnerabilities(cursor, parsed, hooks)
+
+    _persist_sca_findings(
+        cursor,
+        parsed,
+        normalized_components,
+        tool_run_ids,
+        component_ids,
+        evidence_ids,
+        component_evidence_index,
+        vulnerability_ids,
+        hooks,
+    )
+    _persist_sast_findings(cursor, parsed, tool_run_ids, hooks)
+    _persist_compliance_findings(cursor, parsed, tool_run_ids, hooks)
+    _persist_secret_findings(cursor, parsed, tool_run_ids, hooks)
+    _persist_fuzzing(cursor, parsed, tool_run_ids, hooks)
+    _persist_hardening(cursor, parsed, tool_run_ids, artifact_ids, hooks)
+    _persist_firmware_summary(cursor, parsed, tool_run_ids, artifact_ids, hooks)
+
+    hooks.update_analysis_execution_status(
+        cursor,
+        execution_id=execution_id,
+        status="success",
+        finished_at=datetime.now(timezone.utc),
+        notes=None,
+    )
+    return execution_id
+
+
+def _persist_tool_runs(cursor, parsed: ParsedResults, execution_id: str, hooks: PersistenceHooks) -> dict[str, str]:
+    tool_run_ids: dict[str, str] = {}
+    for plan in parsed.tool_runs:
+        tool_run_ids[plan.run_key] = hooks.create_tool_run(
+            cursor,
+            execution_id=execution_id,
+            tool_name=plan.tool_name,
+            tool_version=plan.tool_version,
+            started_at=plan.started_at,
+            finished_at=plan.finished_at,
+            exit_code=plan.exit_code,
+            status=plan.status,
+            config_hash=plan.config_hash,
+            command_summary=plan.command_summary,
+        )
+    return tool_run_ids
+
+
+def _persist_artifacts(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> dict[str, str]:
+    artifact_ids: dict[str, str] = {}
+    for artifact in parsed.artifacts:
+        tool_run_id = tool_run_ids.get(artifact.run_key)
+        if not tool_run_id:
+            logger.warning("Skipping artifact without tool_run: %s", artifact.path)
+            continue
+        sha256, size_bytes = file_info(Path(artifact.path))
+        artifact_id = hooks.register_artifact(
+            cursor,
+            tool_run_id=tool_run_id,
+            artifact_type=artifact.artifact_type,
+            logical_name=artifact.logical_name,
+            storage_uri=artifact.path,
+            sha256=sha256,
+            size_bytes=size_bytes,
+        )
+        artifact_ids[artifact.path] = artifact_id
+    return artifact_ids
+
+
+def _persist_components(
+    cursor,
+    execution_id: str,
+    normalized_components: NormalizedComponentSet,
+    tool_run_ids: dict[str, str],
+    artifact_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> tuple[dict[str, str], dict[str, str], dict[str, list[dict[str, str | None]]]]:
+    component_ids: dict[str, str] = {}
+    evidence_ids: dict[str, str] = {}
+    component_evidence_index: dict[str, list[dict[str, str | None]]] = {}
+    for component in normalized_components.components.values():
+        component_id = hooks.upsert_product_component(
+            cursor,
+            execution_id=execution_id,
+            name=component.name,
+            version=component.version,
+            purl=component.purl,
+            cpe=component.cpe,
+            component_role=component.component_role,
+            included_in_product_build=component.included_in_product_build,
+            included_in_runtime_artifact=component.included_in_runtime_artifact,
+            confidence=component.confidence,
+            manually_reviewed=False,
+            review_status=component.review_status,
+            notes=component.notes,
+        )
+        component_ids[component.key] = component_id
+
+        for evidence in component.evidences:
+            tool_run_id = None
+            if evidence.run_key:
+                tool_run_id = tool_run_ids.get(evidence.run_key)
+            elif evidence.tool_name:
+                tool_run_id = tool_run_ids.get(evidence.tool_name)
+            artifact_id = artifact_ids.get(evidence.artifact_path) if evidence.artifact_path else None
+            evidence_id = hooks.insert_component_source_evidence(
+                cursor,
+                product_component_id=component_id,
+                source_type=evidence.source_type,
+                tool_run_id=tool_run_id,
+                artifact_id=artifact_id,
+                raw_component_ref=evidence.raw_component_ref,
+                raw_name=evidence.raw_name,
+                raw_version=evidence.raw_version,
+                raw_purl=evidence.raw_purl,
+                raw_cpe=evidence.raw_cpe,
+                evidence_path=evidence.evidence_path,
+                confidence=evidence.confidence,
+            )
+            evidence_ids[evidence.raw_id] = evidence_id
+            component_evidence_index.setdefault(component.key, []).append(
+                {
+                    "evidence_id": evidence_id,
+                    "source_type": evidence.source_type,
+                    "artifact_path": evidence.artifact_path,
+                    "raw_id": evidence.raw_id,
+                }
+            )
+    return component_ids, evidence_ids, component_evidence_index
+
+
+def _persist_vulnerabilities(
+    cursor,
+    parsed: ParsedResults,
+    hooks: PersistenceHooks,
+) -> dict[str, str]:
+    vulnerability_ids: dict[str, str] = {}
+    for vuln in parsed.vulnerabilities:
+        key = f"{vuln.source}|{vuln.vulnerability_id}"
+        if key in vulnerability_ids:
+            continue
+        vuln_id = hooks.upsert_vulnerability(
+            cursor,
+            vulnerability_id=vuln.vulnerability_id,
+            source=vuln.source,
+            description=vuln.description,
+            base_severity=vuln.base_severity,
+            cvss_score=vuln.cvss_score,
+            epss_score=vuln.epss_score,
+            epss_percentile=vuln.epss_percentile,
+            cwe_ids=vuln.cwe_ids,
+            data_source_url=vuln.data_source_url,
+            reference_urls=vuln.reference_urls,
+            risk_score=vuln.risk_score,
+        )
+        vulnerability_ids[key] = vuln_id
+    return vulnerability_ids
+
+
+def _persist_sca_findings(
+    cursor,
+    parsed: ParsedResults,
+    normalized_components: NormalizedComponentSet,
+    tool_run_ids: dict[str, str],
+    component_ids: dict[str, str],
+    evidence_ids: dict[str, str],
+    component_evidence_index: dict[str, list[dict[str, str | None]]],
+    vulnerability_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    for finding in parsed.sca_findings:
+        tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping SCA finding without tool_run: %s", finding.tool_name)
+            continue
+        component_key = normalized_components.raw_to_component_key.get(finding.component_raw_id)
+        if not component_key:
+            logger.warning("Skipping SCA finding without component: %s", finding.component_raw_id)
+            continue
+        component = normalized_components.components[component_key]
+        product_component_id = component_ids[component_key]
+        vuln_id = vulnerability_ids.get(finding.vulnerability_key)
+        if not vuln_id:
+            logger.warning("Skipping SCA finding without vulnerability: %s", finding.vulnerability_key)
+            continue
+
+        product_impact = resolve_product_impact(component)
+        preferred_sources = preferred_sources_for_finding(finding)
+        source_evidence_id = select_evidence_id(
+            component_key=component_key,
+            preferred_sources=preferred_sources,
+            component_evidence_index=component_evidence_index,
+            evidence_ids=evidence_ids,
+            fallback_raw_id=finding.source_evidence_raw_id,
+        )
+
+        hooks.insert_sca_finding(
+            cursor,
+            tool_run_id=tool_run_id,
+            product_component_id=product_component_id,
+            vulnerability_id=vuln_id,
+            source_evidence_id=source_evidence_id,
+            match_type=finding.match_type,
+            reported_severity=finding.reported_severity,
+            detection_phase=finding.detection_phase,
+            product_impact=product_impact,
+            fix_available=finding.fix_available,
+            fix_versions=finding.fix_versions,
+            evidence=finding.evidence,
+        )
+
+
+def _persist_sast_findings(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    for finding in parsed.sast_findings:
+        tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping SAST finding without tool_run: %s", finding.tool_name)
+            continue
+        finding_id = hooks.insert_sast_finding(
+            cursor,
+            tool_run_id=tool_run_id,
+            rule_id=finding.rule_id,
+            rule_name=finding.rule_name,
+            message=finding.message,
+            severity=finding.severity,
+            security_severity=finding.security_severity,
+            precision=finding.precision,
+            category=finding.category,
+            cwe_ids=finding.cwe_ids,
+        )
+        for location in finding.locations:
+            hooks.insert_sast_location(
+                cursor,
+                finding_id=finding_id,
+                file_path=location.file_path,
+                start_line=location.start_line,
+                end_line=location.end_line,
+                start_column=location.start_column,
+                end_column=location.end_column,
+                function_name=location.function_name,
+                message=location.message,
+            )
+
+
+def _persist_compliance_findings(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    for finding in parsed.compliance_findings:
+        tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping compliance finding without tool_run: %s", finding.tool_name)
+            continue
+        hooks.insert_compliance_finding(
+            cursor,
+            tool_run_id=tool_run_id,
+            standard=finding.standard,
+            rule_id=finding.rule_id,
+            rule_name=finding.rule_name,
+            message=finding.message,
+            severity=finding.severity,
+            file_path=finding.file_path,
+            start_line=finding.start_line,
+        )
+
+
+def _persist_secret_findings(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    for finding in parsed.secret_findings:
+        tool_run_id = tool_run_ids.get(finding.run_key or finding.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping secret finding without tool_run: %s", finding.tool_name)
+            continue
+        hooks.insert_secret_finding(
+            cursor,
+            tool_run_id=tool_run_id,
+            detector=finding.detector,
+            rule_id=finding.rule_id,
+            description=finding.description,
+            file_path=finding.file_path,
+            start_line=finding.start_line,
+            end_line=finding.end_line,
+            redaction_state=finding.redaction_state,
+        )
+
+
+def _persist_fuzzing(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    fuzzing_result_ids: dict[str, str] = {}
+    for result in parsed.fuzzing_results:
+        tool_run_id = tool_run_ids.get(result.run_key or result.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping fuzzing result without tool_run: %s", result.tool_name)
+            continue
+        fuzzing_result_ids[result.harness_name] = hooks.insert_fuzzing_result(
+            cursor,
+            tool_run_id=tool_run_id,
+            harness_name=result.harness_name,
+            corpus_count=result.corpus_count,
+            execs_total=result.execs_total,
+            execs_per_sec=result.execs_per_sec,
+            coverage_units=result.coverage_units,
+            peak_rss_mb=result.peak_rss_mb,
+            status=result.status,
+            persistent_corpus_used=result.persistent_corpus_used,
+            persistent_synced=result.persistent_synced,
+        )
+
+    for crash in parsed.fuzzing_crashes:
+        result_id = fuzzing_result_ids.get(crash.harness_name)
+        if not result_id:
+            continue
+        hooks.insert_fuzzing_crash(
+            cursor,
+            fuzzing_result_id=result_id,
+            crash_type=crash.crash_type,
+            signal=crash.signal,
+            sanitizer=crash.sanitizer,
+            stacktrace_hash=crash.stacktrace_hash,
+        )
+
+
+def _persist_hardening(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    artifact_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    for result in parsed.hardening_results:
+        tool_run_id = tool_run_ids.get(result.run_key or result.tool_name)
+        if not tool_run_id:
+            logger.warning("Skipping hardening result without tool_run: %s", result.tool_name)
+            continue
+        artifact_id = artifact_ids.get(result.artifact_path or result.binary_path)
+        if not artifact_id:
+            logger.warning("Skipping hardening result without artifact: %s", result.binary_path)
+            continue
+        hooks.insert_hardening_result(
+            cursor,
+            tool_run_id=tool_run_id,
+            artifact_id=artifact_id,
+            binary_path=result.binary_path,
+            arch=result.arch,
+            nx=result.nx,
+            pie=result.pie,
+            relro=result.relro,
+            canary=result.canary,
+            fortify_source=result.fortify_source,
+            stripped=result.stripped,
+            passed=result.passed,
+        )
+
+
+def _persist_firmware_summary(
+    cursor,
+    parsed: ParsedResults,
+    tool_run_ids: dict[str, str],
+    artifact_ids: dict[str, str],
+    hooks: PersistenceHooks,
+) -> None:
+    if not parsed.firmware_summary:
+        return
+
+    firmware_summary = parsed.firmware_summary
+    tool_run_id = tool_run_ids.get(firmware_summary.run_key or firmware_summary.tool_name)
+    artifact_id = artifact_ids.get(firmware_summary.firmware_artifact_path)
+    if tool_run_id and artifact_id:
+        hooks.insert_firmware_analysis_result(
+            cursor,
+            tool_run_id=tool_run_id,
+            firmware_artifact_id=artifact_id,
+            target_type=firmware_summary.target_type,
+            modules_executed=firmware_summary.modules_executed,
+            findings_count=firmware_summary.findings_count,
+            cve_binary_tool_used=firmware_summary.cve_binary_tool_used,
+            sbom_generated=firmware_summary.sbom_generated,
+        )
+    else:
+        logger.warning("Skipping firmware summary without tool_run or artifact")
+
+
+def resolve_product_impact(component: NormalizedComponent) -> bool:
+    if component.component_role == "sca_validation_fixture":
+        return False
+    if component.component_role == "optional_dependency" and not (
+        component.included_in_product_build or component.included_in_runtime_artifact
+    ):
+        return False
+    return component.included_in_product_build or component.included_in_runtime_artifact
+
+
+def preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
+    run_key = (finding.run_key or "").lower()
+    if run_key.startswith(RunKeys.GRYPE_VENDOR):
+        return ["vendor_manifest"]
+    if run_key.startswith(RunKeys.GRYPE_SOURCE):
+        return ["syft_sbom"]
+    if run_key.startswith(RunKeys.EMBA_VEX):
+        return ["emba_sbom"]
+    if run_key.startswith(RunKeys.OWASPDC):
+        return ["syft_sbom", "vendor_manifest", "emba_sbom"]
+    if finding.detection_phase == "firmware":
+        return ["emba_sbom"]
+    return []
+
+
+def select_evidence_id(
+    component_key: str,
+    preferred_sources: list[str],
+    component_evidence_index: dict[str, list[dict[str, str | None]]],
+    evidence_ids: dict[str, str],
+    fallback_raw_id: str | None,
+) -> str | None:
+    entries = component_evidence_index.get(component_key, [])
+    if fallback_raw_id:
+        fallback_id = evidence_ids.get(fallback_raw_id)
+        if fallback_id:
+            for entry in entries:
+                if entry.get("evidence_id") == fallback_id:
+                    if not preferred_sources or entry.get("source_type") in preferred_sources:
+                        return fallback_id
+    for source in preferred_sources:
+        for entry in entries:
+            if entry.get("source_type") == source:
+                return entry.get("evidence_id")
+    if fallback_raw_id and fallback_raw_id in evidence_ids:
+        return evidence_ids[fallback_raw_id]
+    if entries:
+        return entries[0].get("evidence_id")
+    return None

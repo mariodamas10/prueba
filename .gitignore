@@ -78,3 +78,7 @@ secrets/
 *.log
 *.tmp
 *.bak
+
+# ── Local Results ─────────────────────────────────────────────────────────────
+local-results/
+*.zip

@@ -1,0 +1,34 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/libfoo@1.0.0",
+      "name": "libfoo",
+      "version": "1.0.0",
+      "purl": "pkg:generic/libfoo@1.0.0",
+      "type": "library"
+    },
+    {
+      "bom-ref": "pkg:generic/libbar@2.0.0",
+      "name": "libbar",
+      "version": "2.0.0",
+      "purl": "pkg:generic/libbar@2.0.0",
+      "type": "library"
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2021-0001",
+      "source": { "name": "nvd" },
+      "description": "Example VEX vulnerability",
+      "ratings": [
+        { "severity": "high", "score": 7.5 }
+      ],
+      "cwes": [79],
+      "affects": [
+        { "ref": "pkg:generic/libfoo@1.0.0" }
+      ]
+    }
+  ]
+}

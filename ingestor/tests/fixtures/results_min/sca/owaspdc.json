@@ -1,0 +1,11 @@
+{
+  "dependencies": [
+    {
+      "fileName": "libbar-2.0.0.jar",
+      "packages": [
+        { "id": "pkg:maven/example/libbar@2.0.0" }
+      ],
+      "vulnerabilities": []
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any
+
+from ..filesystem import read_json
+from ..models import NormalizedSastFinding, NormalizedSastLocation
+from ..severity import map_severity
+
+logger = logging.getLogger(__name__)
+
+
+def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[NormalizedSastFinding]:
+    data = read_json(path)
+    if not isinstance(data, dict):
+        return []
+
+    findings: list[NormalizedSastFinding] = []
+    runs = data.get("runs", [])
+    for run in runs:
+        rule_map = _build_rule_map(run)
+        for result in run.get("results", []) or []:
+            rule_id = result.get("ruleId") or result.get("rule", {}).get("id") or "unknown"
+            rule = rule_map.get(rule_id, {})
+            rule_name = _rule_name(rule, rule_id)
+            message = _text_from(result.get("message")) or ""
+
+            result_props = result.get("properties") if isinstance(result.get("properties"), dict) else {}
+            rule_props = rule.get("properties") if isinstance(rule.get("properties"), dict) else {}
+
+            security_raw = result_props.get("security-severity") or rule_props.get("security-severity")
+            security_severity = _to_float(security_raw)
+            level = result.get("level") or rule.get("defaultConfiguration", {}).get("level")
+            severity = map_severity(security_severity if security_severity is not None else level)
+
+            precision = result_props.get("precision") or rule_props.get("precision")
+            cwe_ids = _extract_cwe_ids(rule_props.get("tags"))
+
+            locations: list[NormalizedSastLocation] = []
+            for loc in result.get("locations", []) or []:
+                parsed = _parse_location(loc)
+                if parsed:
+                    locations.append(parsed)
+
+            findings.append(
+                NormalizedSastFinding(
+                    tool_name=tool_name,
+                    rule_id=rule_id,
+                    rule_name=rule_name,
+                    message=message,
+                    severity=severity,
+                    security_severity=security_severity,
+                    precision=precision,
+                    category=None,
+                    cwe_ids=cwe_ids,
+                    locations=locations,
+                )
+            )
+    return findings
+
+
+def _build_rule_map(run: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    rules = run.get("tool", {}).get("driver", {}).get("rules", [])
+    rule_map = {}
+    if isinstance(rules, list):
+        for rule in rules:
+            rule_id = rule.get("id")
+            if rule_id:
+                rule_map[rule_id] = rule
+    return rule_map
+
+
+def _rule_name(rule: dict[str, Any], fallback: str) -> str:
+    return (
+        rule.get("name")
+        or _text_from(rule.get("shortDescription"))
+        or _text_from(rule.get("fullDescription"))
+        or fallback
+    )
+
+
+def _text_from(value: Any) -> str | None:
+    if isinstance(value, dict):
+        return value.get("text") or value.get("markdown")
+    if isinstance(value, str):
+        return value
+    return None
+
+
+def _extract_cwe_ids(tags: Any) -> str | None:
+    if not tags:
+        return None
+    if isinstance(tags, str):
+        tags = [tags]
+    cwes = []
+    if isinstance(tags, list):
+        for tag in tags:
+            if not isinstance(tag, str):
+                continue
+            if "cwe-" in tag.lower():
+                cwes.append(tag.upper().replace("CWE-", "CWE-"))
+    return ",".join(sorted(set(cwes))) if cwes else None
+
+
+def _parse_location(location: dict[str, Any]) -> NormalizedSastLocation | None:
+    physical = location.get("physicalLocation", {})
+    artifact = physical.get("artifactLocation", {})
+    region = physical.get("region", {})
+
+    file_path = artifact.get("uri") or artifact.get("uriBaseId")
+    if not file_path:
+        return None
+
+    start_line = region.get("startLine")
+    if start_line is None:
+        return None
+
+    logical_locations = location.get("logicalLocations") or []
+    function_name = None
+    if isinstance(logical_locations, list) and logical_locations:
+        function_name = logical_locations[0].get("name")
+
+    return NormalizedSastLocation(
+        file_path=file_path,
+        start_line=start_line,
+        end_line=region.get("endLine"),
+        start_column=region.get("startColumn"),
+        end_column=region.get("endColumn"),
+        function_name=function_name,
+        message=_text_from(location.get("message")),
+    )
+
+
+def _to_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
