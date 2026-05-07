@@ -103,7 +103,6 @@ def create_tool_run(
     tool_version: str,
     started_at: datetime,
     finished_at: datetime,
-    duration_sec: Optional[int],
     exit_code: Optional[int],
     status: str,
     config_hash: Optional[str],
@@ -117,13 +116,12 @@ def create_tool_run(
             tool_version,
             started_at,
             finished_at,
-            duration_sec,
             exit_code,
             status,
             config_hash,
             command_summary
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -132,7 +130,6 @@ def create_tool_run(
             tool_version,
             started_at,
             finished_at,
-            duration_sec,
             exit_code,
             status,
             config_hash,

@@ -200,7 +200,6 @@ CREATE TABLE tool_run (
     tool_version     VARCHAR(120)     NOT NULL,
     started_at       TIMESTAMPTZ      NOT NULL,
     finished_at      TIMESTAMPTZ,
-    duration_sec     INTEGER,
     exit_code        INTEGER,
     status           execution_status NOT NULL,
     config_hash      CHAR(64),
@@ -211,7 +210,6 @@ COMMENT ON TABLE  tool_run                IS 'Hub central del modelo. Registra l
 COMMENT ON COLUMN tool_run.tool_name      IS 'Nombre de la herramienta tal como aparece en el pipeline: syft, grype, codeql, coverity, libfuzzer, emba, checksec, gitleaks, owaspdc.';
 COMMENT ON COLUMN tool_run.config_hash    IS 'SHA-256 del fichero de configuración de la herramienta; permite detectar cambios entre ejecuciones.';
 COMMENT ON COLUMN tool_run.command_summary IS 'Resumen del comando ejecutado (sin credenciales). Facilita la reproducción manual.';
-COMMENT ON COLUMN tool_run.duration_sec   IS 'Duración en segundos. Todas las tablas de resultado heredan la duración transitivamente a través de tool_run.';
 
 -- ============================================================
 -- artifact
@@ -479,7 +477,7 @@ CREATE TABLE firmware_analysis_result (
     sbom_generated        BOOLEAN      NOT NULL DEFAULT FALSE
 );
 
-COMMENT ON TABLE  firmware_analysis_result                   IS 'Resumen de análisis EMBA sobre el rootfs/firmware. duration_sec y status se derivan de tool_run; no se duplican. findings_count es un resumen de conveniencia; el detalle está en los sca_finding con detection_phase=firmware.';
+COMMENT ON TABLE  firmware_analysis_result                   IS 'Resumen de análisis EMBA sobre el rootfs/firmware. status se deriva de tool_run y la duración se calcula con finished_at - started_at. findings_count es un resumen de conveniencia; el detalle está en los sca_finding con detection_phase=firmware.';
 COMMENT ON COLUMN firmware_analysis_result.target_type       IS 'Tipo de objetivo analizado: rootfs_tar, elf_binary, firmware_image, etc.';
 COMMENT ON COLUMN firmware_analysis_result.modules_executed  IS 'Número de módulos EMBA ejecutados en el análisis.';
 COMMENT ON COLUMN firmware_analysis_result.cve_binary_tool_used IS 'TRUE si EMBA invocó cve-binary-tool durante el análisis.';

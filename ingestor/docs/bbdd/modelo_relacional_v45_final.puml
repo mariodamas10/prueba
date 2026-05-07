@@ -114,7 +114,6 @@ entity "tool_run" as TR {
   * tool_version    : VARCHAR(120)
   * started_at      : TIMESTAMP
     finished_at     : TIMESTAMP
-    duration_sec    : INTEGER
     exit_code       : INTEGER
   * status          : ExecutionStatus
     config_hash     : CHAR(64)

@@ -139,7 +139,6 @@ def _persist_tool_runs(cursor, parsed: ParsedResults, execution_id: str, hooks: 
             tool_version=plan.tool_version,
             started_at=plan.started_at,
             finished_at=plan.finished_at,
-            duration_sec=plan.duration_sec,
             exit_code=plan.exit_code,
             status=plan.status,
             config_hash=plan.config_hash,

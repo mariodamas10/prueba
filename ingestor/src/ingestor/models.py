@@ -77,7 +77,6 @@ class ToolRunPlan:
     started_at: datetime
     finished_at: datetime
     exit_code: Optional[int] = None
-    duration_sec: Optional[int] = None
     config_hash: Optional[str] = None
     command_summary: Optional[str] = None
 

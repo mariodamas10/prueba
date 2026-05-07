@@ -173,7 +173,6 @@ def test_tool_run_metadata_enriches_detected_tools(tmp_path):
                         "status": "success",
                         "started_at": "2026-05-05T09:00:00Z",
                         "finished_at": "2026-05-05T09:02:03Z",
-                        "duration_sec": 123,
                         "exit_code": 0,
                         "config_hash": "abc123",
                         "command_summary": "codeql database analyze ...",
@@ -188,7 +187,6 @@ def test_tool_run_metadata_enriches_detected_tools(tmp_path):
     codeql_run = next(run for run in parsed.tool_runs if run.run_key == "codeql")
 
     assert codeql_run.tool_version == "2.17.8"
-    assert codeql_run.duration_sec == 123
     assert codeql_run.exit_code == 0
     assert codeql_run.config_hash == "abc123"
     assert codeql_run.command_summary == "codeql database analyze ..."
@@ -214,7 +212,6 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
                 {
                     "runKey": "codeql",
                     "toolVersion": "2.17.8",
-                    "durationSec": 5,
                     "exitCode": 0,
                 }
             ]
@@ -226,7 +223,6 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
     codeql_run = next(run for run in parsed.tool_runs if run.run_key == "codeql")
 
     assert codeql_run.tool_version == "2.17.8"
-    assert codeql_run.duration_sec == 5
     assert codeql_run.exit_code == 0
 
 

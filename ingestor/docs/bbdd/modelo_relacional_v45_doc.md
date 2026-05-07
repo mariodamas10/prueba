@@ -16,7 +16,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 
 **`tool_run` como hub central.** La gran mayoría de hallazgos (SCA, SAST, compliance, secretos, fuzzing, firmware, hardening) referencian directamente `tool_run`. Esto permite saber con qué herramienta, versión y configuración se generó cada resultado. La ejecución, el proyecto y el bundle de vulnerabilidades se obtienen transitivamente vía `tool_run → analysis_execution`.
 
-**Sin duplicación de campos disponibles en `tool_run`.** `duration_sec`, `status` y `exit_code` están en `tool_run` y no se repiten en las tablas de resultado. Las tablas de resultado solo almacenan lo que no puede inferirse de la ejecución de la herramienta.
+**Sin duplicacion de campos disponibles en `tool_run`.** `status` y `exit_code` estan en `tool_run` y no se repiten en las tablas de resultado. La duracion se calcula cuando sea necesaria a partir de `started_at` y `finished_at`.
 
 **Inventario normalizado vs. datos brutos.** `product_component` es la conclusión del ETL: el componente normalizado tal como se usará en el dashboard. `component_source_evidence` preserva los datos brutos de cada fuente (PURL crudo, CPE crudo, ruta en el SBOM original) sin fusionarlos, permitiendo auditar la procedencia y detectar discrepancias entre fuentes.
 
@@ -109,7 +109,7 @@ Representa una ejecución completa del pipeline de análisis. Puede ser una ejec
 
 ### 4.4 `tool_run`
 
-Hub central del modelo. Registra la ejecución concreta de una herramienta de análisis dentro de una `analysis_execution`. Todos los hallazgos y resultados referencian esta tabla. Almacena la información de trazabilidad operativa que no necesita repetirse en las tablas de resultado: duración, exit code, estado y configuración.
+Hub central del modelo. Registra la ejecucion concreta de una herramienta de analisis dentro de una `analysis_execution`. Todos los hallazgos y resultados referencian esta tabla. Almacena la informacion de trazabilidad operativa que no necesita repetirse en las tablas de resultado: timestamps, exit code, estado y configuracion.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -119,7 +119,6 @@ Hub central del modelo. Registra la ejecución concreta de una herramienta de an
 | `tool_version` | VARCHAR(120) | No | Versión exacta de la herramienta |
 | `started_at` | TIMESTAMPTZ | No | Inicio de la ejecución de la herramienta |
 | `finished_at` | TIMESTAMPTZ | Sí | Fin de la ejecución |
-| `duration_sec` | INTEGER | Sí | Duración en segundos |
 | `exit_code` | INTEGER | Sí | Código de salida del proceso |
 | `status` | execution_status | No | Estado de la ejecución de la herramienta |
 | `config_hash` | CHAR(64) | Sí | SHA-256 del fichero de configuración de la herramienta en el momento de la ejecución |
@@ -358,7 +357,7 @@ Crash individual detectado durante una campaña de fuzzing. Cada crash referenci
 
 ### 4.16 `firmware_analysis_result`
 
-Resumen del análisis EMBA sobre el rootfs o firmware del producto. `duration_sec` y `status` no se duplican: se obtienen directamente de `tool_run`. `findings_count` es un campo de conveniencia para el dashboard; el detalle de los hallazgos individuales se encuentra en los `sca_finding` con `detection_phase = 'firmware'`.
+Resumen del analisis EMBA sobre el rootfs o firmware del producto. `status` no se duplica: se obtiene directamente de `tool_run`; la duracion se calcula con `finished_at - started_at`. `findings_count` es un campo de conveniencia para el dashboard; el detalle de los hallazgos individuales se encuentra en los `sca_finding` con `detection_phase = 'firmware'`.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -468,7 +467,7 @@ La restricción `UNIQUE(source, vulnerability_id)` garantiza que la misma CVE no
 
 `fuzzing_result.crashes_count` se eliminó. El conteo se obtiene siempre mediante `SELECT COUNT(*) FROM fuzzing_crash WHERE fuzzing_result_id = ?`. Mantener un contador desnormalizado introduciría el riesgo de inconsistencia si un crash se elimina o se añade fuera del flujo normal del ETL.
 
-### 6.5 `firmware_analysis_result` sin `duration_sec` ni `status`
+### 6.5 `firmware_analysis_result` sin duracion ni `status`
 
 Ambos campos están disponibles en `tool_run` del mismo análisis. Duplicarlos en `firmware_analysis_result` violaría el principio de tener un único punto de verdad para la información de ejecución de una herramienta.
 

@@ -60,7 +60,6 @@ class ParsedResultsBuilder:
                 started_at=started_at,
                 finished_at=finished_at,
                 exit_code=_metadata_int(metadata, "exit_code"),
-                duration_sec=_metadata_int(metadata, "duration_sec"),
                 config_hash=_metadata_str(metadata, "config_hash"),
                 command_summary=_metadata_str(metadata, "command_summary"),
             )
