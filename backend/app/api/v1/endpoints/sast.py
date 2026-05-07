@@ -1,0 +1,45 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.repositories.sast_repository import SastRepository
+from app.schemas.common import Page
+from app.schemas.sast import SastFindingRead
+
+
+router = APIRouter(prefix="/executions")
+
+
+@router.get("/{execution_id}/findings/sast", response_model=Page[SastFindingRead])
+def list_sast_findings(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    severity: str | None = None,
+    tool_name: str | None = None,
+    rule_id: str | None = None,
+    cwe: str | None = None,
+    file_path: str | None = None,
+    status: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> Page[SastFindingRead]:
+    items, total = SastRepository(db).list_findings(
+        execution_id=execution_id,
+        page=page,
+        page_size=page_size,
+        severity=severity,
+        tool_name=tool_name,
+        rule_id=rule_id,
+        cwe=cwe,
+        file_path=file_path,
+        status=status,
+    )
+    return Page[SastFindingRead](
+        items=[SastFindingRead.model_validate(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
