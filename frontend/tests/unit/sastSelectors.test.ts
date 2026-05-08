@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { findingStatusOptions, sastToolOptions } from "../../src/features/sast/lib/sastDomain";
 import { formatLineRange, getTopCwes, getTopFiles } from "../../src/features/sast/lib/sastSelectors";
 import type { SastFindingLocationRead, SastFindingRead } from "../../src/types/api";
 
@@ -29,7 +30,7 @@ function finding(overrides: Partial<SastFindingRead> = {}): SastFindingRead {
     precision: "high",
     category: "security",
     cwe_ids: "CWE-787",
-    status: "open",
+    status: "new",
     locations: [location()],
     ...overrides,
   };
@@ -68,5 +69,17 @@ test("formatLineRange formats single-line and ranged locations", () => {
   assert.equal(
     formatLineRange(location({ start_line: 12, start_column: 4, end_line: 14, end_column: 8 })),
     "L12:4 - L14:8",
+  );
+});
+
+test("SAST filter options use canonical API values with display labels", () => {
+  assert.deepEqual(
+    findingStatusOptions.map((option) => option.value),
+    ["", "new", "confirmed", "false_positive", "accepted_risk", "mitigated", "fixed", "ignored"],
+  );
+  assert.equal(findingStatusOptions.find((option) => option.value === "accepted_risk")?.label, "Riesgo aceptado");
+  assert.deepEqual(
+    sastToolOptions.map((option) => option.value),
+    ["", "codeql", "coverity-standard"],
   );
 });

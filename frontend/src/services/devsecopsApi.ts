@@ -1,5 +1,12 @@
-import { fallbackExecution, fallbackOverview, fallbackProject, fallbackSastPage } from "../data/fallbackData";
+import {
+  fallbackExecution,
+  fallbackExecutionDetail,
+  fallbackOverview,
+  fallbackProject,
+  fallbackSastPage,
+} from "../data/fallbackData";
 import type {
+  ExecutionDetail,
   ExecutionOverview,
   Page,
   ProjectExecutionRead,
@@ -7,34 +14,65 @@ import type {
   SastFindingFilters,
   SastFindingRead,
 } from "../types/api";
-import { apiGet } from "./apiClient";
+import { apiGet, type ApiQueryParams } from "./apiClient";
 
-async function withFallback<T>(request: Promise<T>, fallback: T): Promise<T> {
+interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+const fallbackDataEnabled = import.meta.env.VITE_USE_FALLBACK_DATA === "true";
+
+function isAbortError(reason: unknown): boolean {
+  return reason instanceof DOMException && reason.name === "AbortError";
+}
+
+async function withOptionalFallback<T>(request: Promise<T>, fallback: T): Promise<T> {
   try {
     return await request;
-  } catch {
+  } catch (reason) {
+    if (isAbortError(reason) || !fallbackDataEnabled) throw reason;
     return fallback;
   }
 }
 
-export function listProjects(): Promise<ProjectRead[]> {
-  return withFallback(apiGet<ProjectRead[]>("/projects"), [fallbackProject]);
+export function listProjects(options: RequestOptions = {}): Promise<ProjectRead[]> {
+  return withOptionalFallback(apiGet<ProjectRead[]>("/projects", { signal: options.signal }), [fallbackProject]);
 }
 
-export function listProjectExecutions(projectId: string): Promise<ProjectExecutionRead[]> {
-  return withFallback(apiGet<ProjectExecutionRead[]>(`/projects/${projectId}/executions`), [fallbackExecution]);
+export function listProjectExecutions(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<ProjectExecutionRead[]> {
+  return withOptionalFallback(
+    apiGet<ProjectExecutionRead[]>(`/projects/${projectId}/executions`, { signal: options.signal }),
+    [fallbackExecution],
+  );
 }
 
-export function getExecutionOverview(executionId: string): Promise<ExecutionOverview> {
-  return withFallback(apiGet<ExecutionOverview>(`/executions/${executionId}/summary`), fallbackOverview);
+export function getExecutionDetail(executionId: string, options: RequestOptions = {}): Promise<ExecutionDetail> {
+  return withOptionalFallback(apiGet<ExecutionDetail>(`/executions/${executionId}`, { signal: options.signal }), {
+    ...fallbackExecutionDetail,
+    id: executionId || fallbackExecutionDetail.id,
+  });
+}
+
+export function getExecutionOverview(executionId: string, options: RequestOptions = {}): Promise<ExecutionOverview> {
+  return withOptionalFallback(
+    apiGet<ExecutionOverview>(`/executions/${executionId}/summary`, { signal: options.signal }),
+    fallbackOverview,
+  );
 }
 
 export function listSastFindings(
   executionId: string,
   filters: SastFindingFilters,
+  options: RequestOptions = {},
 ): Promise<Page<SastFindingRead>> {
-  return withFallback(
-    apiGet<Page<SastFindingRead>, SastFindingFilters>(`/executions/${executionId}/findings/sast`, filters),
+  return withOptionalFallback(
+    apiGet<Page<SastFindingRead>, SastFindingFilters & ApiQueryParams>(
+      `/executions/${executionId}/findings/sast`,
+      { params: filters as SastFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
     {
       ...fallbackSastPage,
       page: filters.page || fallbackSastPage.page,

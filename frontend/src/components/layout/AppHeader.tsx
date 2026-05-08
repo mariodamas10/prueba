@@ -1,18 +1,30 @@
-import { Bell, Download, GitBranch, HardDrive, Play, Search, Settings } from "lucide-react";
-import type { ProjectExecutionRead, ProjectRead } from "../../types/api";
-import { formatDateTime, shortSha } from "../../utils/format";
-import type { AppRoute } from "./AppShell";
-import { GlobalFiltersBar } from "./GlobalFiltersBar";
+import { Bell, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
+import type { AppRoute } from "../../routes";
+import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
+import { formatDateTime, formatDuration, shortSha } from "../../utils/format";
 import styles from "./AppHeader.module.css";
 
 interface AppHeaderProps {
   currentRoute: AppRoute;
-  execution: ProjectExecutionRead | null;
+  execution: ExecutionDetail | ProjectExecutionRead | null;
+  executions: ProjectExecutionRead[];
+  onExecutionChange: (executionId: string) => void;
   onNavigate: (route: AppRoute) => void;
   project: ProjectRead | null;
+  selectedExecutionId: string | null;
 }
 
-export function AppHeader({ currentRoute, execution, onNavigate, project }: AppHeaderProps) {
+export function AppHeader({
+  currentRoute,
+  execution,
+  executions,
+  onExecutionChange,
+  onNavigate,
+  project,
+  selectedExecutionId,
+}: AppHeaderProps) {
+  const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+
   return (
     <header className={styles.header}>
       <div className={styles.headerRow}>
@@ -62,6 +74,11 @@ export function AppHeader({ currentRoute, execution, onNavigate, project }: AppH
             </span>
             <span className={styles.mono}>{shortSha(execution?.commit_sha)}</span>
             <span>Build {execution?.build_number ?? "-"}</span>
+            <span>{execution?.execution_type || "-"}</span>
+            <span>
+              <Clock size={13} aria-hidden="true" />
+              {formatDuration(execution?.started_at, execution?.finished_at)}
+            </span>
             <span>{formatDateTime(execution?.finished_at || execution?.started_at)}</span>
             <span className={`${styles.runStatus} ${execution?.status === "success" ? styles.runStatusSuccess : ""}`}>
               <i />
@@ -70,16 +87,79 @@ export function AppHeader({ currentRoute, execution, onNavigate, project }: AppH
           </div>
         </div>
 
-        <div className={styles.range} aria-label="Rango temporal">
-          {["24 h", "7 d", "30 d", "90 d"].map((range) => (
-            <button className={range === "7 d" ? styles.rangeActive : ""} key={range} type="button">
-              {range}
-            </button>
-          ))}
+        <ExecutionSelector
+          executions={executions}
+          selectedExecutionId={selectedExecutionId}
+          onExecutionChange={onExecutionChange}
+        />
+      </div>
+
+      <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
+    </header>
+  );
+}
+
+function ExecutionSelector({
+  executions,
+  selectedExecutionId,
+  onExecutionChange,
+}: {
+  executions: ProjectExecutionRead[];
+  selectedExecutionId: string | null;
+  onExecutionChange: (executionId: string) => void;
+}) {
+  return (
+    <label className={styles.executionSelector}>
+      <span>Ejecucion</span>
+      <select
+        aria-label="Seleccionar ejecucion"
+        disabled={executions.length === 0}
+        onChange={(event) => onExecutionChange(event.target.value)}
+        value={selectedExecutionId || ""}
+      >
+        {executions.length === 0 ? <option value="">Sin ejecuciones</option> : null}
+        {executions.map((item) => (
+          <option key={item.id} value={item.id}>
+            {executionOptionLabel(item)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRead | null }) {
+  return (
+    <div className={styles.bundleBar}>
+      <div className={styles.bundleTitle}>
+        <PackageCheck size={16} aria-hidden="true" />
+        <div>
+          <span>Paquete de nuevas vulnerabilidades</span>
+          <strong>{bundle?.bundle_name || "Sin paquete asociado"}</strong>
         </div>
       </div>
 
-      <GlobalFiltersBar project={project} />
-    </header>
+      <div className={styles.bundleMeta}>
+        <span>Version {bundle?.bundle_version || "-"}</span>
+        <span>Generado {formatDateTime(bundle?.generated_at)}</span>
+        <span>Valido hasta {formatDateTime(bundle?.valid_until)}</span>
+        <span>{bundle?.source_host_label || "-"}</span>
+        <span className={bundle?.signature_verified ? styles.signatureOk : styles.signatureMuted}>
+          {bundle?.signature_verified ? "Firma verificada" : "Firma no verificada"}
+        </span>
+      </div>
+    </div>
   );
+}
+
+function executionOptionLabel(execution: ProjectExecutionRead): string {
+  const build = execution.build_number !== null ? `Build ${execution.build_number}` : "Build -";
+  const startedAt = formatDateTime(execution.started_at);
+  return `${startedAt} | ${build} | ${execution.execution_type} | ${shortSha(execution.commit_sha)}`;
+}
+
+function hasVulnerabilityBundle(
+  execution: ExecutionDetail | ProjectExecutionRead | null,
+): execution is ExecutionDetail {
+  return Boolean(execution && "vulnerability_bundle" in execution);
 }

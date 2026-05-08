@@ -1,4 +1,5 @@
 import type {
+  ExecutionDetail,
   ExecutionOverview,
   Page,
   ProjectExecutionRead,
@@ -33,6 +34,23 @@ export const fallbackExecution: ProjectExecutionRead = {
   notes: null,
   tool_runs_count: 15,
   artifacts_count: 22,
+};
+
+export const fallbackExecutionDetail: ExecutionDetail = {
+  ...fallbackExecution,
+  project_name: fallbackProject.name,
+  vulnerability_bundle: {
+    id: "7fc9fbb0-7648-49d1-9a20-18099b5b47e0",
+    bundle_name: "vuln-intel-bundle-20260501T075803Z",
+    bundle_version: "20260501T075803Z",
+    generated_at: "2026-05-01T09:58:03+02:00",
+    imported_at: "2026-05-05T18:48:15+02:00",
+    valid_until: "2026-05-31T09:58:03+02:00",
+    sha256: "d838372483f7bcee80e187cb2b6fc8e2c9e49dd5d770ac491ee350c21b2e109e",
+    signature_verified: true,
+    status: "active",
+    source_host_label: "EGO-J-CD1335WCP",
+  },
 };
 
 export const fallbackOverview: ExecutionOverview = {

@@ -1,5 +1,6 @@
 import { Filter, RotateCcw, Search } from "lucide-react";
-import type { SastFindingFilters } from "../../types/api";
+import type { FindingStatus, SastFindingFilters } from "../../types/api";
+import { findingStatusOptions, sastToolOptions } from "./lib/sastDomain";
 import styles from "./SastFilters.module.css";
 
 interface SastFiltersProps {
@@ -7,9 +8,6 @@ interface SastFiltersProps {
   onChange: (filters: SastFindingFilters) => void;
   onReset: () => void;
 }
-
-const tools = ["", "codeql", "coverity-standard"];
-const statuses = ["", "new", "open", "confirmed", "accepted", "fixed"];
 
 export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
   const patch = (partial: SastFindingFilters) => onChange({ ...filters, ...partial, page: 1 });
@@ -24,9 +22,9 @@ export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
       <label className={styles.field}>
         <span>Herramienta</span>
         <select value={filters.tool_name || ""} onChange={(event) => patch({ tool_name: event.target.value })}>
-          {tools.map((tool) => (
-            <option key={tool || "all"} value={tool}>
-              {tool || "Todas"}
+          {sastToolOptions.map((tool) => (
+            <option key={tool.value || "all"} value={tool.value}>
+              {tool.label}
             </option>
           ))}
         </select>
@@ -34,10 +32,13 @@ export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
 
       <label className={styles.field}>
         <span>Estado</span>
-        <select value={filters.status || ""} onChange={(event) => patch({ status: event.target.value })}>
-          {statuses.map((status) => (
-            <option key={status || "all"} value={status}>
-              {status || "Todos"}
+        <select
+          value={filters.status || ""}
+          onChange={(event) => patch({ status: event.target.value as FindingStatus | "" })}
+        >
+          {findingStatusOptions.map((status) => (
+            <option key={status.value || "all"} value={status.value}>
+              {status.label}
             </option>
           ))}
         </select>

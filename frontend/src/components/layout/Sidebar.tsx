@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
-import type { AppRoute } from "./AppShell";
+import type { AppRoute } from "../../routes";
 import styles from "./Sidebar.module.css";
 
 type SidebarRoute = AppRoute | "ide" | "secrets" | "sbom" | "sca" | "sanitizers" | "fuzzing" | "hardening" | "monitor" | "audit";

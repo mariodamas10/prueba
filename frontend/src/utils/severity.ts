@@ -1,15 +1,20 @@
-export const severityOrder = ["critical", "high", "medium", "low", "negligible"];
+import type { Severity } from "../types/api";
 
-export const severityLabels: Record<string, string> = {
+export const severityOrder: Severity[] = ["critical", "high", "medium", "low", "negligible"];
+
+export const severityLabels: Record<Severity, string> = {
   critical: "Crítica",
   high: "Alta",
   medium: "Media",
   low: "Baja",
+  info: "Informativa",
   negligible: "Informativa",
+  unknown: "Desconocida",
 };
 
-export function normalizeSeverity(severity: string | null | undefined): string {
-  return (severity || "negligible").toLowerCase();
+export function normalizeSeverity(severity: string | null | undefined): Severity {
+  const normalized = (severity || "negligible").toLowerCase();
+  return severityLabels[normalized as Severity] ? normalized as Severity : "unknown";
 }
 
 export function totalSeverity(counts: Record<string, number>): number {

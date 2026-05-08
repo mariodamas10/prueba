@@ -9,7 +9,7 @@ import { DonutMetric } from "../../components/charts/DonutMetric";
 import { StackedArea } from "../../components/charts/StackedArea";
 import { MetricCard } from "../../components/ui/MetricCard";
 import { SeverityPill } from "../../components/ui/SeverityPill";
-import { useAsync } from "../../hooks/useAsync";
+import { useApiQuery } from "../../hooks/useApiQuery";
 import { getExecutionOverview } from "../../services/devsecopsApi";
 import type { ProjectExecutionRead } from "../../types/api";
 import { CapabilityCard } from "./CapabilityCard";
@@ -22,9 +22,10 @@ interface OverviewPageProps {
 }
 
 export function OverviewPage({ execution, onNavigateSast }: OverviewPageProps) {
-  const { data: overview, loading } = useAsync(
-    () => (execution ? getExecutionOverview(execution.id) : Promise.resolve(null)),
+  const { data: overview, loading } = useApiQuery(
+    (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
     [execution?.id],
+    { enabled: Boolean(execution), keepPreviousData: true },
   );
 
   if (loading || !overview) {

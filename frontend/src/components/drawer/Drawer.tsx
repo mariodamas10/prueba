@@ -1,11 +1,13 @@
 import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import styles from "./Drawer.module.css";
 
 interface DrawerTab {
+  id: string;
   label: string;
   count?: number;
+  disabled?: boolean;
 }
 
 interface DrawerProps {
@@ -13,12 +15,28 @@ interface DrawerProps {
   subtitle?: string;
   icon: LucideIcon;
   tabs?: DrawerTab[];
+  activeTab?: string;
+  onTabChange?: (tabId: string) => void;
   footer?: ReactNode;
   children: ReactNode;
   onClose: () => void;
 }
 
-export function Drawer({ title, subtitle, icon: Icon, tabs = [], footer, children, onClose }: DrawerProps) {
+export function Drawer({
+  title,
+  subtitle,
+  icon: Icon,
+  tabs = [],
+  activeTab,
+  onTabChange,
+  footer,
+  children,
+  onClose,
+}: DrawerProps) {
+  const tabPanelId = useId();
+  const resolvedActiveTab = activeTab || tabs[0]?.id;
+  const activeTabButtonId = resolvedActiveTab ? `${tabPanelId}-${resolvedActiveTab}-tab` : undefined;
+
   return (
     <div className={styles.host} role="presentation">
       <button className={styles.scrim} aria-label="Cerrar detalle" type="button" onClick={onClose} />
@@ -39,9 +57,20 @@ export function Drawer({ title, subtitle, icon: Icon, tabs = [], footer, childre
         </header>
 
         {tabs.length > 0 ? (
-          <nav className={styles.tabs} aria-label="Secciones del detalle">
-            {tabs.map((tab, index) => (
-              <button className={index === 0 ? styles.active : ""} key={tab.label} type="button">
+          <nav className={styles.tabs} aria-label="Secciones del detalle" role="tablist">
+            {tabs.map((tab) => (
+              <button
+                aria-controls={tabPanelId}
+                aria-selected={resolvedActiveTab === tab.id}
+                className={resolvedActiveTab === tab.id ? styles.active : ""}
+                disabled={tab.disabled}
+                id={`${tabPanelId}-${tab.id}-tab`}
+                key={tab.id || tab.label}
+                onClick={() => onTabChange?.(tab.id)}
+                role="tab"
+                tabIndex={resolvedActiveTab === tab.id ? 0 : -1}
+                type="button"
+              >
                 {tab.label}
                 {tab.count !== undefined ? <span>{tab.count}</span> : null}
               </button>
@@ -49,7 +78,14 @@ export function Drawer({ title, subtitle, icon: Icon, tabs = [], footer, childre
           </nav>
         ) : null}
 
-        <div className={styles.body}>{children}</div>
+        <div
+          aria-labelledby={activeTabButtonId}
+          className={styles.body}
+          id={tabPanelId}
+          role={tabs.length > 0 ? "tabpanel" : undefined}
+        >
+          {children}
+        </div>
         {footer ? <footer className={styles.footer}>{footer}</footer> : null}
       </aside>
     </div>

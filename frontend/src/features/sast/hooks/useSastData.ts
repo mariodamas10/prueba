@@ -1,17 +1,31 @@
 import { useMemo } from "react";
-import { useAsync } from "../../../hooks/useAsync";
+import { useApiQuery } from "../../../hooks/useApiQuery";
 import { getExecutionOverview, listSastFindings } from "../../../services/devsecopsApi";
 import type { ProjectExecutionRead, SastFindingFilters } from "../../../types/api";
 
 export function useSastData(execution: ProjectExecutionRead | null, filters: SastFindingFilters) {
-  const deps = useMemo(() => [execution?.id, JSON.stringify(filters)], [execution?.id, filters]);
-  const overview = useAsync(
-    () => (execution ? getExecutionOverview(execution.id) : Promise.resolve(null)),
-    [execution?.id],
+  const filterDeps = useMemo(
+    () => [
+      filters.severity,
+      filters.tool_name,
+      filters.rule_id,
+      filters.cwe,
+      filters.file_path,
+      filters.status,
+      filters.page,
+      filters.page_size,
+    ],
+    [filters],
   );
-  const findings = useAsync(
-    () => (execution ? listSastFindings(execution.id, filters) : Promise.resolve(null)),
-    deps,
+  const overview = useApiQuery(
+    (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
+    [execution?.id],
+    { enabled: Boolean(execution), keepPreviousData: true },
+  );
+  const findings = useApiQuery(
+    (signal) => (execution ? listSastFindings(execution.id, filters, { signal }) : Promise.resolve(null)),
+    [execution?.id, ...filterDeps],
+    { enabled: Boolean(execution), keepPreviousData: true },
   );
 
   return { overview, findings };

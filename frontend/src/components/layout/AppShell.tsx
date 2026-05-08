@@ -1,25 +1,44 @@
 import type { ReactNode } from "react";
-import type { ProjectExecutionRead, ProjectRead } from "../../types/api";
+import type { ExecutionDetail, ProjectExecutionRead, ProjectRead } from "../../types/api";
+import type { AppRoute } from "../../routes";
 import { AppHeader } from "./AppHeader";
 import styles from "./AppShell.module.css";
 import { Sidebar } from "./Sidebar";
-
-export type AppRoute = "overview" | "sast";
 
 interface AppShellProps {
   children: ReactNode;
   currentRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
   project: ProjectRead | null;
-  execution: ProjectExecutionRead | null;
+  execution: ExecutionDetail | ProjectExecutionRead | null;
+  executions: ProjectExecutionRead[];
+  onExecutionChange: (executionId: string) => void;
+  selectedExecutionId: string | null;
 }
 
-export function AppShell({ children, currentRoute, onNavigate, project, execution }: AppShellProps) {
+export function AppShell({
+  children,
+  currentRoute,
+  execution,
+  executions,
+  onExecutionChange,
+  onNavigate,
+  project,
+  selectedExecutionId,
+}: AppShellProps) {
   return (
     <div className={styles.shell}>
       <Sidebar currentRoute={currentRoute} onNavigate={onNavigate} />
       <div className={styles.workspace}>
-        <AppHeader currentRoute={currentRoute} execution={execution} onNavigate={onNavigate} project={project} />
+        <AppHeader
+          currentRoute={currentRoute}
+          execution={execution}
+          executions={executions}
+          onExecutionChange={onExecutionChange}
+          onNavigate={onNavigate}
+          project={project}
+          selectedExecutionId={selectedExecutionId}
+        />
         <main className={styles.main}>{children}</main>
       </div>
     </div>
