@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +10,8 @@ from ..models import NormalizedSastFinding, NormalizedSastLocation
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
+
+_CWE_PATTERN = re.compile(r"\bCWE[-_/]?(\d+)\b", re.IGNORECASE)
 
 
 def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[NormalizedSastFinding]:
@@ -19,19 +22,31 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
     findings: list[NormalizedSastFinding] = []
     runs = data.get("runs", [])
     for run in runs:
+        if not isinstance(run, dict):
+            continue
         rule_map = _build_rule_map(run)
         for result in run.get("results", []) or []:
-            rule_id = result.get("ruleId") or result.get("rule", {}).get("id") or "unknown"
+            if not isinstance(result, dict):
+                continue
+            raw_rule = result.get("rule")
+            result_rule = raw_rule if isinstance(raw_rule, dict) else {}
+            rule_id = str(result.get("ruleId") or result_rule.get("id") or "unknown")
             rule = rule_map.get(rule_id, {})
             rule_name = _rule_name(rule, rule_id)
             message = _text_from(result.get("message")) or ""
 
-            result_props = result.get("properties") if isinstance(result.get("properties"), dict) else {}
-            rule_props = rule.get("properties") if isinstance(rule.get("properties"), dict) else {}
+            raw_result_props = result.get("properties")
+            result_props: dict[str, Any] = (
+                raw_result_props if isinstance(raw_result_props, dict) else {}
+            )
+            raw_rule_props = rule.get("properties")
+            rule_props: dict[str, Any] = raw_rule_props if isinstance(raw_rule_props, dict) else {}
 
             security_raw = result_props.get("security-severity") or rule_props.get("security-severity")
             security_severity = _to_float(security_raw)
-            level = result.get("level") or rule.get("defaultConfiguration", {}).get("level")
+            raw_default_config = rule.get("defaultConfiguration")
+            default_config = raw_default_config if isinstance(raw_default_config, dict) else {}
+            level = result.get("level") or default_config.get("level")
             severity = map_severity(security_severity if security_severity is not None else level)
 
             precision = result_props.get("precision") or rule_props.get("precision")
@@ -93,13 +108,12 @@ def _extract_cwe_ids(tags: Any) -> str | None:
         return None
     if isinstance(tags, str):
         tags = [tags]
-    cwes = []
+    cwes: list[str] = []
     if isinstance(tags, list):
         for tag in tags:
             if not isinstance(tag, str):
                 continue
-            if "cwe-" in tag.lower():
-                cwes.append(tag.upper().replace("CWE-", "CWE-"))
+            cwes.extend(f"CWE-{match.group(1)}" for match in _CWE_PATTERN.finditer(tag))
     return ",".join(sorted(set(cwes))) if cwes else None
 
 
