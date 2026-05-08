@@ -1,4 +1,5 @@
 import { severityOrder } from "../../utils/severity";
+import styles from "./DonutMetric.module.css";
 
 interface DonutMetricProps {
   counts: Record<string, number>;
@@ -26,8 +27,8 @@ export function DonutMetric({ counts, label, value }: DonutMetricProps) {
     .join(", ");
 
   return (
-    <div className="donut-card">
-      <div className="donut-card__chart" style={{ background: `conic-gradient(${gradient})` }}>
+    <div className={styles.card}>
+      <div className={styles.chart} style={{ background: `conic-gradient(${gradient})` }}>
         <span>{value}</span>
       </div>
       <div>

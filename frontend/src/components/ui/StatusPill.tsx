@@ -1,7 +1,10 @@
+import styles from "./StatusPill.module.css";
+
 interface StatusPillProps {
   status: string;
 }
 
 export function StatusPill({ status }: StatusPillProps) {
-  return <span className={`status-pill status-pill--${status.toLowerCase()}`}>{status}</span>;
+  const statusClass = styles[status.toLowerCase()] || "";
+  return <span className={`${styles.pill} ${statusClass}`}>{status}</span>;
 }

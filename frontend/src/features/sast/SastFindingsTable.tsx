@@ -4,13 +4,15 @@ import { SeverityPill } from "../../components/ui/SeverityPill";
 import { StatusPill } from "../../components/ui/StatusPill";
 import type { Page, SastFindingRead } from "../../types/api";
 import { compactPath, formatNumber } from "../../utils/format";
+import styles from "./SastFindingsTable.module.css";
 
 interface SastFindingsTableProps {
   page: Page<SastFindingRead>;
   onPageChange: (page: number) => void;
+  onFindingClick: (finding: SastFindingRead) => void;
 }
 
-export function SastFindingsTable({ page, onPageChange }: SastFindingsTableProps) {
+export function SastFindingsTable({ page, onPageChange, onFindingClick }: SastFindingsTableProps) {
   const totalPages = Math.max(1, Math.ceil(page.total / page.page_size));
 
   if (page.items.length === 0) {
@@ -18,15 +20,15 @@ export function SastFindingsTable({ page, onPageChange }: SastFindingsTableProps
   }
 
   return (
-    <section className="table-panel">
-      <div className="table-panel__header">
+    <section className={styles.panel}>
+      <div className={styles.header}>
         <div>
           <strong>{formatNumber(page.total)} hallazgos</strong>
           <span>
-            Página {page.page} de {totalPages}
+            Pagina {page.page} de {totalPages}
           </span>
         </div>
-        <div className="pagination">
+        <div className={styles.pagination}>
           <button type="button" disabled={page.page <= 1} onClick={() => onPageChange(page.page - 1)}>
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
@@ -36,28 +38,40 @@ export function SastFindingsTable({ page, onPageChange }: SastFindingsTableProps
         </div>
       </div>
 
-      <div className="findings-table" role="table" aria-label="Hallazgos SAST">
-        <div className="findings-table__row findings-table__row--head" role="row">
-          <span>Severidad</span>
-          <span>Regla</span>
+      <div className={styles.table} role="table" aria-label="Hallazgos SAST">
+        <div className={`${styles.row} ${styles.headRow}`} role="row">
+          <span>Sev</span>
           <span>Mensaje</span>
-          <span>Localización</span>
-          <span>Tool</span>
+          <span>Archivo:linea</span>
+          <span>Regla</span>
+          <span>CWE</span>
+          <span>Herramienta</span>
           <span>Estado</span>
         </div>
         {page.items.map((finding) => {
           const location = finding.locations[0];
           return (
-            <article className="findings-table__row" key={finding.id} role="row">
+            <article
+              className={`${styles.row} ${styles.clickable}`}
+              key={finding.id}
+              role="row"
+              tabIndex={0}
+              onClick={() => onFindingClick(finding)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onFindingClick(finding);
+                }
+              }}
+            >
               <span>
                 <SeverityPill severity={finding.severity} />
               </span>
-              <span className="mono">{finding.rule_id}</span>
-              <span className="finding-message">
+              <span className={styles.message}>
                 <strong>{finding.rule_name}</strong>
                 <small>{finding.message}</small>
               </span>
-              <span className="finding-location">
+              <span className={styles.location}>
                 {location ? (
                   <>
                     <strong title={location.file_path}>{compactPath(location.file_path)}</strong>
@@ -70,7 +84,9 @@ export function SastFindingsTable({ page, onPageChange }: SastFindingsTableProps
                   "-"
                 )}
               </span>
-              <span className="mono">{finding.tool_name}</span>
+              <span className={styles.mono}>{finding.rule_id}</span>
+              <span className={styles.mono}>{finding.cwe_ids || "-"}</span>
+              <span className={styles.mono}>{finding.tool_name}</span>
               <span>
                 <StatusPill status={finding.status} />
               </span>

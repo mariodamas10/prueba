@@ -1,0 +1,44 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 8px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pill b {
+  color: var(--fg);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  background: var(--sev-neg);
+  border-radius: 50%;
+}
+
+.critical .dot {
+  background: var(--sev-critical);
+}
+
+.high .dot {
+  background: var(--sev-high);
+}
+
+.medium .dot {
+  background: var(--sev-medium);
+}
+
+.low .dot {
+  background: var(--sev-low);
+}
+
+.negligible .dot {
+  background: var(--sev-neg);
+}

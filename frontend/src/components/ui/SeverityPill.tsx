@@ -1,4 +1,5 @@
 import { normalizeSeverity, severityLabels } from "../../utils/severity";
+import styles from "./SeverityPill.module.css";
 
 interface SeverityPillProps {
   severity: string;
@@ -9,8 +10,8 @@ export function SeverityPill({ severity, count }: SeverityPillProps) {
   const level = normalizeSeverity(severity);
 
   return (
-    <span className={`severity-pill severity-pill--${level}`}>
-      <span className="severity-pill__dot" />
+    <span className={`${styles.pill} ${styles[level] || ""}`}>
+      <span className={styles.dot} />
       {severityLabels[level] || severity}
       {count !== undefined ? <b>{count}</b> : null}
     </span>

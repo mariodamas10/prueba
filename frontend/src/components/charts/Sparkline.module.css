@@ -1,0 +1,17 @@
+.sparkline {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.sparkline polygon {
+  fill: rgba(118, 170, 255, .12);
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--brand-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+}

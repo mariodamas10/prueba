@@ -1,0 +1,168 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eyebrow {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.tool {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 7px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.score {
+  color: var(--sev-high);
+  background: var(--sev-high-bg);
+  border-color: rgba(242, 160, 66, .22);
+}
+
+.cwe {
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .12);
+  border-color: rgba(118, 170, 255, .2);
+}
+
+.kvTable {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.kvTable div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.kvTable div:last-child {
+  border-bottom: 0;
+}
+
+.kvTable dt,
+.kvTable dd {
+  margin: 0;
+  padding: 10px 13px;
+}
+
+.kvTable dt {
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+}
+
+.kvTable dd {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.section p {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.note {
+  padding: 11px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.locationList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.locationList article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.locationList strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locationList span,
+.locationList small {
+  color: var(--fg-muted);
+}
+
+.locationList small {
+  grid-column: 1 / -1;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.footer > span {
+  color: var(--fg-2);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.button,
+.buttonGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  color: var(--brand-ink);
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.buttonGhost {
+  color: var(--fg-2);
+  background: var(--surface);
+  border-color: var(--border-2);
+}

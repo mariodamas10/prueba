@@ -1,0 +1,18 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.new {
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .12);
+  border-color: rgba(118, 170, 255, .2);
+}

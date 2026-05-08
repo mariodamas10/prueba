@@ -1,0 +1,40 @@
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 20px;
+}
+
+.filtersLabel {
+  color: var(--fg-muted);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 9px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+}
+
+.filter small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.filter strong {
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.filterClear {
+  border-style: dashed;
+}

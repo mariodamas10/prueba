@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { formatNumber } from "../../utils/format";
+import styles from "./MetricCard.module.css";
 
 interface MetricCardProps {
   label: string;
@@ -10,9 +11,11 @@ interface MetricCardProps {
 }
 
 export function MetricCard({ label, value, icon: Icon, tone = "default", meta }: MetricCardProps) {
+  const toneClass = tone === "default" ? "" : styles[tone];
+
   return (
-    <article className={`metric-card metric-card--${tone}`}>
-      <div className="metric-card__header">
+    <article className={`${styles.card} ${toneClass}`}>
+      <div className={styles.header}>
         <span>{label}</span>
         <Icon size={16} aria-hidden="true" />
       </div>
