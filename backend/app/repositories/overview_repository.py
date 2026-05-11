@@ -13,15 +13,13 @@ from app.db.models import (
     FuzzingCrash,
     FuzzingResult,
     HardeningResult,
-    FindingTriage,
     ProductComponent,
     SastFinding,
     ScaFinding,
     SecretFinding,
     ToolRun,
 )
-from app.repositories.chart_repository import ChartRepository
-from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SAST
+from app.repositories.sast_analytics_repository import SastAnalyticsRepository
 
 
 class OverviewRepository:
@@ -67,9 +65,7 @@ class OverviewRepository:
                 "execution_type": execution.execution_type,
             },
             "totals": totals,
-            "sast_by_severity": self._severity_counts(SastFinding.severity, SastFinding, execution_id),
-            "sast_metrics": self._sast_metrics(execution),
-            "sast_trend": ChartRepository(self.db).sast_trend(execution),
+            "sast_by_severity": SastAnalyticsRepository(self.db).severity_counts(execution_id),
             "sca_by_severity": self._severity_counts(
                 ScaFinding.reported_severity,
                 ScaFinding,
@@ -125,82 +121,3 @@ class OverviewRepository:
         for severity, total in self.db.execute(statement).all():
             counts[str(severity)] = int(total)
         return counts
-
-    def _sast_metrics(self, execution: AnalysisExecution) -> dict[str, int]:
-        current = self._sast_fingerprints(execution.id)
-        previous_execution = self._previous_execution(execution)
-        previous = self._sast_fingerprints(previous_execution.id) if previous_execution else set()
-        historical = self._historical_sast_fingerprints(execution)
-        reviewed, false_positive = self._current_triage_counts(execution, current)
-
-        return {
-            "new": len(current - previous),
-            "persistent": len(current & previous),
-            "fixed": len(previous - current),
-            "reopened": len((current - previous) & historical),
-            "reviewed": reviewed,
-            "false_positive": false_positive,
-        }
-
-    def _previous_execution(self, execution: AnalysisExecution) -> AnalysisExecution | None:
-        filters = [
-            AnalysisExecution.project_id == execution.project_id,
-            AnalysisExecution.started_at < execution.started_at,
-        ]
-        if execution.branch:
-            filters.append(AnalysisExecution.branch == execution.branch)
-        statement = (
-            select(AnalysisExecution)
-            .where(*filters)
-            .order_by(AnalysisExecution.started_at.desc())
-            .limit(1)
-        )
-        return self.db.scalar(statement)
-
-    def _sast_fingerprints(self, execution_id: UUID) -> set[str]:
-        statement = (
-            select(SastFinding.fingerprint)
-            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
-            .where(
-                ToolRun.execution_id == execution_id,
-                SastFinding.fingerprint.is_not(None),
-            )
-        )
-        return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
-
-    def _historical_sast_fingerprints(self, execution: AnalysisExecution) -> set[str]:
-        statement = (
-            select(SastFinding.fingerprint)
-            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
-            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
-            .where(
-                AnalysisExecution.project_id == execution.project_id,
-                AnalysisExecution.started_at < execution.started_at,
-                SastFinding.fingerprint.is_not(None),
-            )
-        )
-        if execution.branch:
-            statement = statement.where(AnalysisExecution.branch == execution.branch)
-        return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
-
-    def _current_triage_counts(
-        self,
-        execution: AnalysisExecution,
-        current_fingerprints: set[str],
-    ) -> tuple[int, int]:
-        if not current_fingerprints:
-            return 0, 0
-        statement = select(FindingTriage.status, func.count()).where(
-            FindingTriage.project_id == execution.project_id,
-            FindingTriage.finding_type == FINDING_TYPE_SAST,
-            FindingTriage.fingerprint.in_(current_fingerprints),
-            FindingTriage.status != DEFAULT_TRIAGE_STATUS,
-        ).group_by(FindingTriage.status)
-        reviewed = 0
-        false_positive = 0
-        for status, total in self.db.execute(statement).all():
-            count = int(total)
-            reviewed += count
-            if status == "false_positive":
-                false_positive = count
-        return reviewed, false_positive

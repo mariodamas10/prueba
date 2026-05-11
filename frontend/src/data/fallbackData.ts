@@ -5,6 +5,7 @@ import type {
   ProjectExecutionRead,
   ProjectRead,
   SastFindingRead,
+  SastSummary,
 } from "../types/api";
 
 export const fallbackProject: ProjectRead = {
@@ -84,7 +85,30 @@ export const fallbackOverview: ExecutionOverview = {
     low: 344,
     negligible: 0,
   },
-  sast_metrics: {
+  sca_by_severity: {
+    critical: 6,
+    high: 24,
+    medium: 32,
+    low: 16,
+    negligible: 0,
+  },
+};
+
+export const fallbackSastSummary: SastSummary = {
+  totals: {
+    findings: 542,
+    active: 535,
+    critical: 6,
+    high: 52,
+  },
+  by_severity: {
+    critical: 6,
+    high: 52,
+    medium: 140,
+    low: 344,
+    negligible: 0,
+  },
+  metrics: {
     new: 12,
     persistent: 336,
     fixed: 4,
@@ -92,7 +116,7 @@ export const fallbackOverview: ExecutionOverview = {
     reviewed: 18,
     false_positive: 7,
   },
-  sast_trend: [
+  trend: [
     {
       date: "2026-04-06",
       execution_id: fallbackExecution.id,
@@ -193,13 +217,6 @@ export const fallbackOverview: ExecutionOverview = {
       fixed: 4,
     },
   ],
-  sca_by_severity: {
-    critical: 6,
-    high: 24,
-    medium: 32,
-    low: 16,
-    negligible: 0,
-  },
 };
 
 export const fallbackSastPage: Page<SastFindingRead> = {

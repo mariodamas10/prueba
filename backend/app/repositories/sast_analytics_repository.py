@@ -1,21 +1,74 @@
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import AnalysisExecution, FindingTriage, SastFinding, ToolRun
+from app.core.errors import EntityNotFoundError
+from app.db.models import (
+    SEVERITY_LEVELS,
+    AnalysisExecution,
+    FindingTriage,
+    SastFinding,
+    ToolRun,
+)
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SAST
 
 
 INACTIVE_SAST_TREND_STATUSES = {"false_positive", "fixed", "ignored"}
 
 
-class ChartRepository:
+class SastAnalyticsRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def sast_trend(self, execution: AnalysisExecution, days: int = 30) -> list[dict]:
+    def get_summary(self, execution_id: UUID) -> dict:
+        execution = self.db.get(AnalysisExecution, execution_id)
+        if execution is None:
+            raise EntityNotFoundError("analysis_execution", str(execution_id))
+
+        by_severity = self.severity_counts(execution_id)
+        current_fingerprints = self._sast_fingerprints(execution_id)
+        reviewed, false_positive = self._current_triage_counts(execution, current_fingerprints)
+
+        return {
+            "totals": {
+                "findings": self.count_findings(execution_id),
+                "active": self._active_count(execution),
+                "critical": by_severity.get("critical", 0),
+                "high": by_severity.get("high", 0),
+            },
+            "by_severity": by_severity,
+            "metrics": self._metrics(
+                execution=execution,
+                current_fingerprints=current_fingerprints,
+                reviewed=reviewed,
+                false_positive=false_positive,
+            ),
+            "trend": self.trend(execution),
+        }
+
+    def count_findings(self, execution_id: UUID) -> int:
+        statement = (
+            select(func.count(SastFinding.id))
+            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
+            .where(ToolRun.execution_id == execution_id)
+        )
+        return int(self.db.scalar(statement) or 0)
+
+    def severity_counts(self, execution_id: UUID) -> dict[str, int]:
+        statement = (
+            select(SastFinding.severity, func.count())
+            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
+            .where(ToolRun.execution_id == execution_id)
+            .group_by(SastFinding.severity)
+        )
+        counts = {severity: 0 for severity in SEVERITY_LEVELS}
+        for severity, total in self.db.execute(statement).all():
+            counts[str(severity)] = int(total)
+        return counts
+
+    def trend(self, execution: AnalysisExecution, days: int = 30) -> list[dict]:
         executions = self._trend_executions(execution, days)
         if not executions:
             return []
@@ -43,7 +96,7 @@ class ChartRepository:
             active_findings = [
                 (fingerprint, severity)
                 for fingerprint, severity in findings
-                if self._is_active_sast_trend_finding(fingerprint, triage_statuses)
+                if self._is_active_trend_finding(fingerprint, triage_statuses)
             ]
             points.append(
                 {
@@ -64,6 +117,37 @@ class ChartRepository:
             )
             previous_fingerprints = current_fingerprints
         return points
+
+    def _metrics(
+        self,
+        *,
+        execution: AnalysisExecution,
+        current_fingerprints: set[str],
+        reviewed: int,
+        false_positive: int,
+    ) -> dict[str, int]:
+        previous_execution = self._previous_execution(execution)
+        previous = self._sast_fingerprints(previous_execution.id) if previous_execution else set()
+        historical = self._historical_sast_fingerprints(execution)
+
+        return {
+            "new": len(current_fingerprints - previous),
+            "persistent": len(current_fingerprints & previous),
+            "fixed": len(previous - current_fingerprints),
+            "reopened": len((current_fingerprints - previous) & historical),
+            "reviewed": reviewed,
+            "false_positive": false_positive,
+        }
+
+    def _active_count(self, execution: AnalysisExecution) -> int:
+        findings = self._sast_findings_by_execution([execution.id]).get(execution.id, [])
+        fingerprints = {fingerprint for fingerprint, _severity in findings if fingerprint}
+        triage_statuses = self._triage_statuses(execution.project_id, fingerprints)
+        return sum(
+            1
+            for fingerprint, _severity in findings
+            if self._is_active_trend_finding(fingerprint, triage_statuses)
+        )
 
     def _trend_executions(self, execution: AnalysisExecution, days: int) -> list[AnalysisExecution]:
         window_start = execution.started_at - timedelta(days=days)
@@ -135,8 +219,45 @@ class ChartRepository:
         )
         return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
 
+    def _historical_sast_fingerprints(self, execution: AnalysisExecution) -> set[str]:
+        statement = (
+            select(SastFinding.fingerprint)
+            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .where(
+                AnalysisExecution.project_id == execution.project_id,
+                AnalysisExecution.started_at < execution.started_at,
+                SastFinding.fingerprint.is_not(None),
+            )
+        )
+        if execution.branch:
+            statement = statement.where(AnalysisExecution.branch == execution.branch)
+        return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
+
+    def _current_triage_counts(
+        self,
+        execution: AnalysisExecution,
+        current_fingerprints: set[str],
+    ) -> tuple[int, int]:
+        if not current_fingerprints:
+            return 0, 0
+        statement = select(FindingTriage.status, func.count()).where(
+            FindingTriage.project_id == execution.project_id,
+            FindingTriage.finding_type == FINDING_TYPE_SAST,
+            FindingTriage.fingerprint.in_(current_fingerprints),
+            FindingTriage.status != DEFAULT_TRIAGE_STATUS,
+        ).group_by(FindingTriage.status)
+        reviewed = 0
+        false_positive = 0
+        for status, total in self.db.execute(statement).all():
+            count = int(total)
+            reviewed += count
+            if status == "false_positive":
+                false_positive = count
+        return reviewed, false_positive
+
     @staticmethod
-    def _is_active_sast_trend_finding(
+    def _is_active_trend_finding(
         fingerprint: str | None,
         triage_statuses: dict[str, str],
     ) -> bool:

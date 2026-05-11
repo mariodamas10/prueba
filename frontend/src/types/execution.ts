@@ -79,26 +79,5 @@ export interface ExecutionOverview {
   execution: ExecutionSummaryIdentity;
   totals: ExecutionTotals;
   sast_by_severity: Record<string, number>;
-  sast_metrics: {
-    new: number;
-    persistent: number;
-    fixed: number;
-    reopened: number;
-    reviewed: number;
-    false_positive: number;
-  };
-  sast_trend: SastTrendPoint[];
   sca_by_severity: Record<string, number>;
-}
-
-export interface SastTrendPoint {
-  date: string;
-  execution_id: UUID;
-  build_number: number | null;
-  total: number;
-  active: number;
-  critical: number;
-  high: number;
-  new: number;
-  fixed: number;
 }

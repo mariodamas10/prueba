@@ -63,3 +63,38 @@ class SastFindingHistoryItem(OrmModel):
     status: str
     file_path: str | None
     start_line: int | None
+
+
+class SastSummaryTotals(OrmModel):
+    findings: int
+    active: int
+    critical: int
+    high: int
+
+
+class SastSummaryMetrics(OrmModel):
+    new: int
+    persistent: int
+    fixed: int
+    reopened: int
+    reviewed: int
+    false_positive: int
+
+
+class SastTrendPoint(OrmModel):
+    date: str
+    execution_id: UUID
+    build_number: int | None
+    total: int
+    active: int
+    critical: int
+    high: int
+    new: int
+    fixed: int
+
+
+class SastSummary(OrmModel):
+    totals: SastSummaryTotals
+    by_severity: dict[str, int]
+    metrics: SastSummaryMetrics
+    trend: list[SastTrendPoint]

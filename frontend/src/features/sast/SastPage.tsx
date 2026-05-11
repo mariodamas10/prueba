@@ -12,7 +12,7 @@ interface SastPageProps {
 export function SastPage({ execution }: SastPageProps) {
   const { filters, resetFilters, setFilters, setPage } = useSastFilters(execution?.id);
   const [selectedFinding, setSelectedFinding] = useState<SastFindingRead | null>(null);
-  const { overview, findings: findingsState } = useSastData(execution, filters);
+  const { summary, findings: findingsState } = useSastData(execution, filters);
 
   useEffect(() => {
     setSelectedFinding(null);
@@ -21,7 +21,7 @@ export function SastPage({ execution }: SastPageProps) {
   const handleFindingUpdate = (finding: SastFindingRead) => {
     setSelectedFinding(finding);
     findingsState.reload();
-    overview.reload();
+    summary.reload();
   };
 
   return (
@@ -34,7 +34,7 @@ export function SastPage({ execution }: SastPageProps) {
         onFiltersChange={setFilters}
         onFiltersReset={resetFilters}
         onPageChange={setPage}
-        overview={overview.data}
+        summary={summary.data}
       />
       <SastFindingDrawer
         finding={selectedFinding}

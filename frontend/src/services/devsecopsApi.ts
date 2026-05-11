@@ -4,6 +4,7 @@ import {
   fallbackOverview,
   fallbackProject,
   fallbackSastPage,
+  fallbackSastSummary,
 } from "../data/fallbackData";
 import type {
   ExecutionDetail,
@@ -15,6 +16,7 @@ import type {
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
+  SastSummary,
 } from "../types/api";
 import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
 
@@ -62,6 +64,13 @@ export function getExecutionOverview(executionId: string, options: RequestOption
   return withOptionalFallback(
     apiGet<ExecutionOverview>(`/executions/${executionId}/summary`, { signal: options.signal }),
     fallbackOverview,
+  );
+}
+
+export function getSastSummary(executionId: string, options: RequestOptions = {}): Promise<SastSummary> {
+  return withOptionalFallback(
+    apiGet<SastSummary>(`/executions/${executionId}/sast/summary`, { signal: options.signal }),
+    fallbackSastSummary,
   );
 }
 

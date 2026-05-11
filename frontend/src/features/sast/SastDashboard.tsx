@@ -3,7 +3,7 @@ import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { SeverityPill } from "../../components/ui/SeverityPill";
-import type { ExecutionOverview, Page, SastFindingFilters, SastFindingRead } from "../../types/api";
+import type { Page, SastFindingFilters, SastFindingRead, SastSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
 import { getTopCwes, getTopFiles } from "./lib/sastSelectors";
@@ -20,7 +20,7 @@ interface SastDashboardProps {
   onFiltersChange: (filters: SastFindingFilters) => void;
   onFiltersReset: () => void;
   onPageChange: (page: number) => void;
-  overview: ExecutionOverview | null;
+  summary: SastSummary | null;
 }
 
 export function SastDashboard({
@@ -31,13 +31,13 @@ export function SastDashboard({
   onFiltersChange,
   onFiltersReset,
   onPageChange,
-  overview,
+  summary,
 }: SastDashboardProps) {
-  const severityCounts = overview?.sast_by_severity || {};
-  const sastMetrics = overview?.sast_metrics;
-  const sastTrend = overview?.sast_trend || [];
+  const severityCounts = summary?.by_severity || {};
+  const sastMetrics = summary?.metrics;
+  const sastTrend = summary?.trend || [];
   const findings = findingsPage?.items || [];
-  const totalSastFindings = overview?.totals.sast_findings || 0;
+  const totalSastFindings = summary?.totals.findings || 0;
 
   return (
     <div className={styles.page}>

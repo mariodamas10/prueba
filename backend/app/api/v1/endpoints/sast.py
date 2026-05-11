@@ -5,12 +5,26 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.repositories.sast_analytics_repository import SastAnalyticsRepository
 from app.repositories.sast_repository import SastRepository
 from app.schemas.common import Page
-from app.schemas.sast import SastFindingHistoryItem, SastFindingRead, SastFindingTriageUpdate
+from app.schemas.sast import (
+    SastFindingHistoryItem,
+    SastFindingRead,
+    SastFindingTriageUpdate,
+    SastSummary,
+)
 
 
 router = APIRouter(prefix="/executions")
+
+
+@router.get("/{execution_id}/sast/summary", response_model=SastSummary)
+def get_sast_summary(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> SastSummary:
+    return SastSummary.model_validate(SastAnalyticsRepository(db).get_summary(execution_id))
 
 
 @router.get("/{execution_id}/findings/sast", response_model=Page[SastFindingRead])

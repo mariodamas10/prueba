@@ -67,3 +67,38 @@ export interface SastFindingFilters {
   page?: number;
   page_size?: number;
 }
+
+export interface SastSummaryTotals {
+  findings: number;
+  active: number;
+  critical: number;
+  high: number;
+}
+
+export interface SastSummaryMetrics {
+  new: number;
+  persistent: number;
+  fixed: number;
+  reopened: number;
+  reviewed: number;
+  false_positive: number;
+}
+
+export interface SastTrendPoint {
+  date: string;
+  execution_id: UUID;
+  build_number: number | null;
+  total: number;
+  active: number;
+  critical: number;
+  high: number;
+  new: number;
+  fixed: number;
+}
+
+export interface SastSummary {
+  totals: SastSummaryTotals;
+  by_severity: Record<string, number>;
+  metrics: SastSummaryMetrics;
+  trend: SastTrendPoint[];
+}

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useApiQuery } from "../../../hooks/useApiQuery";
-import { getExecutionOverview, listSastFindings } from "../../../services/devsecopsApi";
+import { getSastSummary, listSastFindings } from "../../../services/devsecopsApi";
 import type { ProjectExecutionRead, SastFindingFilters } from "../../../types/api";
 
 export function useSastData(execution: ProjectExecutionRead | null, filters: SastFindingFilters) {
@@ -17,8 +17,8 @@ export function useSastData(execution: ProjectExecutionRead | null, filters: Sas
     ],
     [filters],
   );
-  const overview = useApiQuery(
-    (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
+  const summary = useApiQuery(
+    (signal) => (execution ? getSastSummary(execution.id, { signal }) : Promise.resolve(null)),
     [execution?.id],
     { enabled: Boolean(execution), keepPreviousData: true },
   );
@@ -28,5 +28,5 @@ export function useSastData(execution: ProjectExecutionRead | null, filters: Sas
     { enabled: Boolean(execution), keepPreviousData: true },
   );
 
-  return { overview, findings };
+  return { summary, findings };
 }
