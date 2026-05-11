@@ -1,3 +1,9 @@
+.chart {
+  position: relative;
+  --sparkline-fill: rgba(118, 170, 255, .12);
+  --sparkline-stroke: var(--brand-primary);
+}
+
 .sparkline {
   display: block;
   width: 100%;
@@ -5,13 +11,78 @@
 }
 
 .sparkline polygon {
-  fill: rgba(118, 170, 255, .12);
+  fill: var(--sparkline-fill);
 }
 
 .sparkline polyline {
   fill: none;
-  stroke: var(--brand-primary);
+  stroke: var(--sparkline-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.4;
+}
+
+.sparkline circle {
+  fill: var(--surface);
+  stroke: var(--sparkline-stroke);
+  stroke-width: 2;
+}
+
+.sparkline circle:focus {
+  outline: none;
+  stroke-width: 3;
+}
+
+.tooltip {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35));
+}
+
+.tooltipBox,
+.tooltipArrow {
+  fill: color-mix(in srgb, var(--surface-3) 94%, black);
+  stroke: color-mix(in srgb, var(--sparkline-stroke) 55%, var(--border));
+  stroke-width: .8;
+}
+
+.tooltipGuide {
+  stroke: color-mix(in srgb, var(--sparkline-stroke) 70%, transparent);
+  stroke-dasharray: 2 2;
+  stroke-width: .9;
+}
+
+.tooltipTitle,
+.tooltipMeta {
+  color: var(--fg-muted);
+  fill: var(--fg-muted);
+  font-size: 8px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.tooltipValue {
+  fill: var(--sparkline-stroke);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.tooltipMeta {
+  fill: var(--fg-2);
+  font-size: 7px;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.primary {
+  --sparkline-fill: rgba(118, 170, 255, .12);
+  --sparkline-stroke: var(--brand-primary);
+}
+
+.critical {
+  --sparkline-fill: var(--sev-critical-bg);
+  --sparkline-stroke: var(--sev-critical);
+}
+
+.medium {
+  --sparkline-fill: var(--sev-medium-bg);
+  --sparkline-stroke: var(--sev-medium);
 }

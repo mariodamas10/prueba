@@ -1,6 +1,5 @@
 import { FileCode2, ScanLine } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
-import { Sparkline } from "../../components/charts/Sparkline";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { SeverityPill } from "../../components/ui/SeverityPill";
@@ -10,6 +9,7 @@ import { severityOrder } from "../../utils/severity";
 import { getTopCwes, getTopFiles } from "./lib/sastSelectors";
 import { SastFilters } from "./SastFilters";
 import { SastFindingsTable } from "./SastFindingsTable";
+import { SastTrendChart } from "./SastTrendChart";
 import styles from "./SastPage.module.css";
 
 interface SastDashboardProps {
@@ -36,8 +36,6 @@ export function SastDashboard({
   const severityCounts = overview?.sast_by_severity || {};
   const sastMetrics = overview?.sast_metrics;
   const sastTrend = overview?.sast_trend || [];
-  const latestTrend = sastTrend.length > 0 ? sastTrend[sastTrend.length - 1] : null;
-  const trendData = sastTrend.map((point) => point.active);
   const findings = findingsPage?.items || [];
   const totalSastFindings = overview?.totals.sast_findings || 0;
 
@@ -121,15 +119,10 @@ export function SastDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencia</span>
-                  <h2>Hallazgos activos, 14 días</h2>
+                  <h2>Ejecuciones, 30 días</h2>
                 </div>
               </div>
-              <Sparkline data={trendData} />
-              <div className={styles.trendSummary}>
-                <span>{formatNumber(latestTrend?.active || 0)} activos</span>
-                <span>+{formatNumber(latestTrend?.new || 0)} nuevos</span>
-                <span>-{formatNumber(latestTrend?.fixed || 0)} corregidos</span>
-              </div>
+              <SastTrendChart points={sastTrend} />
             </article>
           </>
         }
