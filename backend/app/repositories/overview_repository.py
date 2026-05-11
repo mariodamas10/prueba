@@ -20,6 +20,7 @@ from app.db.models import (
     SecretFinding,
     ToolRun,
 )
+from app.repositories.chart_repository import ChartRepository
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SAST
 
 
@@ -68,6 +69,7 @@ class OverviewRepository:
             "totals": totals,
             "sast_by_severity": self._severity_counts(SastFinding.severity, SastFinding, execution_id),
             "sast_metrics": self._sast_metrics(execution),
+            "sast_trend": ChartRepository(self.db).sast_trend(execution),
             "sca_by_severity": self._severity_counts(
                 ScaFinding.reported_severity,
                 ScaFinding,

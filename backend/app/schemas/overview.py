@@ -37,9 +37,22 @@ class SastMetrics(BaseModel):
     false_positive: int
 
 
+class SastTrendPoint(BaseModel):
+    date: str
+    execution_id: UUID
+    build_number: int | None
+    total: int
+    active: int
+    critical: int
+    high: int
+    new: int
+    fixed: int
+
+
 class ExecutionOverview(BaseModel):
     execution: ExecutionSummaryIdentity
     totals: ExecutionTotals
     sast_by_severity: dict[str, int]
     sast_metrics: SastMetrics
+    sast_trend: list[SastTrendPoint]
     sca_by_severity: dict[str, int]
