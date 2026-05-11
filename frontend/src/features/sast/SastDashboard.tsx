@@ -7,7 +7,7 @@ import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { ExecutionOverview, Page, SastFindingFilters, SastFindingRead } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
-import { buildSastSparkline, getTopCwes, getTopFiles } from "./lib/sastSelectors";
+import { getTopCwes, getTopFiles } from "./lib/sastSelectors";
 import { SastFilters } from "./SastFilters";
 import { SastFindingsTable } from "./SastFindingsTable";
 import styles from "./SastPage.module.css";
@@ -35,6 +35,9 @@ export function SastDashboard({
 }: SastDashboardProps) {
   const severityCounts = overview?.sast_by_severity || {};
   const sastMetrics = overview?.sast_metrics;
+  const sastTrend = overview?.sast_trend || [];
+  const latestTrend = sastTrend.length > 0 ? sastTrend[sastTrend.length - 1] : null;
+  const trendData = sastTrend.map((point) => point.active);
   const findings = findingsPage?.items || [];
   const totalSastFindings = overview?.totals.sast_findings || 0;
 
@@ -43,11 +46,11 @@ export function SastDashboard({
       <DetailHeader
         icon={ScanLine}
         title="SAST"
-        subtitle="Analisis estatico de codigo C/C++ con trazabilidad a regla, CWE, archivo y estado de triage."
+        subtitle="Análisis estático de código C/C++ con trazabilidad a regla, CWE, archivo y estado de triage."
         tools={[]}
         kpis={[
           { label: "Hallazgos", value: formatNumber(totalSastFindings) },
-          { label: "Criticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },
+          { label: "Críticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },
           { label: "Altos", value: severityCounts.high || 0, color: "var(--sev-high)" },
           { label: "Nuevos vs anterior", value: `+${sastMetrics?.new || 0}`, color: "var(--sev-medium)" },
           { label: "Persistentes", value: formatNumber(sastMetrics?.persistent || 0) },
@@ -108,7 +111,7 @@ export function SastDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Localizacion</span>
-                  <h2>Distribucion por archivo</h2>
+                  <h2>Distribución por archivo</h2>
                 </div>
               </div>
               <BarList items={getTopFiles(findings)} />
@@ -118,10 +121,15 @@ export function SastDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencia</span>
-                  <h2>Últimos 14 días</h2>
+                  <h2>Hallazgos activos, 14 días</h2>
                 </div>
               </div>
-              <Sparkline data={buildSastSparkline(overview?.totals.sast_findings || findingsPage?.total || 0)} />
+              <Sparkline data={trendData} />
+              <div className={styles.trendSummary}>
+                <span>{formatNumber(latestTrend?.active || 0)} activos</span>
+                <span>+{formatNumber(latestTrend?.new || 0)} nuevos</span>
+                <span>-{formatNumber(latestTrend?.fixed || 0)} corregidos</span>
+              </div>
             </article>
           </>
         }

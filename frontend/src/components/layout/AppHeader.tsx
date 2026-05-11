@@ -110,9 +110,9 @@ function ExecutionSelector({
 }) {
   return (
     <label className={styles.executionSelector}>
-      <span>Ejecucion</span>
+      <span>Ejecución</span>
       <select
-        aria-label="Seleccionar ejecucion"
+        aria-label="Seleccionar ejecución"
         disabled={executions.length === 0}
         onChange={(event) => onExecutionChange(event.target.value)}
         value={selectedExecutionId || ""}
@@ -140,9 +140,9 @@ function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRea
       </div>
 
       <div className={styles.bundleMeta}>
-        <span>Version {bundle?.bundle_version || "-"}</span>
+        <span>Versión {bundle?.bundle_version || "-"}</span>
         <span>Generado {formatDateTime(bundle?.generated_at)}</span>
-        <span>Valido hasta {formatDateTime(bundle?.valid_until)}</span>
+        <span>Válido hasta {formatDateTime(bundle?.valid_until)}</span>
         <span>{bundle?.source_host_label || "-"}</span>
         <span className={bundle?.signature_verified ? styles.signatureOk : styles.signatureMuted}>
           {bundle?.signature_verified ? "Firma verificada" : "Firma no verificada"}

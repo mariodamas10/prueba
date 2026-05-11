@@ -8,6 +8,7 @@ export type {
   ExecutionTotals,
   ExecutionType,
   ProjectExecutionRead,
+  SastTrendPoint,
   VulnerabilityBundleRead,
 } from "./execution";
 export type { PlatformType, ProjectRead } from "./project";

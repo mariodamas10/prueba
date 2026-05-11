@@ -9,7 +9,7 @@ export function SeverityBar({ counts }: SeverityBarProps) {
   const total = totalSeverity(counts);
 
   return (
-    <div className={styles.bar} aria-label="Distribucion por severidad">
+    <div className={styles.bar} aria-label="Distribución por severidad">
       {severityOrder.map((level) => {
         const count = counts[level] || 0;
         const width = total > 0 ? (count / total) * 100 : 0;

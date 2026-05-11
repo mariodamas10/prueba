@@ -78,6 +78,27 @@
   font-weight: 650;
 }
 
+.trendSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.trendSummary span {
+  min-width: 0;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+}
+
 .skeleton {
   height: 420px;
   border-radius: var(--radius-l);

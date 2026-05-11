@@ -7,11 +7,12 @@ interface SparklineProps {
 
 export function Sparkline({ data, height = 82 }: SparklineProps) {
   const width = 260;
-  const max = Math.max(...data, 1);
-  const min = Math.min(...data, 0);
+  const series = data.length > 0 ? data : [0];
+  const max = Math.max(...series, 1);
+  const min = Math.min(...series, 0);
   const span = Math.max(1, max - min);
-  const step = data.length > 1 ? width / (data.length - 1) : width;
-  const points = data
+  const step = series.length > 1 ? width / (series.length - 1) : width;
+  const points = series
     .map((value, index) => {
       const x = index * step;
       const y = height - ((value - min) / span) * (height - 10) - 5;

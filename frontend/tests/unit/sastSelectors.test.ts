@@ -77,7 +77,7 @@ test("SAST filter options use canonical API values with display labels", () => {
     findingStatusOptions.map((option) => option.value),
     ["", "new", "confirmed", "false_positive", "accepted_risk", "mitigated", "fixed", "ignored"],
   );
-  assert.equal(findingStatusOptions.find((option) => option.value === "accepted_risk")?.label, "Riesgo aceptado");
+  assert.equal(findingStatusOptions.find((option) => option.value === "accepted_risk")?.label, "Riesgo Aceptado");
   assert.deepEqual(
     sastToolOptions.map((option) => option.value),
     ["", "codeql", "coverity-standard"],

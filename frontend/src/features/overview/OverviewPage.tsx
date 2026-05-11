@@ -60,7 +60,7 @@ export function OverviewPage({ execution, onNavigateSast }: OverviewPageProps) {
 
       <section className={styles.kpiBand}>
         <MetricCard label="Hallazgos totales" value={totalFindings} icon={AlertOctagon} />
-        <MetricCard label="Criticos" value={critical} icon={AlertOctagon} tone="critical" />
+        <MetricCard label="Críticos" value={critical} icon={AlertOctagon} tone="critical" />
         <MetricCard label="Altos" value={high} icon={FileWarning} tone="warning" />
         <MetricCard label="Persistentes" value={persistent} icon={Bell} />
         <MetricCard label="Resueltos ultima ejec." value={38} icon={CheckCircle2} tone="success" />
@@ -74,10 +74,10 @@ export function OverviewPage({ execution, onNavigateSast }: OverviewPageProps) {
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencias</span>
-                  <h2>Ultimas 8 semanas</h2>
+                  <h2>Últimas 8 semanas</h2>
                 </div>
                 <div className={styles.legend}>
-                  <span><i className={styles.criticalDot} />Critico</span>
+                  <span><i className={styles.criticalDot} />Crítico</span>
                   <span><i className={styles.highDot} />Alto</span>
                   <span><i className={styles.mediumDot} />Medio</span>
                   <span><i className={styles.lowDot} />Bajo</span>

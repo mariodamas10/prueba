@@ -30,10 +30,6 @@ export function getTopFiles(findings: SastFindingRead[]) {
     .slice(0, 6);
 }
 
-export function buildSastSparkline(current: number): number[] {
-  return Array.from({ length: 14 }, (_, index) => Math.max(0, Math.round(current * (1.18 - index * 0.014))));
-}
-
 export function formatLineRange(location: SastFindingLocationRead): string {
   const start = `L${location.start_line}${location.start_column ? `:${location.start_column}` : ""}`;
   if (!location.end_line) return start;
