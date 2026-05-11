@@ -1,4 +1,5 @@
 import { useApiQuery } from "../../hooks/useApiQuery";
+import { formatFindingStatus } from "../../domain/findingStatus";
 import { getSastFindingHistory } from "../../services/devsecopsApi";
 import type { SastFindingHistoryItem, SastFindingRead } from "../../types/api";
 import styles from "./SastFindingDrawer.module.css";
@@ -43,7 +44,7 @@ export function SastFindingHistory({ finding }: SastFindingHistoryProps) {
 
 function buildTitle(item: SastFindingHistoryItem): string {
   const build = item.build_number !== null ? `build #${item.build_number}` : "ejecucion";
-  return `Presente en ${build} como ${item.status}`;
+  return `Presente en ${build} como ${formatFindingStatus(item.status)}`;
 }
 
 function buildMeta(item: SastFindingHistoryItem): string {

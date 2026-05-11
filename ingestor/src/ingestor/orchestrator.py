@@ -216,6 +216,7 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
                 for f in parse_coverity_sast(
                     coverity_sast_path,
                     tool_name="coverity-standard",
+                    source_root=str(source_root) if source_root is not None else None,
                     snippet_source_root=source_root,
                 )
             ]

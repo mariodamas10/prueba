@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import { StatusPill } from "../../components/ui/StatusPill";
+import { formatFindingStatus } from "../../domain/findingStatus";
 import { updateSastFindingTriage } from "../../services/devsecopsApi";
 import { ApiError } from "../../services/apiClient";
 import type { FindingStatus, SastFindingRead } from "../../types/api";
@@ -182,7 +183,7 @@ function DrawerFooter({
 }) {
   return (
     <div className={styles.footer}>
-      <span>Estado actual: <strong>{status}</strong>{error ? ` - ${error}` : ""}</span>
+      <span>Estado actual: <strong>{formatFindingStatus(status)}</strong>{error ? ` - ${error}` : ""}</span>
       <div className={styles.footerActions}>
         <button
           className={styles.buttonGhost}
