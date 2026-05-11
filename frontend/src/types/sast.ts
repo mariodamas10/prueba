@@ -20,6 +20,9 @@ export interface SastFindingLocationRead {
   end_column: number | null;
   function_name: string | null;
   message: string | null;
+  snippet: string | null;
+  snippet_start_line: number | null;
+  snippet_end_line: number | null;
 }
 
 export interface SastFindingRead {
@@ -33,8 +36,25 @@ export interface SastFindingRead {
   precision: string | null;
   category: string | null;
   cwe_ids: string | null;
+  fingerprint: string | null;
+  fingerprint_algorithm: string | null;
   status: FindingStatus;
+  triage_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   locations: SastFindingLocationRead[];
+}
+
+export interface SastFindingHistoryItem {
+  finding_id: UUID;
+  execution_id: UUID;
+  build_number: number | null;
+  branch: string | null;
+  commit_sha: string | null;
+  started_at: string;
+  status: FindingStatus;
+  file_path: string | null;
+  start_line: number | null;
 }
 
 export interface SastFindingFilters {
@@ -47,4 +67,3 @@ export interface SastFindingFilters {
   page?: number;
   page_size?: number;
 }
-

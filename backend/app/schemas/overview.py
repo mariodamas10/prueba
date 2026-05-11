@@ -28,8 +28,18 @@ class ExecutionTotals(BaseModel):
     firmware_results: int
 
 
+class SastMetrics(BaseModel):
+    new: int
+    persistent: int
+    fixed: int
+    reopened: int
+    reviewed: int
+    false_positive: int
+
+
 class ExecutionOverview(BaseModel):
     execution: ExecutionSummaryIdentity
     totals: ExecutionTotals
     sast_by_severity: dict[str, int]
+    sast_metrics: SastMetrics
     sca_by_severity: dict[str, int]

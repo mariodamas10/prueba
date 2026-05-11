@@ -508,6 +508,7 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     summary = orchestrator.ingest(
         IngestConfig(
             results_dir=tmp_path,
+            source_root=None,
             dsn="postgresql://example",
             project_name="test-project",
             repo_url=None,

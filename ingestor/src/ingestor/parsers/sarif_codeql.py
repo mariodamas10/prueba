@@ -7,6 +7,7 @@ from typing import Any
 
 from ..filesystem import read_json
 from ..models import NormalizedSastFinding, NormalizedSastLocation
+from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
@@ -14,7 +15,11 @@ logger = logging.getLogger(__name__)
 _CWE_PATTERN = re.compile(r"\bCWE[-_/]?(\d+)\b", re.IGNORECASE)
 
 
-def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[NormalizedSastFinding]:
+def parse_sarif_codeql(
+    path: Path,
+    tool_name: str = "codeql",
+    source_root: Path | None = None,
+) -> list[NormalizedSastFinding]:
     data = read_json(path)
     if not isinstance(data, dict):
         return []
@@ -57,6 +62,15 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
                 parsed = _parse_location(loc)
                 if parsed:
                     locations.append(parsed)
+            locations = add_source_snippets(locations, source_root)
+            fingerprint, fingerprint_algorithm = _fingerprint_for_result(
+                result=result,
+                rule_id=rule_id,
+                tool_name=tool_name,
+                message=message,
+                cwe_ids=cwe_ids,
+                locations=locations,
+            )
 
             findings.append(
                 NormalizedSastFinding(
@@ -69,6 +83,8 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
                     precision=precision,
                     category=None,
                     cwe_ids=cwe_ids,
+                    fingerprint=fingerprint,
+                    fingerprint_algorithm=fingerprint_algorithm,
                     locations=locations,
                 )
             )
@@ -144,6 +160,53 @@ def _parse_location(location: dict[str, Any]) -> NormalizedSastLocation | None:
         function_name=function_name,
         message=_text_from(location.get("message")),
     )
+
+
+def _fingerprint_for_result(
+    *,
+    result: dict[str, Any],
+    rule_id: str,
+    tool_name: str,
+    message: str,
+    cwe_ids: str | None,
+    locations: list[NormalizedSastLocation],
+) -> tuple[str, str]:
+    primary_path = locations[0].file_path if locations else ""
+    native = _first_native_fingerprint(result)
+    if native:
+        key, value = native
+        calculated = native_fingerprint(tool_name, key, f"{rule_id}|{primary_path}|{value}")
+        if calculated:
+            return calculated
+    return fallback_fingerprint(
+        tool_name=tool_name,
+        rule_id=rule_id,
+        message=message,
+        cwe_ids=cwe_ids,
+        locations=locations,
+    )
+
+
+def _first_native_fingerprint(result: dict[str, Any]) -> tuple[str, str] | None:
+    raw_fingerprints = result.get("fingerprints")
+    if isinstance(raw_fingerprints, dict):
+        for key in sorted(raw_fingerprints):
+            value = raw_fingerprints.get(key)
+            if value:
+                return f"fingerprints.{key}", str(value)
+
+    raw_partial = result.get("partialFingerprints")
+    if isinstance(raw_partial, dict):
+        preferred = ["primaryLocationLineHash", "primaryLocationStartColumnFingerprint"]
+        for key in preferred:
+            value = raw_partial.get(key)
+            if value:
+                return f"partialFingerprints.{key}", str(value)
+        for key in sorted(raw_partial):
+            value = raw_partial.get(key)
+            if value:
+                return f"partialFingerprints.{key}", str(value)
+    return None
 
 
 def _to_float(value: Any) -> float | None:

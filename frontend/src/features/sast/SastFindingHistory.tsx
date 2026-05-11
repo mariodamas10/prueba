@@ -1,28 +1,39 @@
-import type { SastFindingRead } from "../../types/api";
+import { useApiQuery } from "../../hooks/useApiQuery";
+import { getSastFindingHistory } from "../../services/devsecopsApi";
+import type { SastFindingHistoryItem, SastFindingRead } from "../../types/api";
 import styles from "./SastFindingDrawer.module.css";
 
 interface SastFindingHistoryProps {
   finding: SastFindingRead;
 }
 
-interface HistoryItem {
-  date: string;
-  title: string;
-  meta: string;
-}
-
 export function SastFindingHistory({ finding }: SastFindingHistoryProps) {
-  const history = buildMockHistory(finding);
+  const history = useApiQuery(
+    (signal) => getSastFindingHistory(finding.id, { signal }),
+    [finding.id],
+    { enabled: Boolean(finding.fingerprint) },
+  );
+
+  if (!finding.fingerprint) {
+    return (
+      <section className={styles.historySection}>
+        <span className={styles.eyebrow}>Historial</span>
+        <p className={styles.note}>Este hallazgo no tiene fingerprint estable.</p>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.historySection}>
       <span className={styles.eyebrow}>Historial</span>
+      {history.loading ? <p className={styles.note}>Cargando historial...</p> : null}
+      {history.error ? <p className={styles.note}>No se pudo cargar el historial.</p> : null}
       <ol className={styles.timeline}>
-        {history.map((item) => (
-          <li key={`${item.date}-${item.title}`}>
-            <time>{item.date}</time>
-            <strong>{item.title}</strong>
-            <span>{item.meta}</span>
+        {(history.data || []).map((item) => (
+          <li key={item.finding_id}>
+            <time>{formatDate(item.started_at)}</time>
+            <strong>{buildTitle(item)}</strong>
+            <span>{buildMeta(item)}</span>
           </li>
         ))}
       </ol>
@@ -30,22 +41,17 @@ export function SastFindingHistory({ finding }: SastFindingHistoryProps) {
   );
 }
 
-function buildMockHistory(finding: SastFindingRead): HistoryItem[] {
-  return [
-    {
-      date: "2026-05-01",
-      title: `Detectado por ${finding.tool_name} en build #4`,
-      meta: "analysis_execution",
-    },
-    {
-      date: "2026-05-05",
-      title: "Reaparece en build #5 sin cambios",
-      meta: "analysis_execution",
-    },
-    {
-      date: "2026-05-08",
-      title: `Presente en la ejecucion actual como ${finding.status}`,
-      meta: "analysis_execution",
-    },
-  ];
+function buildTitle(item: SastFindingHistoryItem): string {
+  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecucion";
+  return `Presente en ${build} como ${item.status}`;
+}
+
+function buildMeta(item: SastFindingHistoryItem): string {
+  const location = item.file_path ? `${item.file_path}${item.start_line ? `:${item.start_line}` : ""}` : "sin ubicacion";
+  const branch = item.branch || "sin rama";
+  return `${branch} - ${location}`;
+}
+
+function formatDate(value: string): string {
+  return new Date(value).toISOString().slice(0, 10);
 }

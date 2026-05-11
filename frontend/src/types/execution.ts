@@ -79,6 +79,13 @@ export interface ExecutionOverview {
   execution: ExecutionSummaryIdentity;
   totals: ExecutionTotals;
   sast_by_severity: Record<string, number>;
+  sast_metrics: {
+    new: number;
+    persistent: number;
+    fixed: number;
+    reopened: number;
+    reviewed: number;
+    false_positive: number;
+  };
   sca_by_severity: Record<string, number>;
 }
-

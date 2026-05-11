@@ -18,6 +18,12 @@ export function SastPage({ execution }: SastPageProps) {
     setSelectedFinding(null);
   }, [execution?.id]);
 
+  const handleFindingUpdate = (finding: SastFindingRead) => {
+    setSelectedFinding(finding);
+    findingsState.reload();
+    overview.reload();
+  };
+
   return (
     <>
       <SastDashboard
@@ -30,7 +36,11 @@ export function SastPage({ execution }: SastPageProps) {
         onPageChange={setPage}
         overview={overview.data}
       />
-      <SastFindingDrawer finding={selectedFinding} onClose={() => setSelectedFinding(null)} />
+      <SastFindingDrawer
+        finding={selectedFinding}
+        onClose={() => setSelectedFinding(null)}
+        onFindingUpdate={handleFindingUpdate}
+      />
     </>
   );
 }

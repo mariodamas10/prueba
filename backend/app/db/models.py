@@ -319,7 +319,8 @@ class SastFinding(Base):
     precision: Mapped[str | None] = mapped_column(String(80))
     category: Mapped[str | None] = mapped_column(String(120))
     cwe_ids: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="sast_findings")
     locations: Mapped[list[SastFindingLocation]] = relationship(back_populates="finding")
@@ -341,8 +342,38 @@ class SastFindingLocation(Base):
     end_column: Mapped[int | None] = mapped_column(Integer)
     function_name: Mapped[str | None] = mapped_column(String(200))
     message: Mapped[str | None] = mapped_column(Text)
+    snippet: Mapped[str | None] = mapped_column(Text)
+    snippet_start_line: Mapped[int | None] = mapped_column(Integer)
+    snippet_end_line: Mapped[int | None] = mapped_column(Integer)
 
     finding: Mapped[SastFinding] = relationship(back_populates="locations")
+
+
+class FindingTriage(Base):
+    __tablename__ = "finding_triage"
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "finding_type",
+            "fingerprint",
+            name="uq_finding_triage_identity",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    finding_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(160))
+    reviewed_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
 
 
 class ComplianceFinding(Base):

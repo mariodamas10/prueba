@@ -34,10 +34,9 @@ export function SastDashboard({
   overview,
 }: SastDashboardProps) {
   const severityCounts = overview?.sast_by_severity || {};
+  const sastMetrics = overview?.sast_metrics;
   const findings = findingsPage?.items || [];
   const totalSastFindings = overview?.totals.sast_findings || 0;
-  const previousExecutionDelta = 12;
-  const persistentFindings = Math.max(0, Math.round(totalSastFindings * 0.62));
 
   return (
     <div className={styles.page}>
@@ -50,8 +49,8 @@ export function SastDashboard({
           { label: "Hallazgos", value: formatNumber(totalSastFindings) },
           { label: "Criticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },
           { label: "Altos", value: severityCounts.high || 0, color: "var(--sev-high)" },
-          { label: "Nuevos vs anterior", value: `+${previousExecutionDelta}`, color: "var(--sev-medium)" },
-          { label: "Persistentes", value: formatNumber(persistentFindings) },
+          { label: "Nuevos vs anterior", value: `+${sastMetrics?.new || 0}`, color: "var(--sev-medium)" },
+          { label: "Persistentes", value: formatNumber(sastMetrics?.persistent || 0) },
         ]}
       />
 
@@ -119,7 +118,7 @@ export function SastDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencia</span>
-                  <h2>Ultimos 14 dias</h2>
+                  <h2>Últimos 14 días</h2>
                 </div>
               </div>
               <Sparkline data={buildSastSparkline(overview?.totals.sast_findings || findingsPage?.total || 0)} />

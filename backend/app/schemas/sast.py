@@ -1,3 +1,5 @@
+from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from app.schemas.common import OrmModel
@@ -12,6 +14,9 @@ class SastFindingLocationRead(OrmModel):
     end_column: int | None
     function_name: str | None
     message: str | None
+    snippet: str | None
+    snippet_start_line: int | None
+    snippet_end_line: int | None
 
 
 class SastFindingRead(OrmModel):
@@ -25,5 +30,36 @@ class SastFindingRead(OrmModel):
     precision: str | None
     category: str | None
     cwe_ids: str | None
+    fingerprint: str | None
+    fingerprint_algorithm: str | None
     status: str
+    triage_comment: str | None
+    reviewed_by: str | None
+    reviewed_at: datetime | None
     locations: list[SastFindingLocationRead]
+
+
+class SastFindingTriageUpdate(OrmModel):
+    status: Literal[
+        "new",
+        "confirmed",
+        "false_positive",
+        "accepted_risk",
+        "mitigated",
+        "fixed",
+        "ignored",
+    ]
+    comment: str | None = None
+    reviewed_by: str | None = None
+
+
+class SastFindingHistoryItem(OrmModel):
+    finding_id: UUID
+    execution_id: UUID
+    build_number: int | None
+    branch: str | None
+    commit_sha: str | None
+    started_at: datetime
+    status: str
+    file_path: str | None
+    start_line: int | None

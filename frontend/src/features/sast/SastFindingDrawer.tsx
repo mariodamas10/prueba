@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import { StatusPill } from "../../components/ui/StatusPill";
-import type { SastFindingRead } from "../../types/api";
+import { updateSastFindingTriage } from "../../services/devsecopsApi";
+import { ApiError } from "../../services/apiClient";
+import type { FindingStatus, SastFindingRead } from "../../types/api";
 import { compactPath } from "../../utils/format";
 import { SastFindingEvidence } from "./SastFindingEvidence";
 import { SastFindingHistory } from "./SastFindingHistory";
@@ -13,12 +15,15 @@ import styles from "./SastFindingDrawer.module.css";
 interface SastFindingDrawerProps {
   finding: SastFindingRead | null;
   onClose: () => void;
+  onFindingUpdate: (finding: SastFindingRead) => void;
 }
 
 type SastFindingDrawerTab = "detail" | "evidence" | "history" | "mitigation";
 
-export function SastFindingDrawer({ finding, onClose }: SastFindingDrawerProps) {
+export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<SastFindingDrawerTab>("detail");
+  const [triageSaving, setTriageSaving] = useState(false);
+  const [triageError, setTriageError] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveTab("detail");
@@ -29,6 +34,23 @@ export function SastFindingDrawer({ finding, onClose }: SastFindingDrawerProps) 
   const primaryLocation = finding.locations[0];
   const score = finding.security_severity !== null ? finding.security_severity.toFixed(1) : null;
 
+  const applyTriage = async (status: FindingStatus) => {
+    setTriageSaving(true);
+    setTriageError(null);
+    try {
+      const updated = await updateSastFindingTriage(finding.id, { status });
+      onFindingUpdate(updated);
+    } catch (reason) {
+      setTriageError(
+        reason instanceof ApiError
+          ? reason.message
+          : "No se pudo actualizar el estado del hallazgo.",
+      );
+    } finally {
+      setTriageSaving(false);
+    }
+  };
+
   return (
     <Drawer
       title={finding.rule_name}
@@ -37,12 +59,19 @@ export function SastFindingDrawer({ finding, onClose }: SastFindingDrawerProps) 
       tabs={[
         { id: "detail", label: "Detalle", count: finding.locations.length },
         { id: "evidence", label: "Evidencia" },
-        { id: "history", label: "Historial", count: 3 },
+        { id: "history", label: "Historial" },
         { id: "mitigation", label: "Mitigación", disabled: true },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as SastFindingDrawerTab)}
-      footer={<DrawerFooter status={finding.status} />}
+      footer={
+        <DrawerFooter
+          disabled={triageSaving || !finding.fingerprint}
+          error={triageError}
+          status={finding.status}
+          onApplyTriage={applyTriage}
+        />
+      }
       onClose={onClose}
     >
       {activeTab === "detail" ? (
@@ -140,16 +169,36 @@ function SastFindingDetail({
   );
 }
 
-function DrawerFooter({ status }: { status: string }) {
+function DrawerFooter({
+  disabled,
+  error,
+  status,
+  onApplyTriage,
+}: {
+  disabled: boolean;
+  error: string | null;
+  status: string;
+  onApplyTriage: (status: FindingStatus) => void;
+}) {
   return (
     <div className={styles.footer}>
-      <span>Estado actual: <strong>{status}</strong></span>
+      <span>Estado actual: <strong>{status}</strong>{error ? ` - ${error}` : ""}</span>
       <div className={styles.footerActions}>
-        <button className={styles.buttonGhost} type="button" disabled>
+        <button
+          className={styles.buttonGhost}
+          type="button"
+          disabled={disabled}
+          onClick={() => onApplyTriage("false_positive")}
+        >
           <CircleSlash size={14} aria-hidden="true" />
           Falso positivo
         </button>
-        <button className={styles.button} type="button" disabled>
+        <button
+          className={styles.button}
+          type="button"
+          disabled={disabled}
+          onClick={() => onApplyTriage("confirmed")}
+        >
           <Check size={14} aria-hidden="true" />
           Marcar revisado
         </button>

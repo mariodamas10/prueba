@@ -1,13 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.repositories.sast_repository import SastRepository
 from app.schemas.common import Page
-from app.schemas.sast import SastFindingRead
+from app.schemas.sast import SastFindingHistoryItem, SastFindingRead, SastFindingTriageUpdate
 
 
 router = APIRouter(prefix="/executions")
@@ -43,3 +43,32 @@ def list_sast_findings(
         page_size=page_size,
         total=total,
     )
+
+
+@router.patch("/findings/sast/{finding_id}/triage", response_model=SastFindingRead)
+def update_sast_finding_triage(
+    finding_id: UUID,
+    payload: SastFindingTriageUpdate,
+    db: Annotated[Session, Depends(get_db)],
+) -> SastFindingRead:
+    try:
+        item = SastRepository(db).update_triage(
+            finding_id=finding_id,
+            status=payload.status,
+            comment=payload.comment,
+            reviewed_by=payload.reviewed_by,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SastFindingRead.model_validate(item)
+
+
+@router.get("/findings/sast/{finding_id}/history", response_model=list[SastFindingHistoryItem])
+def get_sast_finding_history(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> list[SastFindingHistoryItem]:
+    return [
+        SastFindingHistoryItem.model_validate(item)
+        for item in SastRepository(db).finding_history(finding_id)
+    ]

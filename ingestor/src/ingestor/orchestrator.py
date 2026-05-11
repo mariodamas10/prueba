@@ -92,7 +92,11 @@ def _persistence_hooks() -> PersistenceHooks:
 def ingest(config: IngestConfig) -> IngestSummary:
     config.validate()
 
-    parsed = parse_results(config.results_dir, execution_type=config.execution_type)
+    parsed = parse_results(
+        config.results_dir,
+        execution_type=config.execution_type,
+        source_root=config.source_root,
+    )
     normalized_components = normalize_components(parsed.raw_components)
     summary = build_summary(parsed, normalized_components)
 
@@ -137,7 +141,11 @@ def ingest(config: IngestConfig) -> IngestSummary:
     return summary
 
 
-def parse_results(results_dir: Path, execution_type: str = "ci_pipeline") -> ParsedResults:
+def parse_results(
+    results_dir: Path,
+    execution_type: str = "ci_pipeline",
+    source_root: Path | None = None,
+) -> ParsedResults:
     ctx = ParseContext(
         results_dir=results_dir,
         execution_type=(execution_type or "ci_pipeline").strip().lower(),
@@ -155,7 +163,7 @@ def parse_results(results_dir: Path, execution_type: str = "ci_pipeline") -> Par
         hardening_results=[],
     )
 
-    _parse_sast(ctx)
+    _parse_sast(ctx, source_root=source_root)
     _parse_compliance(ctx)
     _parse_secrets(ctx)
     _parse_sca(ctx)
@@ -180,7 +188,7 @@ def parse_results(results_dir: Path, execution_type: str = "ci_pipeline") -> Par
     )
 
 
-def _parse_sast(ctx: ParseContext) -> None:
+def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
     codeql_path = ctx.results_dir / "sast" / "codeql.sarif"
     if codeql_path.exists():
         ctx.ensure_tool(RunKeys.CODEQL)
@@ -191,6 +199,7 @@ def _parse_sast(ctx: ParseContext) -> None:
                 for f in parse_sarif_codeql(
                     codeql_path,
                     tool_name=tool_name_for(RunKeys.CODEQL) or "codeql",
+                    source_root=source_root,
                 )
             ]
         )
@@ -204,7 +213,11 @@ def _parse_sast(ctx: ParseContext) -> None:
         ctx.sast_findings.extend(
             [
                 replace(f, run_key=RunKeys.COVERITY_SAST)
-                for f in parse_coverity_sast(coverity_sast_path, tool_name="coverity-standard")
+                for f in parse_coverity_sast(
+                    coverity_sast_path,
+                    tool_name="coverity-standard",
+                    snippet_source_root=source_root,
+                )
             ]
         )
     else:

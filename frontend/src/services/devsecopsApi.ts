@@ -8,13 +8,15 @@ import {
 import type {
   ExecutionDetail,
   ExecutionOverview,
+  FindingStatus,
   Page,
   ProjectExecutionRead,
   ProjectRead,
   SastFindingFilters,
+  SastFindingHistoryItem,
   SastFindingRead,
 } from "../types/api";
-import { apiGet, type ApiQueryParams } from "./apiClient";
+import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -78,5 +80,27 @@ export function listSastFindings(
       page: filters.page || fallbackSastPage.page,
       page_size: filters.page_size || fallbackSastPage.page_size,
     },
+  );
+}
+
+export function updateSastFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<SastFindingRead> {
+  return apiPatch<SastFindingRead>(`/executions/findings/sast/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getSastFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<SastFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<SastFindingHistoryItem[]>(`/executions/findings/sast/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
   );
 }

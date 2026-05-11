@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from ..filesystem import read_json
 from ..models import NormalizedComplianceFinding, NormalizedSastFinding, NormalizedSastLocation
+from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ def parse_coverity_sast(
     path: Path,
     tool_name: str = "coverity",
     source_root: str | None = None,
+    snippet_source_root: Path | None = None,
 ) -> list[NormalizedSastFinding]:
     data = read_json(path)
     issues = _extract_issue_list(data)
@@ -70,6 +72,15 @@ def parse_coverity_sast(
             )
             if event_location:
                 locations.append(event_location)
+        locations = add_source_snippets(locations, snippet_source_root)
+        fingerprint, fingerprint_algorithm = _fingerprint_for_issue(
+            issue=issue,
+            tool_name=tool_name,
+            rule_id=rule_id,
+            message=message,
+            cwe_ids=cwe_ids,
+            locations=locations,
+        )
 
         findings.append(
             NormalizedSastFinding(
@@ -82,6 +93,8 @@ def parse_coverity_sast(
                 precision=None,
                 category=_first_value(issue, ["category", "type"]),
                 cwe_ids=cwe_ids,
+                fingerprint=fingerprint,
+                fingerprint_algorithm=fingerprint_algorithm,
                 locations=locations,
             )
         )
@@ -339,3 +352,27 @@ def _main_event(issue: dict[str, Any]) -> Any:
         if isinstance(event, dict) and event.get("main") is True:
             return event
     return events[0]
+
+
+def _fingerprint_for_issue(
+    *,
+    issue: dict[str, Any],
+    tool_name: str,
+    rule_id: str,
+    message: str,
+    cwe_ids: str | None,
+    locations: list[NormalizedSastLocation],
+) -> tuple[str, str]:
+    primary_path = locations[0].file_path if locations else ""
+    merge_key = _first_value(issue, ["mergeKey", "cid"])
+    if merge_key:
+        calculated = native_fingerprint(tool_name, "mergeKey", f"{rule_id}|{primary_path}|{merge_key}")
+        if calculated:
+            return calculated
+    return fallback_fingerprint(
+        tool_name=tool_name,
+        rule_id=rule_id,
+        message=message,
+        cwe_ids=cwe_ids,
+        locations=locations,
+    )

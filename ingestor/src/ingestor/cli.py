@@ -12,6 +12,7 @@ from .orchestrator import ingest
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="DevSecOps results ingestor")
     parser.add_argument("--results-dir", required=True, type=Path)
+    parser.add_argument("--source-root", type=Path)
     parser.add_argument("--dsn", required=False)
     parser.add_argument("--project-name", required=True)
     parser.add_argument("--repo-url")
@@ -40,6 +41,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     config = IngestConfig(
         results_dir=args.results_dir,
+        source_root=args.source_root,
         dsn=args.dsn,
         project_name=args.project_name,
         repo_url=args.repo_url,

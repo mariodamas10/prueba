@@ -93,6 +93,9 @@ class NormalizedSastLocation:
     end_column: Optional[int] = None
     function_name: Optional[str] = None
     message: Optional[str] = None
+    snippet: Optional[str] = None
+    snippet_start_line: Optional[int] = None
+    snippet_end_line: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -106,6 +109,8 @@ class NormalizedSastFinding:
     precision: Optional[str] = None
     category: Optional[str] = None
     cwe_ids: Optional[str] = None
+    fingerprint: Optional[str] = None
+    fingerprint_algorithm: Optional[str] = None
     locations: list[NormalizedSastLocation] = field(default_factory=list)
     run_key: str = ""
 

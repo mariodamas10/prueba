@@ -14,6 +14,7 @@ export type { PlatformType, ProjectRead } from "./project";
 export type {
   FindingStatus,
   SastFindingFilters,
+  SastFindingHistoryItem,
   SastFindingLocationRead,
   SastFindingRead,
   Severity,

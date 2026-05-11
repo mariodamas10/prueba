@@ -9,11 +9,28 @@ export interface ApiRequestOptions<P extends ApiQueryParams = ApiQueryParams> {
 
 export class ApiError extends Error {
   constructor(
-    message: string,
     public readonly status: number,
+    public readonly operation: "consultar" | "actualizar",
+    public readonly path: string,
   ) {
-    super(message);
+    super(errorMessageForStatus(status, operation));
   }
+}
+
+function errorMessageForStatus(status: number, operation: "consultar" | "actualizar"): string {
+  if (status === 401 || status === 403) {
+    return "No tienes permisos para realizar esta accion.";
+  }
+  if (status === 404) {
+    return "El recurso solicitado ya no esta disponible.";
+  }
+  if (status === 409) {
+    return "No se pudo guardar el cambio porque los datos han cambiado.";
+  }
+  if (status >= 500) {
+    return "El servidor no pudo procesar la solicitud. Intentalo de nuevo mas tarde.";
+  }
+  return `No se pudo ${operation} la informacion.`;
 }
 
 export function appendQueryParams<P extends ApiQueryParams>(url: URL, params?: P): URL {
@@ -38,7 +55,28 @@ export async function apiGet<T, P extends ApiQueryParams = ApiQueryParams>(
   });
 
   if (!response.ok) {
-    throw new ApiError(`HTTP ${response.status} al consultar ${path}`, response.status);
+    throw new ApiError(response.status, "consultar", path);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function apiPatch<T, B = unknown>(
+  path: string,
+  body: B,
+  options: { signal?: AbortSignal } = {},
+): Promise<T> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    body: JSON.stringify(body),
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    method: "PATCH",
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "actualizar", path);
   }
 
   return response.json() as Promise<T>;
