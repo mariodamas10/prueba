@@ -2,7 +2,7 @@ import { ExternalLink, Package, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { SeverityPill } from "../../components/ui/SeverityPill";
-import type { SbomComponentVulnerability } from "../../types/api";
+import type { ComponentVulnerability } from "../../types/api";
 import { formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
 import styles from "./SbomComponentDrawer.module.css";
 
@@ -117,7 +117,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
   );
 }
 
-function ComponentCves({ vulnerabilities }: { vulnerabilities: SbomComponentVulnerability[] }) {
+function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerability[] }) {
   if (vulnerabilities.length === 0) {
     return <MockSection title="CVEs activos" lines={["Sin vulnerabilidades activas asociadas al componente."]} />;
   }

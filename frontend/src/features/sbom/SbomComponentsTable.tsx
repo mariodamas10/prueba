@@ -1,13 +1,13 @@
 import { ChevronLeft, ChevronRight, ChevronRight as RowChevron } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SeverityPill } from "../../components/ui/SeverityPill";
-import type { Page, SbomComponentRead } from "../../types/api";
+import type { ComponentInventoryItem, Page } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
 import styles from "./SbomComponentsTable.module.css";
 
 interface SbomComponentsTableProps {
-  page: Page<SbomComponentRead>;
+  page: Page<ComponentInventoryItem>;
   rows: SbomComponentRow[];
   onComponentClick: (component: SbomComponentRow) => void;
   onPageChange: (page: number) => void;
@@ -45,7 +45,7 @@ export function SbomComponentsTable({
       <div className={styles.table} role="table" aria-label="Componentes SBOM">
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Componente</span>
-          <span>Version</span>
+          <span>Versión</span>
           <span>Licencia</span>
           <span>Proveedor</span>
           <span>CVEs</span>

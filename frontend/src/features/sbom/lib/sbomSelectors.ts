@@ -1,4 +1,9 @@
-import type { ComponentRead, SbomComponentRead, SbomComponentVulnerability, SbomSummary } from "../../../types/api";
+import type {
+  ComponentInventoryItem,
+  ComponentInventorySummary,
+  ComponentRead,
+  ComponentVulnerability,
+} from "../../../types/api";
 import { getMockSbomEnrichment } from "./sbomMockEnrichment";
 
 export interface SbomComponentRow {
@@ -6,16 +11,16 @@ export interface SbomComponentRow {
   license: string;
   provider: string;
   cveCount: number;
-  maxSeverity: SbomComponentRead["max_severity"];
+  maxSeverity: ComponentInventoryItem["max_severity"];
   recommendation: string;
-  vulnerabilities: SbomComponentVulnerability[];
+  vulnerabilities: ComponentVulnerability[];
   modules: string[];
   dependencyDepth: number;
   introducedAt: string;
   updatedAt: string;
 }
 
-export function buildSbomComponentRows(items: SbomComponentRead[]): SbomComponentRow[] {
+export function buildSbomComponentRows(items: ComponentInventoryItem[]): SbomComponentRow[] {
   return items.map((item) => {
     const metadata = getMockSbomEnrichment(item.component);
     return {
@@ -41,7 +46,10 @@ export function buildVisibleLicenseDistribution(rows: SbomComponentRow[]) {
     .slice(0, 5);
 }
 
-export function sourceCount(summary: SbomSummary | null, sourceType: "syft_sbom" | "emba_sbom"): number {
+export function sourceCount(
+  summary: ComponentInventorySummary | null,
+  sourceType: "syft_sbom" | "emba_sbom",
+): number {
   return summary?.source_counts[sourceType] || 0;
 }
 

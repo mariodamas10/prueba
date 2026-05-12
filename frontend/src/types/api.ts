@@ -2,8 +2,11 @@ export type { Page, UUID } from "./common";
 export type {
   ComponentBasic,
   ComponentFilters,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
   ComponentRead,
   ComponentRole,
+  ComponentVulnerability,
   ReviewStatus,
 } from "./component";
 export type {
@@ -35,8 +38,3 @@ export type {
   ScaFindingRead,
   VulnerabilityRead,
 } from "./sca";
-export type {
-  SbomComponentRead,
-  SbomComponentVulnerability,
-  SbomSummary,
-} from "./sbom";

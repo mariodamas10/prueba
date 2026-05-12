@@ -3,15 +3,17 @@ import {
   fallbackExecutionDetail,
   fallbackOverview,
   fallbackComponentsPage,
+  fallbackComponentInventoryPage,
+  fallbackComponentInventorySummary,
   fallbackScaPage,
-  fallbackSbomComponentsPage,
-  fallbackSbomSummary,
   fallbackProject,
   fallbackSastPage,
   fallbackSastSummary,
 } from "../data/fallbackData";
 import type {
   ComponentFilters,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
   ComponentRead,
   ExecutionDetail,
   ExecutionOverview,
@@ -21,12 +23,10 @@ import type {
   ProjectRead,
   ScaFindingFilters,
   ScaFindingRead,
-  SbomComponentRead,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
   SastSummary,
-  SbomSummary,
 } from "../types/api";
 import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
 
@@ -124,10 +124,15 @@ export function getSastFindingHistory(
   );
 }
 
-export function getSbomSummary(executionId: string, options: RequestOptions = {}): Promise<SbomSummary> {
+export function getComponentInventorySummary(
+  executionId: string,
+  options: RequestOptions = {},
+): Promise<ComponentInventorySummary> {
   return withOptionalFallback(
-    apiGet<SbomSummary>(`/executions/${executionId}/sbom/summary`, { signal: options.signal }),
-    fallbackSbomSummary,
+    apiGet<ComponentInventorySummary>(`/executions/${executionId}/components/summary`, {
+      signal: options.signal,
+    }),
+    fallbackComponentInventorySummary,
   );
 }
 
@@ -149,20 +154,20 @@ export function listComponents(
   );
 }
 
-export function listSbomComponents(
+export function listComponentInventory(
   executionId: string,
   filters: ComponentFilters,
   options: RequestOptions = {},
-): Promise<Page<SbomComponentRead>> {
+): Promise<Page<ComponentInventoryItem>> {
   return withOptionalFallback(
-    apiGet<Page<SbomComponentRead>, ComponentFilters & ApiQueryParams>(
-      `/executions/${executionId}/sbom/components`,
+    apiGet<Page<ComponentInventoryItem>, ComponentFilters & ApiQueryParams>(
+      `/executions/${executionId}/components/enriched`,
       { params: filters as ComponentFilters & ApiQueryParams, signal: options.signal },
     ),
     {
-      ...fallbackSbomComponentsPage,
-      page: filters.page || fallbackSbomComponentsPage.page,
-      page_size: filters.page_size || fallbackSbomComponentsPage.page_size,
+      ...fallbackComponentInventoryPage,
+      page: filters.page || fallbackComponentInventoryPage.page,
+      page_size: filters.page_size || fallbackComponentInventoryPage.page_size,
     },
   );
 }

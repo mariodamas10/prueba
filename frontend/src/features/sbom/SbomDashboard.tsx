@@ -2,7 +2,7 @@ import { Download, Filter, Package } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
-import type { ComponentFilters, Page, SbomComponentRead, SbomSummary } from "../../types/api";
+import type { ComponentFilters, ComponentInventoryItem, ComponentInventorySummary, Page } from "../../types/api";
 import { formatDateTime, formatNumber, shortSha } from "../../utils/format";
 import {
   buildVisibleLicenseDistribution,
@@ -15,9 +15,9 @@ import styles from "./SbomPage.module.css";
 
 interface SbomDashboardProps {
   componentsLoading: boolean;
-  componentsPage: Page<SbomComponentRead> | null;
+  componentsPage: Page<ComponentInventoryItem> | null;
   filters: ComponentFilters;
-  summary: SbomSummary | null;
+  summary: ComponentInventorySummary | null;
   onComponentClick: (component: SbomComponentRow) => void;
   onFiltersChange: (filters: ComponentFilters) => void;
 }
@@ -103,14 +103,14 @@ export function SbomDashboard({
               </div>
               <SourceMeter label="Syft" value={syftCount} max={sourceMax} />
               <SourceMeter label="EMBA" value={embaCount} max={sourceMax} />
-              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estaticos.</p>
+              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estáticos.</p>
             </article>
 
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Licencias</span>
-                  <h2>Pagina actual</h2>
+                  <h2>Página actual</h2>
                 </div>
               </div>
               <BarList items={buildVisibleLicenseDistribution(rows)} />
@@ -119,7 +119,7 @@ export function SbomDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Ultima generacion</span>
+                  <span className={styles.eyebrow}>Última generación</span>
                   <h2>SBOM firmado</h2>
                 </div>
               </div>

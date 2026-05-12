@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.sql import Select
 
-from app.repositories.sbom_repository import SbomRepository, _max_severity
+from app.repositories.component_repository import ComponentRepository, _max_severity
 
 
 EXECUTION_ID = UUID("0f056859-1995-4137-8b39-a64a227e05a3")
@@ -18,9 +18,9 @@ def _compile(statement: Select) -> str:
     )
 
 
-def test_sbom_component_query_can_filter_by_review_status() -> None:
+def test_component_query_can_filter_by_review_status() -> None:
     sql = _compile(
-        SbomRepository._build_component_statement(
+        ComponentRepository._build_component_statement(
             execution_id=EXECUTION_ID,
             review_status="needs_review",
         )
@@ -30,9 +30,9 @@ def test_sbom_component_query_can_filter_by_review_status() -> None:
     assert "ORDER BY product_component.name, product_component.version, product_component.id" in sql
 
 
-def test_sbom_component_query_can_filter_by_runtime_inclusion() -> None:
+def test_component_query_can_filter_by_runtime_inclusion() -> None:
     sql = _compile(
-        SbomRepository._build_component_statement(
+        ComponentRepository._build_component_statement(
             execution_id=EXECUTION_ID,
             included_in_runtime_artifact=True,
         )

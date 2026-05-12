@@ -3,12 +3,12 @@ import type {
   ExecutionOverview,
   Page,
   ComponentRead,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
   ProjectExecutionRead,
   ProjectRead,
   SastFindingRead,
   SastSummary,
-  SbomComponentRead,
-  SbomSummary,
   ScaFindingRead,
 } from "../types/api";
 
@@ -396,7 +396,7 @@ export const fallbackSastPage: Page<SastFindingRead> = {
   ],
 };
 
-export const fallbackSbomSummary: SbomSummary = {
+export const fallbackComponentInventorySummary: ComponentInventorySummary = {
   components: 214,
   direct_components: 47,
   transitive_components: 167,
@@ -550,7 +550,7 @@ export const fallbackScaPage: Page<ScaFindingRead> = {
   ],
 };
 
-export const fallbackSbomComponentsPage: Page<SbomComponentRead> = {
+export const fallbackComponentInventoryPage: Page<ComponentInventoryItem> = {
   page: fallbackComponentsPage.page,
   page_size: fallbackComponentsPage.page_size,
   total: fallbackComponentsPage.total,

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useApiQuery } from "../../../hooks/useApiQuery";
-import { getSbomSummary, listSbomComponents } from "../../../services/devsecopsApi";
+import { getComponentInventorySummary, listComponentInventory } from "../../../services/devsecopsApi";
 import type { ComponentFilters, ProjectExecutionRead } from "../../../types/api";
 
 export function useSbomData(execution: ProjectExecutionRead | null, filters: ComponentFilters) {
@@ -18,13 +18,13 @@ export function useSbomData(execution: ProjectExecutionRead | null, filters: Com
   );
 
   const summary = useApiQuery(
-    (signal) => (execution ? getSbomSummary(execution.id, { signal }) : Promise.resolve(null)),
+    (signal) => (execution ? getComponentInventorySummary(execution.id, { signal }) : Promise.resolve(null)),
     [execution?.id],
     { enabled: Boolean(execution), keepPreviousData: true },
   );
 
   const components = useApiQuery(
-    (signal) => (execution ? listSbomComponents(execution.id, filters, { signal }) : Promise.resolve(null)),
+    (signal) => (execution ? listComponentInventory(execution.id, filters, { signal }) : Promise.resolve(null)),
     [execution?.id, ...filterDeps],
     { enabled: Boolean(execution), keepPreviousData: true },
   );
