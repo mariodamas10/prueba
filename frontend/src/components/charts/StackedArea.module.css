@@ -1,0 +1,18 @@
+.stacked svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.stacked polygon {
+  stroke: rgba(255, 255, 255, .04);
+  stroke-width: 1;
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: var(--fg-faint);
+  font-size: 11px;
+}

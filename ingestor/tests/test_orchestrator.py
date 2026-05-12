@@ -226,6 +226,45 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
     assert codeql_run.exit_code == 0
 
 
+def test_coverity_sast_uses_source_root_for_relative_evidence(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    source_root = tmp_path / "workspace@2"
+    source_file = source_root / "src" / "main.c"
+    source_file.parent.mkdir(parents=True)
+    source_file.write_text(
+        "\n".join(f"line {line}" for line in range(1, 30)),
+        encoding="utf-8",
+    )
+
+    sast_dir = tmp_path / "results" / "sast"
+    sast_dir.mkdir(parents=True)
+    (sast_dir / "coverity-standard.json").write_text(
+        json.dumps(
+            {
+                "issues": [
+                    {
+                        "checkerName": "USE_AFTER_FREE",
+                        "checkerProperties": {"impact": "High"},
+                        "mainEventFilePathname": str(source_file),
+                        "mainEventLineNumber": 12,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    parsed = parse_results(tmp_path / "results", source_root=source_root)
+
+    finding = parsed.sast_findings[0]
+    location = finding.locations[0]
+    assert location.file_path == "src/main.c"
+    assert location.snippet_start_line == 4
+    assert location.snippet_end_line == 20
+    assert "line 12" in (location.snippet or "")
+
+
 def test_grype_emba_monitoring_result_is_parsed_as_firmware(tmp_path):
     from ingestor.orchestrator import parse_results
 
@@ -508,6 +547,7 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     summary = orchestrator.ingest(
         IngestConfig(
             results_dir=tmp_path,
+            source_root=None,
             dsn="postgresql://example",
             project_name="test-project",
             repo_url=None,

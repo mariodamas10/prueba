@@ -21,8 +21,17 @@ def test_coverity_sast_parser_creates_location_from_main_event(tmp_path):
                 "checkerName": "USE_AFTER_FREE",
                 "checkerProperties": {"impact": "High"},
                 "mainEventFilePathname": "/opt/src/main.c",
-                "strippedMainEventFilePathname": "src/main.c",
+                "strippedMainEventFilePathname": "/var/lib/jenkins/workspace/project/src/main.c",
                 "mainEventLineNumber": 42,
+                "functionDisplayName": "control__process",
+                "cweCategory": "252",
+                "events": [
+                    {
+                        "eventDescription": "Calling function without checking return value.",
+                        "filePathname": "/var/lib/jenkins/workspace/project/src/main.c",
+                        "lineNumber": 43,
+                    }
+                ],
             }
         ]
     }
@@ -31,5 +40,46 @@ def test_coverity_sast_parser_creates_location_from_main_event(tmp_path):
 
     findings = parse_coverity_sast(path)
     assert findings
+    assert findings[0].cwe_ids == "CWE-252"
     assert findings[0].locations
     assert findings[0].locations[0].file_path == "src/main.c"
+    assert findings[0].locations[0].function_name == "control__process"
+    assert findings[0].locations[1].file_path == "src/main.c"
+    assert findings[0].locations[1].function_name == "control__process"
+    assert findings[0].locations[1].message == "Calling function without checking return value."
+
+
+def test_coverity_sast_parser_trims_configured_source_root(tmp_path):
+    payload = {
+        "issues": [
+            {
+                "checkerName": "USE_AFTER_FREE",
+                "checkerProperties": {"impact": "High"},
+                "mainEventFilePathname": "/builds/mosquitto/src/main.c",
+                "mainEventLineNumber": 42,
+            }
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path, source_root="/builds/mosquitto/")
+    assert findings[0].locations[0].file_path == "src/main.c"
+
+
+def test_coverity_sast_parser_does_not_guess_source_root(tmp_path):
+    payload = {
+        "issues": [
+            {
+                "checkerName": "USE_AFTER_FREE",
+                "checkerProperties": {"impact": "High"},
+                "mainEventFilePathname": "/builds/mosquitto/src/main.c",
+                "mainEventLineNumber": 42,
+            }
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path)
+    assert findings[0].locations[0].file_path == "builds/mosquitto/src/main.c"

@@ -1,0 +1,81 @@
+.capCard {
+  display: flex;
+  min-height: 216px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 13px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.capCard:hover {
+  border-color: var(--border-2);
+  transform: translateY(-1px);
+}
+
+.hot {
+  border-color: rgba(240, 110, 102, .42);
+}
+
+.capHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.capIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .12);
+  border: 1px solid rgba(118, 170, 255, .18);
+  border-radius: var(--radius);
+}
+
+.capHead strong,
+.capHead span {
+  display: block;
+}
+
+.capHead span,
+.capMetric span,
+.capMeta {
+  color: var(--fg-muted);
+}
+
+.capTools,
+.capMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 7px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.capMetric {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: auto;
+}
+
+.capMetric strong {
+  font-size: 24px;
+}

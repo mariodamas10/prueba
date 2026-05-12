@@ -258,7 +258,8 @@ Hallazgo de análisis estático de seguridad, generado por CodeQL o Coverity. Ca
 | `precision` | VARCHAR(80) | Sí | Precisión declarada: `high`, `medium`, `low`, `very-high` |
 | `category` | VARCHAR(120) | Sí | Categoría del hallazgo: `security`, `correctness`, `maintainability` |
 | `cwe_ids` | TEXT | Sí | CWEs asociados, separados por coma |
-| `status` | finding_status | No | Estado del hallazgo en el ciclo de triaje |
+| `fingerprint` | CHAR(64) | Sí | Identidad estable del hallazgo entre ejecuciones |
+| `fingerprint_algorithm` | VARCHAR(120) | Sí | Algoritmo o fuente usada para calcular el fingerprint |
 
 ---
 
@@ -277,10 +278,32 @@ Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas
 | `end_column` | INTEGER | Sí | Columna de fin |
 | `function_name` | VARCHAR(200) | Sí | Función en la que se encuentra la ubicación |
 | `message` | TEXT | Sí | Mensaje contextual asociado a esta ubicación concreta |
+| `snippet` | TEXT | Sí | Fragmento de codigo fuente capturado durante la ingesta |
+| `snippet_start_line` | INTEGER | Sí | Primera linea incluida en `snippet` |
+| `snippet_end_line` | INTEGER | Sí | Ultima linea incluida en `snippet` |
 
 ---
 
-### 4.12 `compliance_finding`
+### 4.12 `finding_triage`
+
+Decision persistente de revision por proyecto, tipo de hallazgo y fingerprint. Permite que un hallazgo SAST, SCA u otro tipo conserve su clasificacion si reaparece en ejecuciones futuras.
+
+| Campo | Tipo | Nulable | Descripción |
+|---|---|---|---|
+| `id` | UUID | No | Clave primaria |
+| `project_id` | UUID FK | No | Proyecto al que aplica la decision |
+| `finding_type` | VARCHAR(40) | No | Tipo logico del hallazgo: `sast`, `sca`, `secret`, etc. |
+| `fingerprint` | CHAR(64) | No | Identidad estable del hallazgo |
+| `status` | finding_status | No | Estado de triage persistente |
+| `comment` | TEXT | Sí | Comentario de revision |
+| `reviewed_by` | VARCHAR(160) | Sí | Usuario o sistema que reviso el hallazgo |
+| `reviewed_at` | TIMESTAMPTZ | Sí | Momento de revision |
+| `created_at` | TIMESTAMPTZ | No | Fecha de creacion |
+| `updated_at` | TIMESTAMPTZ | No | Fecha de ultima actualizacion |
+
+---
+
+### 4.13 `compliance_finding`
 
 Hallazgo de cumplimiento normativo detectado por Coverity: violación de una regla del estándar SEI CERT C, MISRA C 2012 u otro estándar de codificación segura configurado en el análisis.
 

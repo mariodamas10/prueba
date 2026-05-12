@@ -338,6 +338,8 @@ def _persist_sast_findings(
             precision=finding.precision,
             category=finding.category,
             cwe_ids=finding.cwe_ids,
+            fingerprint=finding.fingerprint,
+            fingerprint_algorithm=finding.fingerprint_algorithm,
         )
         for location in finding.locations:
             hooks.insert_sast_location(
@@ -350,6 +352,9 @@ def _persist_sast_findings(
                 end_column=location.end_column,
                 function_name=location.function_name,
                 message=location.message,
+                snippet=location.snippet,
+                snippet_start_line=location.snippet_start_line,
+                snippet_end_line=location.snippet_end_line,
             )
 
 

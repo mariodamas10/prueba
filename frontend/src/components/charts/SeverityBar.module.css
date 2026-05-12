@@ -1,0 +1,15 @@
+.bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.critical { background: var(--sev-critical); }
+.high { background: var(--sev-high); }
+.medium { background: var(--sev-medium); }
+.low { background: var(--sev-low); }
+.negligible { background: var(--sev-neg); }

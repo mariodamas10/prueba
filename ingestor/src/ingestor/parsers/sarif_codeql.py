@@ -1,17 +1,25 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import Any
 
 from ..filesystem import read_json
 from ..models import NormalizedSastFinding, NormalizedSastLocation
+from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
 
+_CWE_PATTERN = re.compile(r"\bCWE[-_/]?(\d+)\b", re.IGNORECASE)
 
-def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[NormalizedSastFinding]:
+
+def parse_sarif_codeql(
+    path: Path,
+    tool_name: str = "codeql",
+    source_root: Path | None = None,
+) -> list[NormalizedSastFinding]:
     data = read_json(path)
     if not isinstance(data, dict):
         return []
@@ -19,19 +27,31 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
     findings: list[NormalizedSastFinding] = []
     runs = data.get("runs", [])
     for run in runs:
+        if not isinstance(run, dict):
+            continue
         rule_map = _build_rule_map(run)
         for result in run.get("results", []) or []:
-            rule_id = result.get("ruleId") or result.get("rule", {}).get("id") or "unknown"
+            if not isinstance(result, dict):
+                continue
+            raw_rule = result.get("rule")
+            result_rule = raw_rule if isinstance(raw_rule, dict) else {}
+            rule_id = str(result.get("ruleId") or result_rule.get("id") or "unknown")
             rule = rule_map.get(rule_id, {})
             rule_name = _rule_name(rule, rule_id)
             message = _text_from(result.get("message")) or ""
 
-            result_props = result.get("properties") if isinstance(result.get("properties"), dict) else {}
-            rule_props = rule.get("properties") if isinstance(rule.get("properties"), dict) else {}
+            raw_result_props = result.get("properties")
+            result_props: dict[str, Any] = (
+                raw_result_props if isinstance(raw_result_props, dict) else {}
+            )
+            raw_rule_props = rule.get("properties")
+            rule_props: dict[str, Any] = raw_rule_props if isinstance(raw_rule_props, dict) else {}
 
             security_raw = result_props.get("security-severity") or rule_props.get("security-severity")
             security_severity = _to_float(security_raw)
-            level = result.get("level") or rule.get("defaultConfiguration", {}).get("level")
+            raw_default_config = rule.get("defaultConfiguration")
+            default_config = raw_default_config if isinstance(raw_default_config, dict) else {}
+            level = result.get("level") or default_config.get("level")
             severity = map_severity(security_severity if security_severity is not None else level)
 
             precision = result_props.get("precision") or rule_props.get("precision")
@@ -42,6 +62,15 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
                 parsed = _parse_location(loc)
                 if parsed:
                     locations.append(parsed)
+            locations = add_source_snippets(locations, source_root)
+            fingerprint, fingerprint_algorithm = _fingerprint_for_result(
+                result=result,
+                rule_id=rule_id,
+                tool_name=tool_name,
+                message=message,
+                cwe_ids=cwe_ids,
+                locations=locations,
+            )
 
             findings.append(
                 NormalizedSastFinding(
@@ -54,6 +83,8 @@ def parse_sarif_codeql(path: Path, tool_name: str = "codeql") -> list[Normalized
                     precision=precision,
                     category=None,
                     cwe_ids=cwe_ids,
+                    fingerprint=fingerprint,
+                    fingerprint_algorithm=fingerprint_algorithm,
                     locations=locations,
                 )
             )
@@ -93,13 +124,12 @@ def _extract_cwe_ids(tags: Any) -> str | None:
         return None
     if isinstance(tags, str):
         tags = [tags]
-    cwes = []
+    cwes: list[str] = []
     if isinstance(tags, list):
         for tag in tags:
             if not isinstance(tag, str):
                 continue
-            if "cwe-" in tag.lower():
-                cwes.append(tag.upper().replace("CWE-", "CWE-"))
+            cwes.extend(f"CWE-{match.group(1)}" for match in _CWE_PATTERN.finditer(tag))
     return ",".join(sorted(set(cwes))) if cwes else None
 
 
@@ -130,6 +160,53 @@ def _parse_location(location: dict[str, Any]) -> NormalizedSastLocation | None:
         function_name=function_name,
         message=_text_from(location.get("message")),
     )
+
+
+def _fingerprint_for_result(
+    *,
+    result: dict[str, Any],
+    rule_id: str,
+    tool_name: str,
+    message: str,
+    cwe_ids: str | None,
+    locations: list[NormalizedSastLocation],
+) -> tuple[str, str]:
+    primary_path = locations[0].file_path if locations else ""
+    native = _first_native_fingerprint(result)
+    if native:
+        key, value = native
+        calculated = native_fingerprint(tool_name, key, f"{rule_id}|{primary_path}|{value}")
+        if calculated:
+            return calculated
+    return fallback_fingerprint(
+        tool_name=tool_name,
+        rule_id=rule_id,
+        message=message,
+        cwe_ids=cwe_ids,
+        locations=locations,
+    )
+
+
+def _first_native_fingerprint(result: dict[str, Any]) -> tuple[str, str] | None:
+    raw_fingerprints = result.get("fingerprints")
+    if isinstance(raw_fingerprints, dict):
+        for key in sorted(raw_fingerprints):
+            value = raw_fingerprints.get(key)
+            if value:
+                return f"fingerprints.{key}", str(value)
+
+    raw_partial = result.get("partialFingerprints")
+    if isinstance(raw_partial, dict):
+        preferred = ["primaryLocationLineHash", "primaryLocationStartColumnFingerprint"]
+        for key in preferred:
+            value = raw_partial.get(key)
+            if value:
+                return f"partialFingerprints.{key}", str(value)
+        for key in sorted(raw_partial):
+            value = raw_partial.get(key)
+            if value:
+                return f"partialFingerprints.{key}", str(value)
+    return None
 
 
 def _to_float(value: Any) -> float | None:

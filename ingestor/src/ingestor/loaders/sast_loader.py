@@ -14,7 +14,8 @@ def insert_sast_finding(
     precision: Optional[str],
     category: Optional[str],
     cwe_ids: Optional[str],
-    status: str = "new",
+    fingerprint: Optional[str],
+    fingerprint_algorithm: Optional[str],
 ) -> str:
     cursor.execute(
         """
@@ -28,9 +29,10 @@ def insert_sast_finding(
             precision,
             category,
             cwe_ids,
-            status
+            fingerprint,
+            fingerprint_algorithm
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -43,7 +45,8 @@ def insert_sast_finding(
             precision,
             category,
             cwe_ids,
-            status,
+            fingerprint,
+            fingerprint_algorithm,
         ),
     )
     return cursor.fetchone()[0]
@@ -59,6 +62,9 @@ def insert_sast_location(
     end_column: Optional[int],
     function_name: Optional[str],
     message: Optional[str],
+    snippet: Optional[str],
+    snippet_start_line: Optional[int],
+    snippet_end_line: Optional[int],
 ) -> str:
     cursor.execute(
         """
@@ -70,9 +76,12 @@ def insert_sast_location(
             start_column,
             end_column,
             function_name,
-            message
+            message,
+            snippet,
+            snippet_start_line,
+            snippet_end_line
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -84,6 +93,9 @@ def insert_sast_location(
             end_column,
             function_name,
             message,
+            snippet,
+            snippet_start_line,
+            snippet_end_line,
         ),
     )
     return cursor.fetchone()[0]

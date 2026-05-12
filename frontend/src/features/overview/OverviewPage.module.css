@@ -1,0 +1,224 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.head h1 {
+  margin: 3px 0 0;
+  font-size: 21px;
+  font-weight: 650;
+}
+
+.head p {
+  max-width: 760px;
+  margin: 4px 0 0;
+  color: var(--fg-muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.kpiBand {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 12px;
+}
+
+.main,
+.side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 12px;
+}
+
+.panel {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.trendPanel {
+  min-height: 274px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panelHead h2 {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i,
+.feedItem i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.criticalDot,
+.feedCritical i {
+  background: var(--sev-critical);
+}
+
+.highDot,
+.feedWarn i {
+  background: var(--sev-high);
+}
+
+.mediumDot {
+  background: var(--sev-medium);
+}
+
+.lowDot,
+.feedItem i {
+  background: var(--sev-low);
+}
+
+.feedOk i {
+  background: var(--ok);
+}
+
+.capGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.feedItem span {
+  color: var(--fg-muted);
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feedItem {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 9px;
+  padding: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.feedItem strong,
+.feedItem span {
+  display: block;
+}
+
+.skeleton {
+  border-radius: var(--radius-l);
+  background: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface));
+  background-size: 220% 100%;
+  animation: pulse-bg 1.4s ease infinite;
+}
+
+.skeletonHeading {
+  width: 360px;
+  height: 58px;
+}
+
+.skeletonMetric {
+  height: 104px;
+}
+
+.skeletonPanel {
+  height: 260px;
+}
+
+@keyframes pulse-bg {
+  0% { background-position: 0% 50%; }
+  100% { background-position: -220% 50%; }
+}
+
+@media (max-width: 1280px) {
+  .capGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpiBand {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 920px) {
+  .head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .layout,
+  .trends {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpiBand,
+  .capGrid {
+    grid-template-columns: 1fr;
+  }
+}

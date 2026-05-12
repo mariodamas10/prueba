@@ -354,13 +354,15 @@ CREATE TABLE sast_finding (
     precision         VARCHAR(80),
     category          VARCHAR(120),
     cwe_ids           TEXT,
-    status            finding_status NOT NULL DEFAULT 'new'
+    fingerprint       CHAR(64),
+    fingerprint_algorithm VARCHAR(120)
 );
 
 COMMENT ON TABLE  sast_finding                  IS 'Hallazgo de análisis estático (CodeQL, Coverity SAST). Cada hallazgo tiene al menos una ubicación en sast_finding_location.';
 COMMENT ON COLUMN sast_finding.rule_id          IS 'Identificador de la regla en la herramienta: p.ej. cpp/use-after-free en CodeQL.';
 COMMENT ON COLUMN sast_finding.security_severity IS 'Score de seguridad específico del hallazgo (0-10), cuando la herramienta lo proporciona (SARIF securitySeverity).';
 COMMENT ON COLUMN sast_finding.precision        IS 'Precisión declarada por la herramienta: high, medium, low, very-high.';
+COMMENT ON COLUMN sast_finding.fingerprint      IS 'Identidad estable del hallazgo entre ejecuciones. El estado de triage se resuelve en finding_triage por project_id, finding_type y fingerprint.';
 
 -- ============================================================
 -- sast_finding_location
@@ -374,10 +376,32 @@ CREATE TABLE sast_finding_location (
     start_column   INTEGER,
     end_column     INTEGER,
     function_name  VARCHAR(200),
-    message        TEXT
+    message        TEXT,
+    snippet        TEXT,
+    snippet_start_line INTEGER,
+    snippet_end_line   INTEGER
 );
 
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
+
+-- ============================================================
+-- finding_triage
+-- ============================================================
+CREATE TABLE finding_triage (
+    id             UUID           PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id     UUID           NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    finding_type   VARCHAR(40)    NOT NULL,
+    fingerprint    CHAR(64)       NOT NULL,
+    status         finding_status NOT NULL,
+    comment        TEXT,
+    reviewed_by    VARCHAR(160),
+    reviewed_at    TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    CONSTRAINT uq_finding_triage_identity UNIQUE (project_id, finding_type, fingerprint)
+);
+
+COMMENT ON TABLE finding_triage IS 'Decision persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
 
 -- ============================================================
 -- compliance_finding
@@ -554,10 +578,13 @@ CREATE INDEX idx_scaf_status    ON sca_finding (status);
 -- sast_finding
 CREATE INDEX idx_sastf_tool_run ON sast_finding (tool_run_id);
 CREATE INDEX idx_sastf_rule     ON sast_finding (rule_id);
-CREATE INDEX idx_sastf_status   ON sast_finding (status);
+CREATE INDEX idx_sastf_fingerprint ON sast_finding (fingerprint);
 
 -- sast_finding_location
 CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
+
+-- finding_triage
+CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);
 
 -- compliance_finding
 CREATE INDEX idx_cf_tool_run  ON compliance_finding (tool_run_id);

@@ -1,0 +1,77 @@
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metricSwitch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.metricButton {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 9px 8px 11px;
+  overflow: hidden;
+  color: var(--fg-2);
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.metricButton::before {
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 3px;
+  content: "";
+  background: var(--metric-color);
+  border-radius: 0 999px 999px 0;
+}
+
+.metricButton:hover {
+  color: var(--fg);
+  background: var(--surface-3);
+  border-color: var(--border-2);
+}
+
+.metricButton[aria-pressed="true"] {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--metric-color) 10%, var(--surface-2));
+  border-color: var(--metric-color);
+}
+
+.metricLabel {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.metricButton strong {
+  color: var(--fg);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.primary {
+  --metric-color: var(--brand-primary);
+}
+
+.critical {
+  --metric-color: var(--sev-critical);
+}
+
+.medium {
+  --metric-color: var(--sev-medium);
+}

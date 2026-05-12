@@ -1,0 +1,35 @@
+from uuid import UUID
+
+from app.schemas.common import OrmModel
+from app.schemas.component import ComponentBasic
+
+
+class VulnerabilityRead(OrmModel):
+    id: UUID
+    vulnerability_id: str
+    source: str
+    base_severity: str
+    cvss_score: float | None
+    epss_score: float | None
+    epss_percentile: float | None
+    cwe_ids: str | None
+    description: str | None
+    data_source_url: str | None
+    reference_urls: list[str] | dict | None
+    risk_score: float | None
+
+
+class ScaFindingRead(OrmModel):
+    id: UUID
+    tool_name: str
+    component: ComponentBasic
+    vulnerability: VulnerabilityRead
+    source_evidence_id: UUID | None
+    reported_severity: str
+    detection_phase: str
+    product_impact: bool
+    match_type: str
+    fix_available: bool
+    fix_versions: str | None
+    status: str
+    evidence: str | None
