@@ -46,8 +46,11 @@ export function componentPackageUrl(component: ComponentRead): string {
 }
 
 export function formatComponentVersion(version: string | null | undefined, maxLength = 10): string {
-  if (!version) return "-";
-  return version.length > maxLength ? `${version.slice(0, maxLength - 1)}...` : version;
+  const normalized = (version || "").trim();
+  if (!normalized || isUnknownValue(normalized)) return "-";
+  if (normalized.length <= maxLength) return normalized;
+  if (maxLength <= 3) return normalized.slice(0, maxLength);
+  return `${normalized.slice(0, maxLength - 3)}...`;
 }
 
 export function sourceCount(
@@ -68,7 +71,9 @@ export function formatComponentRole(role: string): string {
     sca_validation_fixture: "Fixture SCA",
     unknown: "Desconocida",
   };
-  return labels[role as ComponentRole] || humanizeRawValue(role);
+  const normalized = normalizeRawValue(role);
+  if (!normalized || isUnknownValue(normalized)) return labels.unknown;
+  return labels[normalized as ComponentRole] || humanizeRawValue(normalized);
 }
 
 export function formatReviewStatus(status: string): string {
@@ -83,10 +88,10 @@ export function formatReviewStatus(status: string): string {
 
 export function reviewStatusExplanation(component: Pick<ComponentBasic, "review_status" | "confidence">): string {
   if (component.review_status === "auto_accepted") {
-    return `Auto aceptado: el componente fue normalizado con confianza ${component.confidence} y no requiere revision manual inicial.`;
+    return `Auto aceptado: 2 o mas fuentes distintas confirman el componente. Confianza ${component.confidence}; no requiere revision manual inicial.`;
   }
   if (component.review_status === "needs_review") {
-    return `Necesita revision: el componente tiene confianza ${component.confidence} o metadatos incompletos y debe validarse manualmente.`;
+    return `Necesita revision: 1 fuente distinta confirma el componente. Confianza ${component.confidence}; conviene validar rol, version e identificadores.`;
   }
   if (component.review_status === "reviewed") {
     return "Revisado: el componente ya fue validado manualmente.";
@@ -98,11 +103,22 @@ export function reviewStatusExplanation(component: Pick<ComponentBasic, "review_
 }
 
 function humanizeRawValue(value: string): string {
-  return value
+  const normalized = normalizeRawValue(value);
+  if (!normalized || isUnknownValue(normalized)) return "Desconocida";
+  return normalized
     .split("_")
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function normalizeRawValue(value: string | null | undefined): string {
+  return (value || "").trim().toLowerCase().replace(/[-\s.]+/g, "_");
+}
+
+function isUnknownValue(value: string): boolean {
+  const normalized = value.trim().toLowerCase().replace(/[-\s.]+/g, "_");
+  return normalized === "unknown" || normalized === "unknown_version";
 }
 
 function recommendation(fixVersions: string[]): string {

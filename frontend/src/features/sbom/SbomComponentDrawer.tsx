@@ -6,6 +6,7 @@ import type { ComponentVulnerability } from "../../types/api";
 import {
   componentPackageUrl,
   formatComponentRole,
+  formatComponentVersion,
   formatReviewStatus,
   reviewStatusExplanation,
   type SbomComponentRow,
@@ -27,10 +28,12 @@ export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerP
   }, [component?.component.id]);
 
   if (!component) return null;
+  const drawerVersion = formatComponentVersion(component.component.version, 80);
+  const drawerTitle = drawerVersion === "-" ? component.component.name : `${component.component.name} ${drawerVersion}`;
 
   return (
     <Drawer
-      title={`${component.component.name} ${component.component.version || ""}`.trim()}
+      title={drawerTitle}
       subtitle={`${formatComponentRole(component.component.component_role)} - ${componentPackageUrl(component.component)}`}
       icon={Package}
       tabs={[
@@ -83,7 +86,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
           </div>
           <div>
             <dt>Version</dt>
-            <dd>{row.component.version || "-"}</dd>
+            <dd>{formatComponentVersion(row.component.version, 80)}</dd>
           </div>
           <div>
             <dt>Rol</dt>
@@ -159,7 +162,7 @@ function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerab
 function DrawerFooter({ recommendation }: { recommendation: string }) {
   return (
     <div className={styles.footer}>
-      <span>Recomendacion: <strong>{recommendation}</strong></span>
+      <span>Recomendación: <strong>{recommendation}</strong></span>
     </div>
   );
 }

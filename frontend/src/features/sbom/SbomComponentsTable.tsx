@@ -52,15 +52,17 @@ export function SbomComponentsTable({
       <div className={styles.table} role="table" aria-label="Componentes SBOM">
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Componente</span>
-          <span>Version</span>
+          <span>Versión</span>
           <span>Rol</span>
           <span>Package URL</span>
           <span>CVEs</span>
           <span>Sev. max.</span>
-          <span>Recomendacion</span>
+          <span>Recomendación</span>
         </div>
         {rows.map((row) => {
           const packageUrl = componentPackageUrl(row.component);
+          const displayVersion = formatComponentVersion(row.component.version);
+          const fullVersion = formatComponentVersion(row.component.version, 80);
           return (
             <article
               className={`${styles.row} ${styles.clickable}`}
@@ -79,8 +81,8 @@ export function SbomComponentsTable({
                 <strong>{row.component.name}</strong>
                 <ReviewStatusIndicator row={row} />
               </span>
-              <span className={styles.mono} title={row.component.version || "-"}>
-                {formatComponentVersion(row.component.version)}
+              <span className={styles.mono} title={fullVersion}>
+                {displayVersion}
               </span>
               <span>
                 <b className={styles.chip}>{formatComponentRole(row.component.component_role)}</b>
@@ -107,11 +109,21 @@ function ReviewStatusIndicator({ row }: { row: SbomComponentRow }) {
       : styles.reviewStatus;
   const label = formatReviewStatus(row.component.review_status);
   const explanation = reviewStatusExplanation(row.component);
+  const criterion = isAccepted
+    ? "2 o mas fuentes distintas lo confirman"
+    : isNeedsReview
+      ? "1 fuente distinta confirma el componente"
+      : explanation;
 
   return (
-    <span className={className} title={explanation} aria-label={explanation}>
+    <span className={className} aria-label={explanation} tabIndex={0}>
       <i aria-hidden="true" />
       {label}
+      <span className={styles.reviewTooltip} role="tooltip">
+        <span className={styles.tooltipTitle}>Criterio de revision</span>
+        <strong>{criterion}</strong>
+        <small>Confianza {row.component.confidence} - {label}</small>
+      </span>
     </span>
   );
 }
