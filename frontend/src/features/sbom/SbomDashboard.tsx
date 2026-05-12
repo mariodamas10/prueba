@@ -82,7 +82,7 @@ export function SbomDashboard({
         kpis={[
           { label: "Componentes", value: formatNumber(summary?.components) },
           { label: "Directos", value: formatNumber(summary?.direct_components) },
-          { label: "Transitivos", value: formatNumber(summary?.transitive_components), sub: "via deps" },
+          { label: "Transitivos", value: formatNumber(summary?.transitive_components), sub: "vía deps" },
           { label: "Con CVE", value: formatNumber(summary?.components_with_cve), color: "var(--sev-high)" },
           { label: "A revisar", value: formatNumber(summary?.components_to_review) },
           { label: "Cobertura SBOM", value: `${summary?.coverage_percent ?? 0}%`, sub: "Syft u EMBA" },

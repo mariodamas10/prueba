@@ -108,7 +108,7 @@ export function SastDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Localizacion</span>
+                  <span className={styles.eyebrow}>Localización</span>
                   <h2>Distribución por archivo</h2>
                 </div>
               </div>

@@ -79,7 +79,7 @@ export function formatComponentRole(role: string): string {
 export function formatReviewStatus(status: string): string {
   const labels: Record<ReviewStatus, string> = {
     auto_accepted: "Auto aceptado",
-    needs_review: "Necesita revision",
+    needs_review: "Necesita revisión",
     reviewed: "Revisado",
     rejected: "Rechazado",
   };
@@ -88,16 +88,16 @@ export function formatReviewStatus(status: string): string {
 
 export function reviewStatusExplanation(component: Pick<ComponentBasic, "review_status" | "confidence">): string {
   if (component.review_status === "auto_accepted") {
-    return `Auto aceptado: 2 o mas fuentes distintas confirman el componente. Confianza ${component.confidence}; no requiere revision manual inicial.`;
+    return `Auto aceptado: 2 o más fuentes distintas confirman el componente. Confianza ${component.confidence}; no requiere revisión manual inicial.`;
   }
   if (component.review_status === "needs_review") {
-    return `Necesita revision: 1 fuente distinta confirma el componente. Confianza ${component.confidence}; conviene validar rol, version e identificadores.`;
+    return `Necesita revisión: 1 fuente distinta confirma el componente. Confianza ${component.confidence}; conviene validar rol, versión e identificadores.`;
   }
   if (component.review_status === "reviewed") {
     return "Revisado: el componente ya fue validado manualmente.";
   }
   if (component.review_status === "rejected") {
-    return "Rechazado: el componente fue descartado tras revision manual.";
+    return "Rechazado: el componente fue descartado tras revisión manual.";
   }
   return `Estado ${humanizeRawValue(component.review_status)}.`;
 }
@@ -122,5 +122,5 @@ function isUnknownValue(value: string): boolean {
 }
 
 function recommendation(fixVersions: string[]): string {
-  return fixVersions[0] ? `Actualizar a ${fixVersions[0]}` : "Sin accion inmediata";
+  return fixVersions[0] ? `Actualizar a ${fixVersions[0]}` : "Sin acción inmediata";
 }

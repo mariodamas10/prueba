@@ -33,7 +33,7 @@ export function buildOverviewCapabilities(
     {
       id: "sast",
       title: "SAST",
-      subtitle: "Analisis estatico de codigo",
+      subtitle: "Análisis estático de código",
       icon: Code2,
       tools: ["CodeQL", "Coverity"],
       total: overview.totals.sast_findings,

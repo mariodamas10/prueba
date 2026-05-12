@@ -20,10 +20,10 @@ export function SastFindingEvidence({ finding }: SastFindingEvidenceProps) {
     return (
       <section className={styles.evidenceSection}>
         <div className={styles.evidenceHead}>
-          <span>CODIGO FUENTE</span>
+          <span>CÓDIGO FUENTE</span>
           <small>Snippet no disponible</small>
         </div>
-        <p className={styles.note}>La ingesta no recibio un source_root para capturar evidencia de codigo.</p>
+        <p className={styles.note}>La ingesta no recibió un source_root para capturar evidencia de código.</p>
       </section>
     );
   }
@@ -31,11 +31,11 @@ export function SastFindingEvidence({ finding }: SastFindingEvidenceProps) {
   return (
     <section className={styles.evidenceSection}>
       <div className={styles.evidenceHead}>
-        <span>{location ? compactPath(location.file_path, 4).toUpperCase() : "CODIGO FUENTE"}</span>
-        <small>Linea {highlightedLine} resaltada</small>
+        <span>{location ? compactPath(location.file_path, 4).toUpperCase() : "CÓDIGO FUENTE"}</span>
+        <small>Línea {highlightedLine} resaltada</small>
       </div>
 
-      <pre className={styles.codeFrame} aria-label="Fragmento de codigo">
+      <pre className={styles.codeFrame} aria-label="Fragmento de código">
         <code>
           {lines.map((item) => (
             <span className={item.line === highlightedLine ? styles.highlightedCodeLine : ""} key={item.line}>

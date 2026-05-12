@@ -25,7 +25,7 @@ export function SastFindingsTable({ page, onPageChange, onFindingClick }: SastFi
         <div>
           <strong>{formatNumber(page.total)} hallazgos</strong>
           <span>
-            Pagina {page.page} de {totalPages}
+            Página {page.page} de {totalPages}
           </span>
         </div>
         <div className={styles.pagination}>
@@ -42,7 +42,7 @@ export function SastFindingsTable({ page, onPageChange, onFindingClick }: SastFi
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Sev</span>
           <span>Mensaje</span>
-          <span>Archivo:linea</span>
+          <span>Archivo:línea</span>
           <span>Regla</span>
           <span>CWE</span>
           <span>Herramienta</span>

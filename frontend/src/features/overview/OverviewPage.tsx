@@ -107,7 +107,7 @@ export function OverviewPage({ execution, onNavigateSast, onNavigateSbom }: Over
             </div>
             <div className={styles.feed}>
               <FeedItem title="Build actual" meta={`${execution?.branch || "main"} · ${execution?.status || "success"}`} tone="ok" />
-              <FeedItem title="Pipeline anterior" meta="2 criticos menos que la ejecucion previa" tone="warn" />
+              <FeedItem title="Pipeline anterior" meta="2 críticos menos que la ejecución previa" tone="warn" />
               <FeedItem title="Artifacts" meta={`${overview.totals.artifacts} evidencias conservadas`} />
             </div>
           </article>

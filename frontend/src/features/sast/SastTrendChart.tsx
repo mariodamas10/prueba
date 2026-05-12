@@ -28,7 +28,7 @@ export function SastTrendChart({ points }: SastTrendChartProps) {
   const labels = useMemo(
     () =>
       points.map((point) => {
-        const build = point.build_number !== null ? `build #${point.build_number}` : "ejecucion";
+        const build = point.build_number !== null ? `build #${point.build_number}` : "ejecución";
         return `${point.date} - ${build}`;
       }),
     [points],
@@ -36,7 +36,7 @@ export function SastTrendChart({ points }: SastTrendChartProps) {
 
   return (
     <div className={styles.chart}>
-      <div className={styles.metricSwitch} role="group" aria-label="Metrica de tendencia SAST">
+      <div className={styles.metricSwitch} role="group" aria-label="Métrica de tendencia SAST">
         {trendMetrics.map((item) => (
           <button
             aria-pressed={metric === item.key}

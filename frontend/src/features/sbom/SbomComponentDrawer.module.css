@@ -35,6 +35,10 @@
   color: var(--fg-muted);
 }
 
+.reviewInline {
+  margin-top: 4px;
+}
+
 .section {
   padding: 14px;
 }

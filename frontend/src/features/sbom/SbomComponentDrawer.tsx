@@ -7,10 +7,9 @@ import {
   componentPackageUrl,
   formatComponentRole,
   formatComponentVersion,
-  formatReviewStatus,
-  reviewStatusExplanation,
   type SbomComponentRow,
 } from "./lib/sbomSelectors";
+import { ReviewStatusIndicator } from "./ReviewStatusIndicator";
 import styles from "./SbomComponentDrawer.module.css";
 
 interface SbomComponentDrawerProps {
@@ -37,7 +36,7 @@ export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerP
       subtitle={`${formatComponentRole(component.component.component_role)} - ${componentPackageUrl(component.component)}`}
       icon={Package}
       tabs={[
-        { id: "info", label: "Informacion" },
+        { id: "info", label: "Información" },
         { id: "cves", label: "CVEs", count: component.cveCount },
       ]}
       activeTab={activeTab}
@@ -61,13 +60,13 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
         <article>
           <span>CVEs activos</span>
           <strong>{row.cveCount}</strong>
-          <small>{critical} critico - {high} alto</small>
+          <small>{critical} crítico - {high} alto</small>
         </article>
         <article>
           <span>Rol</span>
           <strong>{formatComponentRole(row.component.component_role)}</strong>
-          <small title={reviewStatusExplanation(row.component)}>
-            {formatReviewStatus(row.component.review_status)}
+          <small className={styles.reviewInline}>
+            <ReviewStatusIndicator component={row.component} />
           </small>
         </article>
         <article>
@@ -85,7 +84,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.name}</dd>
           </div>
           <div>
-            <dt>Version</dt>
+            <dt>Versión</dt>
             <dd>{formatComponentVersion(row.component.version, 80)}</dd>
           </div>
           <div>
@@ -105,8 +104,10 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.confidence}</dd>
           </div>
           <div>
-            <dt>Revision</dt>
-            <dd title={reviewStatusExplanation(row.component)}>{formatReviewStatus(row.component.review_status)}</dd>
+            <dt>Revisión</dt>
+            <dd>
+              <ReviewStatusIndicator component={row.component} />
+            </dd>
           </div>
           <div>
             <dt>Notas</dt>

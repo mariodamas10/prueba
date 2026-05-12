@@ -43,12 +43,12 @@ export function SastFindingHistory({ finding }: SastFindingHistoryProps) {
 }
 
 function buildTitle(item: SastFindingHistoryItem): string {
-  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecucion";
+  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecución";
   return `Presente en ${build} como ${formatFindingStatus(item.status)}`;
 }
 
 function buildMeta(item: SastFindingHistoryItem): string {
-  const location = item.file_path ? `${item.file_path}${item.start_line ? `:${item.start_line}` : ""}` : "sin ubicacion";
+  const location = item.file_path ? `${item.file_path}${item.start_line ? `:${item.start_line}` : ""}` : "sin ubicación";
   const branch = item.branch || "sin rama";
   return `${branch} - ${location}`;
 }

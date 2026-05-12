@@ -53,7 +53,7 @@ export function AppHeader({
             <Play size={14} aria-hidden="true" />
             Re-ejecutar
           </button>
-          <button className={styles.bell} type="button" aria-label="Configuracion">
+          <button className={styles.bell} type="button" aria-label="Configuración">
             <Settings size={14} aria-hidden="true" />
           </button>
         </div>
