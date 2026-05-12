@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, ChevronRight as RowChevron } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { ComponentInventoryItem, Page } from "../../types/api";
 import { formatNumber } from "../../utils/format";
-import { formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
+import { componentPackageUrl, formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
 import styles from "./SbomComponentsTable.module.css";
 
 interface SbomComponentsTableProps {
@@ -45,42 +45,44 @@ export function SbomComponentsTable({
       <div className={styles.table} role="table" aria-label="Componentes SBOM">
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Componente</span>
-          <span>Versión</span>
-          <span>Licencia</span>
-          <span>Proveedor</span>
+          <span>Version</span>
+          <span>Rol</span>
+          <span>Package URL</span>
           <span>CVEs</span>
           <span>Sev. max.</span>
           <span>Recomendacion</span>
         </div>
-        {rows.map((row) => (
-          <article
-            className={`${styles.row} ${styles.clickable}`}
-            key={row.component.id}
-            role="row"
-            tabIndex={0}
-            onClick={() => onComponentClick(row)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onComponentClick(row);
-              }
-            }}
-          >
-            <span className={styles.component}>
-              <RowChevron size={14} aria-hidden="true" />
-              <strong>{row.component.name}</strong>
-              <small>{formatComponentRole(row.component.component_role)}</small>
-            </span>
-            <span className={styles.mono}>{row.component.version || "-"}</span>
-            <span>
-              <b className={styles.license}>{row.license}</b>
-            </span>
-            <span>{row.provider}</span>
-            <span className={row.cveCount > 0 ? styles.cveCount : styles.muted}>{row.cveCount}</span>
-            <span>{row.maxSeverity ? <SeverityPill severity={row.maxSeverity} /> : <span className={styles.muted}>-</span>}</span>
-            <span>{row.recommendation}</span>
-          </article>
-        ))}
+        {rows.map((row) => {
+          const packageUrl = componentPackageUrl(row.component);
+          return (
+            <article
+              className={`${styles.row} ${styles.clickable}`}
+              key={row.component.id}
+              role="row"
+              tabIndex={0}
+              onClick={() => onComponentClick(row)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onComponentClick(row);
+                }
+              }}
+            >
+              <span className={styles.component}>
+                <strong>{row.component.name}</strong>
+                <small>{row.component.review_status}</small>
+              </span>
+              <span className={styles.mono}>{row.component.version || "-"}</span>
+              <span>
+                <b className={styles.chip}>{formatComponentRole(row.component.component_role)}</b>
+              </span>
+              <span className={styles.identifier} title={packageUrl}>{packageUrl}</span>
+              <span className={row.cveCount > 0 ? styles.cveCount : styles.muted}>{row.cveCount}</span>
+              <span>{row.maxSeverity ? <SeverityPill severity={row.maxSeverity} /> : <span className={styles.muted}>-</span>}</span>
+              <span>{row.recommendation}</span>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

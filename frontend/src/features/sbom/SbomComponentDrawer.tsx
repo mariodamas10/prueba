@@ -1,9 +1,9 @@
-import { ExternalLink, Package, RefreshCw } from "lucide-react";
+import { Package } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { ComponentVulnerability } from "../../types/api";
-import { formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
+import { componentPackageUrl, formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
 import styles from "./SbomComponentDrawer.module.css";
 
 interface SbomComponentDrawerProps {
@@ -11,7 +11,7 @@ interface SbomComponentDrawerProps {
   onClose: () => void;
 }
 
-type SbomDrawerTab = "info" | "cves" | "versions" | "dependencies" | "usage";
+type SbomDrawerTab = "info" | "cves";
 
 export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerProps) {
   const [activeTab, setActiveTab] = useState<SbomDrawerTab>("info");
@@ -25,14 +25,11 @@ export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerP
   return (
     <Drawer
       title={`${component.component.name} ${component.component.version || ""}`.trim()}
-      subtitle={`${component.provider} - ${component.license}`}
+      subtitle={`${formatComponentRole(component.component.component_role)} - ${componentPackageUrl(component.component)}`}
       icon={Package}
       tabs={[
         { id: "info", label: "Informacion" },
         { id: "cves", label: "CVEs", count: component.cveCount },
-        { id: "versions", label: "Versiones", count: 4 },
-        { id: "dependencies", label: "Dependencias", count: Math.max(1, component.dependencyDepth) },
-        { id: "usage", label: "Uso", count: component.modules.length },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as SbomDrawerTab)}
@@ -41,9 +38,6 @@ export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerP
     >
       {activeTab === "info" ? <ComponentInfo row={component} /> : null}
       {activeTab === "cves" ? <ComponentCves vulnerabilities={component.vulnerabilities} /> : null}
-      {activeTab === "versions" ? <MockSection title="Versiones detectadas" lines={["Actual en SBOM", "Version minima segura", "Version recomendada", "Version runtime"]} /> : null}
-      {activeTab === "dependencies" ? <MockSection title="Dependencias" lines={["Dependencia directa del producto", `${component.dependencyDepth} niveles transitivos debajo`, "Relacion extraida del grafo CycloneDX"]} /> : null}
-      {activeTab === "usage" ? <MockSection title="Modulos que lo usan" lines={component.modules} /> : null}
     </Drawer>
   );
 }
@@ -61,14 +55,14 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
           <small>{critical} critico - {high} alto</small>
         </article>
         <article>
-          <span>Modulos que lo usan</span>
-          <strong>{row.modules.length}</strong>
-          <small>{row.modules.join(", ")}</small>
+          <span>Rol</span>
+          <strong>{formatComponentRole(row.component.component_role)}</strong>
+          <small>{row.component.review_status}</small>
         </article>
         <article>
-          <span>Dependencia</span>
-          <strong>{row.component.component_role === "transitive_dependency" ? "Transitiva" : "Directa"}</strong>
-          <small>{row.dependencyDepth} transitivas debajo</small>
+          <span>Presencia</span>
+          <strong>{row.component.included_in_product_build ? "Build" : "No build"}</strong>
+          <small>{row.component.included_in_runtime_artifact ? "runtime incluido" : "runtime no incluido"}</small>
         </article>
       </section>
 
@@ -84,14 +78,6 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.version || "-"}</dd>
           </div>
           <div>
-            <dt>Licencia</dt>
-            <dd>{row.license}</dd>
-          </div>
-          <div>
-            <dt>Proveedor</dt>
-            <dd>{row.provider}</dd>
-          </div>
-          <div>
             <dt>Rol</dt>
             <dd>{formatComponentRole(row.component.component_role)}</dd>
           </div>
@@ -104,12 +90,16 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.cpe || "-"}</dd>
           </div>
           <div>
-            <dt>Introducido</dt>
-            <dd>{row.introducedAt}</dd>
+            <dt>Confianza</dt>
+            <dd>{row.component.confidence}</dd>
           </div>
           <div>
-            <dt>Ultima actualizacion</dt>
-            <dd>{row.updatedAt}</dd>
+            <dt>Revision</dt>
+            <dd>{row.component.review_status}</dd>
+          </div>
+          <div>
+            <dt>Notas</dt>
+            <dd>{row.component.notes || "-"}</dd>
           </div>
         </dl>
       </section>
@@ -119,7 +109,12 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
 
 function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerability[] }) {
   if (vulnerabilities.length === 0) {
-    return <MockSection title="CVEs activos" lines={["Sin vulnerabilidades activas asociadas al componente."]} />;
+    return (
+      <section className={styles.section}>
+        <span className={styles.eyebrow}>CVEs activos</span>
+        <p className={styles.emptyCopy}>Sin vulnerabilidades activas asociadas al componente.</p>
+      </section>
+    );
   }
 
   return (
@@ -153,33 +148,10 @@ function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerab
   );
 }
 
-function MockSection({ title, lines }: { title: string; lines: string[] }) {
-  return (
-    <section className={styles.section}>
-      <span className={styles.eyebrow}>{title}</span>
-      <div className={styles.mockList}>
-        {lines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function DrawerFooter({ recommendation }: { recommendation: string }) {
   return (
     <div className={styles.footer}>
-      <span>Detectado por Syft - EMBA</span>
-      <div className={styles.footerActions}>
-        <button className={styles.buttonGhost} type="button" disabled>
-          <ExternalLink size={14} aria-hidden="true" />
-          SBOM completo
-        </button>
-        <button className={styles.button} type="button" disabled={recommendation === "Sin accion inmediata"}>
-          <RefreshCw size={14} aria-hidden="true" />
-          {recommendation}
-        </button>
-      </div>
+      <span>Recomendacion: <strong>{recommendation}</strong></span>
     </div>
   );
 }

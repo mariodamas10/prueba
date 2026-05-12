@@ -4,28 +4,19 @@ import type {
   ComponentRead,
   ComponentVulnerability,
 } from "../../../types/api";
-import { getMockSbomEnrichment } from "./sbomMockEnrichment";
 
 export interface SbomComponentRow {
   component: ComponentRead;
-  license: string;
-  provider: string;
   cveCount: number;
   maxSeverity: ComponentInventoryItem["max_severity"];
   recommendation: string;
   vulnerabilities: ComponentVulnerability[];
-  modules: string[];
-  dependencyDepth: number;
-  introducedAt: string;
-  updatedAt: string;
 }
 
 export function buildSbomComponentRows(items: ComponentInventoryItem[]): SbomComponentRow[] {
   return items.map((item) => {
-    const metadata = getMockSbomEnrichment(item.component);
     return {
       component: item.component,
-      ...metadata,
       cveCount: item.cve_count,
       maxSeverity: item.max_severity,
       recommendation: recommendation(item.fix_versions),
@@ -34,9 +25,10 @@ export function buildSbomComponentRows(items: ComponentInventoryItem[]): SbomCom
   });
 }
 
-export function buildVisibleLicenseDistribution(rows: SbomComponentRow[]) {
+export function buildVisibleRoleDistribution(rows: SbomComponentRow[]) {
   const counts = rows.reduce<Record<string, number>>((acc, row) => {
-    acc[row.license] = (acc[row.license] || 0) + 1;
+    const role = formatComponentRole(row.component.component_role);
+    acc[role] = (acc[role] || 0) + 1;
     return acc;
   }, {});
 
@@ -44,6 +36,10 @@ export function buildVisibleLicenseDistribution(rows: SbomComponentRow[]) {
     .map(([label, value]) => ({ label, value }))
     .sort((a, b) => b.value - a.value)
     .slice(0, 5);
+}
+
+export function componentPackageUrl(component: ComponentRead): string {
+  return component.purl || "-";
 }
 
 export function sourceCount(

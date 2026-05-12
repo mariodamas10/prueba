@@ -1,12 +1,20 @@
-import { Download, Filter, Package } from "lucide-react";
+import { Package, RotateCcw } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
-import type { ComponentFilters, ComponentInventoryItem, ComponentInventorySummary, Page } from "../../types/api";
-import { formatDateTime, formatNumber, shortSha } from "../../utils/format";
+import type {
+  ComponentFilters,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
+  ComponentRole,
+  Page,
+  ReviewStatus,
+} from "../../types/api";
+import { formatNumber } from "../../utils/format";
 import {
-  buildVisibleLicenseDistribution,
   buildSbomComponentRows,
+  buildVisibleRoleDistribution,
+  formatComponentRole,
   sourceCount,
   type SbomComponentRow,
 } from "./lib/sbomSelectors";
@@ -22,6 +30,24 @@ interface SbomDashboardProps {
   onFiltersChange: (filters: ComponentFilters) => void;
 }
 
+const componentRoleOptions: Array<{ value: ComponentRole; label: string }> = [
+  "product_dependency",
+  "optional_dependency",
+  "dev_dependency",
+  "transitive_dependency",
+  "runtime_dependency",
+  "build_tool",
+  "sca_validation_fixture",
+  "unknown",
+].map((role) => ({ value: role as ComponentRole, label: formatComponentRole(role) }));
+
+const reviewStatusOptions: Array<{ value: ReviewStatus; label: string }> = [
+  { value: "auto_accepted", label: "Auto aceptado" },
+  { value: "needs_review", label: "A revisar" },
+  { value: "reviewed", label: "Revisado" },
+  { value: "rejected", label: "Rechazado" },
+];
+
 export function SbomDashboard({
   componentsLoading,
   componentsPage,
@@ -34,6 +60,17 @@ export function SbomDashboard({
   const syftCount = sourceCount(summary, "syft_sbom");
   const embaCount = sourceCount(summary, "emba_sbom");
   const sourceMax = Math.max(syftCount, embaCount, 1);
+  const hasFilters = Boolean(
+    filters.name ||
+      filters.version ||
+      filters.component_role ||
+      filters.review_status ||
+      filters.included_in_runtime_artifact !== undefined,
+  );
+
+  const updateFilters = (nextFilters: ComponentFilters) => {
+    onFiltersChange({ ...nextFilters, page: 1 });
+  };
 
   return (
     <div className={styles.page}>
@@ -61,21 +98,60 @@ export function SbomDashboard({
                 <span>Inventario consolidado por ejecucion</span>
               </div>
               <div className={styles.toolbarActions}>
-                <label className={styles.search}>
-                  <span>Buscar componente</span>
+                <label className={styles.filterField}>
+                  <span>Componente</span>
                   <input
-                    placeholder="Buscar componente..."
+                    placeholder="Nombre"
                     value={filters.name || ""}
-                    onChange={(event) => onFiltersChange({ ...filters, name: event.target.value, page: 1 })}
+                    onChange={(event) => updateFilters({ ...filters, name: event.target.value })}
                   />
                 </label>
-                <button className={styles.iconButton} type="button" aria-label="Filtros avanzados" disabled>
-                  <Filter size={14} aria-hidden="true" />
-                  Filtros
-                </button>
-                <button className={styles.iconButton} type="button" aria-label="Exportar CycloneDX" disabled>
-                  <Download size={14} aria-hidden="true" />
-                  Exportar CycloneDX
+                <label className={styles.filterField}>
+                  <span>Version</span>
+                  <input
+                    placeholder="Version"
+                    value={filters.version || ""}
+                    onChange={(event) => updateFilters({ ...filters, version: event.target.value })}
+                  />
+                </label>
+                <label className={styles.filterField}>
+                  <span>Rol</span>
+                  <select
+                    value={filters.component_role || ""}
+                    onChange={(event) => updateFilters({
+                      ...filters,
+                      component_role: event.target.value as ComponentRole | "",
+                    })}
+                  >
+                    <option value="">Todos</option>
+                    {componentRoleOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={styles.filterField}>
+                  <span>Revision</span>
+                  <select
+                    value={filters.review_status || ""}
+                    onChange={(event) => updateFilters({
+                      ...filters,
+                      review_status: event.target.value as ReviewStatus | "",
+                    })}
+                  >
+                    <option value="">Todos</option>
+                    {reviewStatusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className={styles.iconButton}
+                  type="button"
+                  disabled={!hasFilters}
+                  onClick={() => onFiltersChange({ page: 1, page_size: filters.page_size })}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Limpiar
                 </button>
               </div>
             </section>
@@ -103,44 +179,17 @@ export function SbomDashboard({
               </div>
               <SourceMeter label="Syft" value={syftCount} max={sourceMax} />
               <SourceMeter label="EMBA" value={embaCount} max={sourceMax} />
-              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estáticos.</p>
+              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estaticos.</p>
             </article>
 
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Licencias</span>
-                  <h2>Página actual</h2>
+                  <span className={styles.eyebrow}>Componentes</span>
+                  <h2>Roles en pagina</h2>
                 </div>
               </div>
-              <BarList items={buildVisibleLicenseDistribution(rows)} />
-            </article>
-
-            <article className={styles.sidePanel}>
-              <div className={styles.panelHead}>
-                <div>
-                  <span className={styles.eyebrow}>Última generación</span>
-                  <h2>SBOM firmado</h2>
-                </div>
-              </div>
-              <dl className={styles.compactList}>
-                <div>
-                  <dt>Build</dt>
-                  <dd>#4823</dd>
-                </div>
-                <div>
-                  <dt>Generada</dt>
-                  <dd>{formatDateTime(new Date().toISOString())}</dd>
-                </div>
-                <div>
-                  <dt>Hash SBOM</dt>
-                  <dd>{shortSha("a91ff2ceea189cb7d90473c76024b228")}</dd>
-                </div>
-                <div>
-                  <dt>Firmada</dt>
-                  <dd>Si - cosign</dd>
-                </div>
-              </dl>
+              <BarList items={buildVisibleRoleDistribution(rows)} />
             </article>
           </>
         }

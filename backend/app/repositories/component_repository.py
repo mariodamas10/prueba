@@ -30,6 +30,8 @@ class ComponentRepository:
         page: int,
         page_size: int,
         name: str | None = None,
+        version: str | None = None,
+        purl: str | None = None,
         component_role: str | None = None,
         included_in_product_build: bool | None = None,
         included_in_runtime_artifact: bool | None = None,
@@ -41,6 +43,8 @@ class ComponentRepository:
         statement = self._build_component_statement(
             execution_id=execution_id,
             name=name,
+            version=version,
+            purl=purl,
             component_role=component_role,
             included_in_product_build=included_in_product_build,
             included_in_runtime_artifact=included_in_runtime_artifact,
@@ -57,6 +61,8 @@ class ComponentRepository:
         page: int,
         page_size: int,
         name: str | None = None,
+        version: str | None = None,
+        purl: str | None = None,
         component_role: str | None = None,
         included_in_product_build: bool | None = None,
         included_in_runtime_artifact: bool | None = None,
@@ -67,6 +73,8 @@ class ComponentRepository:
             page=page,
             page_size=page_size,
             name=name,
+            version=version,
+            purl=purl,
             component_role=component_role,
             included_in_product_build=included_in_product_build,
             included_in_runtime_artifact=included_in_runtime_artifact,
@@ -117,6 +125,8 @@ class ComponentRepository:
     def _build_component_statement(
         execution_id: UUID,
         name: str | None = None,
+        version: str | None = None,
+        purl: str | None = None,
         component_role: str | None = None,
         included_in_product_build: bool | None = None,
         included_in_runtime_artifact: bool | None = None,
@@ -125,6 +135,10 @@ class ComponentRepository:
         filters = [ProductComponent.execution_id == execution_id]
         if name:
             filters.append(ProductComponent.name.ilike(f"%{name}%"))
+        if version:
+            filters.append(ProductComponent.version.ilike(f"%{version}%"))
+        if purl:
+            filters.append(ProductComponent.purl.ilike(f"%{purl}%"))
         if component_role:
             filters.append(ProductComponent.component_role == component_role)
         if included_in_product_build is not None:

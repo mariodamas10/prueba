@@ -44,20 +44,29 @@
   gap: 8px;
 }
 
-.search {
+.search,
+.filterField {
   position: relative;
 }
 
-.search span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.search input {
-  width: 260px;
+.filterField span {
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.search input,
+.filterField input,
+.filterField select {
+  width: 170px;
   height: 32px;
   padding: 0 10px;
   color: var(--fg);
@@ -66,7 +75,13 @@
   border-radius: var(--radius);
 }
 
-.search input:focus {
+.filterField select {
+  appearance: none;
+}
+
+.search input:focus,
+.filterField input:focus,
+.filterField select:focus {
   border-color: var(--brand-primary);
   outline: 2px solid rgba(118, 170, 255, .18);
 }
@@ -200,7 +215,10 @@
 
   .toolbarActions,
   .search,
-  .search input {
+  .search input,
+  .filterField,
+  .filterField input,
+  .filterField select {
     width: 100%;
   }
 }

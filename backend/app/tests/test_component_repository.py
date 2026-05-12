@@ -41,6 +41,19 @@ def test_component_query_can_filter_by_runtime_inclusion() -> None:
     assert "product_component.included_in_runtime_artifact = true" in sql
 
 
+def test_component_query_can_filter_by_version_and_purl() -> None:
+    sql = _compile(
+        ComponentRepository._build_component_statement(
+            execution_id=EXECUTION_ID,
+            version="1.2",
+            purl="pkg:generic",
+        )
+    )
+
+    assert "product_component.version ILIKE '%%1.2%%'" in sql
+    assert "product_component.purl ILIKE '%%pkg:generic%%'" in sql
+
+
 def test_max_severity_uses_security_order() -> None:
     assert _max_severity(["medium", "high", "low"]) == "high"
     assert _max_severity(["unknown", "critical"]) == "critical"

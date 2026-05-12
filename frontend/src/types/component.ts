@@ -33,6 +33,8 @@ export type ComponentBasic = Omit<ComponentRead, "execution_id" | "manually_revi
 
 export interface ComponentFilters {
   name?: string;
+  version?: string;
+  purl?: string;
   component_role?: ComponentRole | "";
   included_in_product_build?: boolean;
   included_in_runtime_artifact?: boolean;
