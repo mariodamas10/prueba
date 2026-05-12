@@ -1,0 +1,138 @@
+.panel {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header strong,
+.header span {
+  display: block;
+}
+
+.header span {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.pagination {
+  display: flex;
+  gap: 6px;
+}
+
+.pagination button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.table {
+  display: grid;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 120px minmax(150px, .8fr) minmax(180px, .9fr) 80px 130px minmax(170px, .9fr);
+  gap: 12px;
+  align-items: center;
+  min-width: 1040px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.headRow {
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.clickable {
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease;
+}
+
+.clickable:hover,
+.clickable:focus-visible {
+  background: rgba(118, 170, 255, .06);
+  outline: none;
+}
+
+.component {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 3px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.component svg {
+  grid-row: 1 / 3;
+  color: var(--fg-muted);
+}
+
+.component strong,
+.component small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.component small {
+  color: var(--fg-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.license {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 20px;
+  align-items: center;
+  padding: 2px 7px;
+  overflow: hidden;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cveCount {
+  color: var(--sev-high);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.muted {
+  color: var(--fg-muted);
+}

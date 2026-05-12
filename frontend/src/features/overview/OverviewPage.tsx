@@ -19,9 +19,10 @@ import styles from "./OverviewPage.module.css";
 interface OverviewPageProps {
   execution: ProjectExecutionRead | null;
   onNavigateSast: () => void;
+  onNavigateSbom: () => void;
 }
 
-export function OverviewPage({ execution, onNavigateSast }: OverviewPageProps) {
+export function OverviewPage({ execution, onNavigateSast, onNavigateSbom }: OverviewPageProps) {
   const { data: overview, loading } = useApiQuery(
     (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
     [execution?.id],
@@ -42,7 +43,7 @@ export function OverviewPage({ execution, onNavigateSast }: OverviewPageProps) {
   const persistent = Math.max(0, totalFindings - critical - high);
 
   const trend = buildTrend(overview);
-  const capabilities = buildOverviewCapabilities(overview, onNavigateSast);
+  const capabilities = buildOverviewCapabilities(overview, onNavigateSast, onNavigateSbom);
 
   return (
     <div className={styles.page}>

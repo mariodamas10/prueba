@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import components, executions, health, overview, projects, sast, sca
+from app.api.v1.endpoints import components, executions, health, overview, projects, sast, sbom, sca
 
 
 api_router = APIRouter()
@@ -9,5 +9,6 @@ api_router.include_router(projects.router, tags=["projects"])
 api_router.include_router(executions.router, tags=["executions"])
 api_router.include_router(overview.router, tags=["overview"])
 api_router.include_router(sast.router, tags=["sast"])
+api_router.include_router(sbom.router, tags=["sbom"])
 api_router.include_router(sca.router, tags=["sca"])
 api_router.include_router(components.router, tags=["components"])

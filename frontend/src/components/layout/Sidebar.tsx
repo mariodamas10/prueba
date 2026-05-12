@@ -27,7 +27,7 @@ const navItems: Array<{
   { route: "ide", label: "IDE / pre-commit", icon: Code2, group: "Capacidades", enabled: false },
   { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: false },
   { route: "sast", label: "SAST", icon: ScanLine, group: "Capacidades", enabled: true },
-  { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: false },
+  { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },
   { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: false },
   { route: "sanitizers", label: "Sanitizers", icon: Bug, group: "Capacidades", enabled: false },
   { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: false },
