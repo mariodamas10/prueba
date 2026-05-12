@@ -3,7 +3,14 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { ComponentInventoryItem, Page } from "../../types/api";
 import { formatNumber } from "../../utils/format";
-import { componentPackageUrl, formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
+import {
+  componentPackageUrl,
+  formatComponentRole,
+  formatComponentVersion,
+  formatReviewStatus,
+  reviewStatusExplanation,
+  type SbomComponentRow,
+} from "./lib/sbomSelectors";
 import styles from "./SbomComponentsTable.module.css";
 
 interface SbomComponentsTableProps {
@@ -70,9 +77,11 @@ export function SbomComponentsTable({
             >
               <span className={styles.component}>
                 <strong>{row.component.name}</strong>
-                <small>{row.component.review_status}</small>
+                <ReviewStatusIndicator row={row} />
               </span>
-              <span className={styles.mono}>{row.component.version || "-"}</span>
+              <span className={styles.mono} title={row.component.version || "-"}>
+                {formatComponentVersion(row.component.version)}
+              </span>
               <span>
                 <b className={styles.chip}>{formatComponentRole(row.component.component_role)}</b>
               </span>
@@ -85,5 +94,24 @@ export function SbomComponentsTable({
         })}
       </div>
     </section>
+  );
+}
+
+function ReviewStatusIndicator({ row }: { row: SbomComponentRow }) {
+  const isAccepted = row.component.review_status === "auto_accepted";
+  const isNeedsReview = row.component.review_status === "needs_review";
+  const className = isAccepted
+    ? `${styles.reviewStatus} ${styles.reviewAccepted}`
+    : isNeedsReview
+      ? `${styles.reviewStatus} ${styles.reviewNeedsReview}`
+      : styles.reviewStatus;
+  const label = formatReviewStatus(row.component.review_status);
+  const explanation = reviewStatusExplanation(row.component);
+
+  return (
+    <span className={className} title={explanation} aria-label={explanation}>
+      <i aria-hidden="true" />
+      {label}
+    </span>
   );
 }

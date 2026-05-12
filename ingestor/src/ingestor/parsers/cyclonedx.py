@@ -114,13 +114,15 @@ def _normalize_role(value: Optional[str]) -> Optional[str]:
     if not value:
         return None
     normalized = value.strip().lower()
+    for separator in ("-", " ", "."):
+        normalized = normalized.replace(separator, "_")
     if normalized in {"product_dependency", "runtime_dependency", "dev_dependency", "build_tool"}:
         return normalized
     if normalized in {"optional_dependency", "optional"}:
         return "optional_dependency"
     if normalized in {"sca_validation_fixture", "test_fixture", "fixture"}:
         return "sca_validation_fixture"
-    if normalized in {"vendored_dependency", "vendor_dependency"}:
+    if normalized in {"bundled_dependency", "vendored_dependency", "vendor_dependency"}:
         return "product_dependency"
     return "unknown"
 

@@ -7,7 +7,7 @@ export function useSbomData(execution: ProjectExecutionRead | null, filters: Com
   const filterDeps = useMemo(
     () => [
       filters.name,
-      filters.version,
+      filters.purl,
       filters.component_role,
       filters.included_in_runtime_artifact,
       filters.review_status,

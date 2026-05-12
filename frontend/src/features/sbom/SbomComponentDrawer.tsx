@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { ComponentVulnerability } from "../../types/api";
-import { componentPackageUrl, formatComponentRole, type SbomComponentRow } from "./lib/sbomSelectors";
+import {
+  componentPackageUrl,
+  formatComponentRole,
+  formatReviewStatus,
+  reviewStatusExplanation,
+  type SbomComponentRow,
+} from "./lib/sbomSelectors";
 import styles from "./SbomComponentDrawer.module.css";
 
 interface SbomComponentDrawerProps {
@@ -57,7 +63,9 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
         <article>
           <span>Rol</span>
           <strong>{formatComponentRole(row.component.component_role)}</strong>
-          <small>{row.component.review_status}</small>
+          <small title={reviewStatusExplanation(row.component)}>
+            {formatReviewStatus(row.component.review_status)}
+          </small>
         </article>
         <article>
           <span>Presencia</span>
@@ -95,7 +103,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
           </div>
           <div>
             <dt>Revision</dt>
-            <dd>{row.component.review_status}</dd>
+            <dd title={reviewStatusExplanation(row.component)}>{formatReviewStatus(row.component.review_status)}</dd>
           </div>
           <div>
             <dt>Notas</dt>

@@ -98,6 +98,43 @@
   color: var(--fg-muted);
 }
 
+.reviewStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewStatus i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--fg-muted);
+  border-radius: 999px;
+}
+
+.reviewAccepted {
+  color: var(--ok);
+}
+
+.reviewAccepted i {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+}
+
+.reviewNeedsReview {
+  color: var(--sev-medium);
+}
+
+.reviewNeedsReview i {
+  background: var(--sev-medium);
+  box-shadow: 0 0 0 3px var(--sev-medium-bg);
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: 12px;

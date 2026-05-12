@@ -62,7 +62,7 @@ export function SbomDashboard({
   const sourceMax = Math.max(syftCount, embaCount, 1);
   const hasFilters = Boolean(
     filters.name ||
-      filters.version ||
+      filters.purl ||
       filters.component_role ||
       filters.review_status ||
       filters.included_in_runtime_artifact !== undefined,
@@ -95,7 +95,7 @@ export function SbomDashboard({
             <section className={styles.toolbarPanel}>
               <div>
                 <strong>Componentes ({formatNumber(componentsPage?.total || 0)})</strong>
-                <span>Inventario consolidado por ejecucion</span>
+                <span>Inventario consolidado por ejecución</span>
               </div>
               <div className={styles.toolbarActions}>
                 <label className={styles.filterField}>
@@ -107,11 +107,11 @@ export function SbomDashboard({
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>Version</span>
+                  <span>PURL</span>
                   <input
-                    placeholder="Version"
-                    value={filters.version || ""}
-                    onChange={(event) => updateFilters({ ...filters, version: event.target.value })}
+                    placeholder="pkg:..."
+                    value={filters.purl || ""}
+                    onChange={(event) => updateFilters({ ...filters, purl: event.target.value })}
                   />
                 </label>
                 <label className={styles.filterField}>
@@ -130,7 +130,7 @@ export function SbomDashboard({
                   </select>
                 </label>
                 <label className={styles.filterField}>
-                  <span>Revision</span>
+                  <span>Revisión</span>
                   <select
                     value={filters.review_status || ""}
                     onChange={(event) => updateFilters({
@@ -179,14 +179,14 @@ export function SbomDashboard({
               </div>
               <SourceMeter label="Syft" value={syftCount} max={sourceMax} />
               <SourceMeter label="EMBA" value={embaCount} max={sourceMax} />
-              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estaticos.</p>
+              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estáticos.</p>
             </article>
 
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Componentes</span>
-                  <h2>Roles en pagina</h2>
+                  <h2>Roles en página</h2>
                 </div>
               </div>
               <BarList items={buildVisibleRoleDistribution(rows)} />
