@@ -3,9 +3,10 @@ import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { SeverityPill } from "../../components/ui/SeverityPill";
-import type { Page, ScaFindingFilters, ScaFindingRead } from "../../types/api";
+import type { Page, ScaFindingFilters, ScaFindingRead, ScaSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
+import { SastTrendChart } from "../sast/SastTrendChart";
 import { ScaFilters, severityFilterPatch } from "./ScaFilters";
 import { ScaFindingsTable } from "./ScaFindingsTable";
 import { buildScaSummary } from "./lib/scaSelectors";
@@ -19,6 +20,7 @@ interface ScaDashboardProps {
   onFiltersReset: () => void;
   onFindingClick: (finding: ScaFindingRead) => void;
   onPageChange: (page: number) => void;
+  summary: ScaSummary | null;
   summaryPage: Page<ScaFindingRead> | null;
 }
 
@@ -30,10 +32,11 @@ export function ScaDashboard({
   onFiltersReset,
   onFindingClick,
   onPageChange,
+  summary: scaSummary,
   summaryPage,
 }: ScaDashboardProps) {
   const summary = buildScaSummary(summaryPage?.items || [], summaryPage?.total || findingsPage?.total || 0);
-  const pageItems = findingsPage?.items || [];
+  const trend = scaSummary?.trend || [];
 
   return (
     <div className={styles.page}>
@@ -43,10 +46,10 @@ export function ScaDashboard({
         subtitle="Triage de CVEs detectadas en componentes, SBOM, firmware y manifiestos de dependencias."
         tools={["Grype", "OWASP DC", "CycloneDX VEX"]}
         kpis={[
-          { label: "Findings", value: formatNumber(summary.total) },
-          { label: "Criticos", value: summary.bySeverity.critical || 0, color: "var(--sev-critical)" },
-          { label: "Altos", value: summary.bySeverity.high || 0, color: "var(--sev-high)" },
-          { label: "Abiertos", value: formatNumber(summary.open), color: "var(--brand-link)" },
+          { label: "Findings", value: formatNumber(scaSummary?.totals.findings ?? summary.total) },
+          { label: "Críticos", value: scaSummary?.by_severity.critical ?? summary.bySeverity.critical ?? 0, color: "var(--sev-critical)" },
+          { label: "Altos", value: scaSummary?.by_severity.high ?? summary.bySeverity.high ?? 0, color: "var(--sev-high)" },
+          { label: "Abiertos", value: formatNumber(scaSummary?.totals.active ?? summary.open), color: "var(--brand-link)" },
           { label: "Runtime", value: formatNumber(summary.runtime) },
           { label: "Con fix", value: formatNumber(summary.fixAvailable), color: "var(--ok)" },
         ]}
@@ -115,18 +118,11 @@ export function ScaDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Politica</span>
-                  <h2>Aceptacion de riesgo</h2>
+                  <span className={styles.eyebrow}>Tendencia</span>
+                  <h2>Ejecuciones, 30 dias</h2>
                 </div>
               </div>
-              <div className={styles.policyGrid}>
-                <span>Criticos con impacto</span>
-                <strong>{summary.bySeverity.critical || 0}</strong>
-                <span>Producto</span>
-                <strong>{summary.productImpact}</strong>
-                <span>Findings visibles</span>
-                <strong>{pageItems.length}</strong>
-              </div>
+              <SastTrendChart points={trend} ariaLabelPrefix="SCA" />
             </article>
           </>
         }

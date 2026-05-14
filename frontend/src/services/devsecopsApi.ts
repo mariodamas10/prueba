@@ -22,7 +22,9 @@ import type {
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -190,6 +192,14 @@ export function listScaFindings(
   );
 }
 
+export function getScaSummary(executionId: string, options: RequestOptions = {}): Promise<ScaSummary> {
+  return apiGet<ScaSummary>(`/executions/${executionId}/sca/summary`, { signal: options.signal });
+}
+
+export function getScaFinding(findingId: string, options: RequestOptions = {}): Promise<ScaFindingRead> {
+  return apiGet<ScaFindingRead>(`/executions/findings/sca/${findingId}`, { signal: options.signal });
+}
+
 export function updateScaFindingTriage(
   findingId: string,
   payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
@@ -198,4 +208,16 @@ export function updateScaFindingTriage(
   return apiPatch<ScaFindingRead>(`/executions/findings/sca/${findingId}/triage`, payload, {
     signal: options.signal,
   });
+}
+
+export function getScaFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<ScaFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<ScaFindingHistoryItem[]>(`/executions/findings/sca/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
+  );
 }

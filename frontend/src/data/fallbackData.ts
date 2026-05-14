@@ -623,6 +623,8 @@ function scaFinding(
     reviewed_by: null,
     reviewed_at: null,
     evidence: "SBOM component correlated with vulnerability intelligence bundle.",
+    fingerprint: `fallback-sca:${component.name}:${component.version || "unknown"}:${vulnerabilityId}`,
+    fingerprint_algorithm: "fallback",
   };
 }
 

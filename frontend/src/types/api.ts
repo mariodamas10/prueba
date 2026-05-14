@@ -35,6 +35,11 @@ export type {
 } from "./sast";
 export type {
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
+  ScaSummaryMetrics,
+  ScaSummaryTotals,
+  ScaTrendPoint,
   VulnerabilityRead,
 } from "./sca";

@@ -5,12 +5,26 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.repositories.sca_analytics_repository import ScaAnalyticsRepository
 from app.repositories.sca_repository import ScaRepository
 from app.schemas.common import Page
-from app.schemas.sca import ScaFindingRead, ScaFindingTriageUpdate
+from app.schemas.sca import (
+    ScaFindingHistoryItem,
+    ScaFindingRead,
+    ScaFindingTriageUpdate,
+    ScaSummary,
+)
 
 
 router = APIRouter(prefix="/executions")
+
+
+@router.get("/{execution_id}/sca/summary", response_model=ScaSummary)
+def get_sca_summary(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> ScaSummary:
+    return ScaSummary.model_validate(ScaAnalyticsRepository(db).get_summary(execution_id))
 
 
 @router.get("/{execution_id}/findings/sca", response_model=Page[ScaFindingRead])
@@ -49,6 +63,14 @@ def list_sca_findings(
     )
 
 
+@router.get("/findings/sca/{finding_id}", response_model=ScaFindingRead)
+def get_sca_finding(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> ScaFindingRead:
+    return ScaFindingRead.model_validate(ScaRepository(db).get_finding(finding_id))
+
+
 @router.patch("/findings/sca/{finding_id}/triage", response_model=ScaFindingRead)
 def update_sca_finding_triage(
     finding_id: UUID,
@@ -65,3 +87,14 @@ def update_sca_finding_triage(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ScaFindingRead.model_validate(item)
+
+
+@router.get("/findings/sca/{finding_id}/history", response_model=list[ScaFindingHistoryItem])
+def get_sca_finding_history(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> list[ScaFindingHistoryItem]:
+    return [
+        ScaFindingHistoryItem.model_validate(item)
+        for item in ScaRepository(db).finding_history(finding_id)
+    ]

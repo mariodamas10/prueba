@@ -38,6 +38,8 @@ class ScaFindingRead(OrmModel):
     reviewed_by: str | None
     reviewed_at: datetime | None
     evidence: str | None
+    fingerprint: str | None
+    fingerprint_algorithm: str | None
 
 
 class ScaFindingTriageUpdate(OrmModel):
@@ -52,3 +54,51 @@ class ScaFindingTriageUpdate(OrmModel):
     ]
     comment: str | None = None
     reviewed_by: str | None = None
+
+
+class ScaFindingHistoryItem(OrmModel):
+    finding_id: UUID
+    execution_id: UUID
+    build_number: int | None
+    branch: str | None
+    commit_sha: str | None
+    started_at: datetime
+    status: str
+    component_name: str
+    component_version: str | None
+    vulnerability_id: str
+
+
+class ScaSummaryTotals(OrmModel):
+    findings: int
+    active: int
+    critical: int
+    high: int
+
+
+class ScaSummaryMetrics(OrmModel):
+    new: int
+    persistent: int
+    fixed: int
+    reopened: int
+    reviewed: int
+    false_positive: int
+
+
+class ScaTrendPoint(OrmModel):
+    date: str
+    execution_id: UUID
+    build_number: int | None
+    total: int
+    active: int
+    critical: int
+    high: int
+    new: int
+    fixed: int
+
+
+class ScaSummary(OrmModel):
+    totals: ScaSummaryTotals
+    by_severity: dict[str, int]
+    metrics: ScaSummaryMetrics
+    trend: list[ScaTrendPoint]

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useApiQuery } from "../../../hooks/useApiQuery";
-import { listScaFindings } from "../../../services/devsecopsApi";
+import { getScaSummary, listScaFindings } from "../../../services/devsecopsApi";
 import type { ProjectExecutionRead, ScaFindingFilters } from "../../../types/api";
 
 export function useScaData(execution: ProjectExecutionRead | null, filters: ScaFindingFilters) {
@@ -26,6 +26,12 @@ export function useScaData(execution: ProjectExecutionRead | null, filters: ScaF
     { enabled: Boolean(execution), keepPreviousData: true },
   );
 
+  const summary = useApiQuery(
+    (signal) => (execution ? getScaSummary(execution.id, { signal }) : Promise.resolve(null)),
+    [execution?.id],
+    { enabled: Boolean(execution), keepPreviousData: true },
+  );
+
   const summaryFindings = useApiQuery(
     (signal) => (
       execution
@@ -36,5 +42,5 @@ export function useScaData(execution: ProjectExecutionRead | null, filters: ScaF
     { enabled: Boolean(execution), keepPreviousData: true },
   );
 
-  return { findings, summaryFindings };
+  return { findings, summary, summaryFindings };
 }

@@ -15,11 +15,12 @@ import styles from "./SbomComponentDrawer.module.css";
 interface SbomComponentDrawerProps {
   component: SbomComponentRow | null;
   onClose: () => void;
+  onScaFindingClick: (findingId: string) => void;
 }
 
 type SbomDrawerTab = "info" | "cves";
 
-export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerProps) {
+export function SbomComponentDrawer({ component, onClose, onScaFindingClick }: SbomComponentDrawerProps) {
   const [activeTab, setActiveTab] = useState<SbomDrawerTab>("info");
 
   useEffect(() => {
@@ -45,7 +46,9 @@ export function SbomComponentDrawer({ component, onClose }: SbomComponentDrawerP
       onClose={onClose}
     >
       {activeTab === "info" ? <ComponentInfo row={component} /> : null}
-      {activeTab === "cves" ? <ComponentCves vulnerabilities={component.vulnerabilities} /> : null}
+      {activeTab === "cves" ? (
+        <ComponentCves vulnerabilities={component.vulnerabilities} onScaFindingClick={onScaFindingClick} />
+      ) : null}
     </Drawer>
   );
 }
@@ -119,7 +122,13 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
   );
 }
 
-function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerability[] }) {
+function ComponentCves({
+  vulnerabilities,
+  onScaFindingClick,
+}: {
+  vulnerabilities: ComponentVulnerability[];
+  onScaFindingClick: (findingId: string) => void;
+}) {
   if (vulnerabilities.length === 0) {
     return (
       <section className={styles.section}>
@@ -134,7 +143,19 @@ function ComponentCves({ vulnerabilities }: { vulnerabilities: ComponentVulnerab
       <span className={styles.eyebrow}>CVEs vinculados a este componente</span>
       <div className={styles.cveList}>
         {vulnerabilities.map((finding) => (
-          <article key={finding.id}>
+          <article
+            className={styles.clickableCve}
+            key={finding.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => onScaFindingClick(finding.id)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onScaFindingClick(finding.id);
+              }
+            }}
+          >
             <div>
               <strong>{finding.vulnerability_id}</strong>
               <SeverityPill severity={finding.reported_severity} />

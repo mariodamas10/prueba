@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
 import { OverviewPage } from "./features/overview/OverviewPage";
@@ -8,6 +9,7 @@ import { useHashRoute } from "./hooks/useHashRoute";
 
 export function App() {
   const { route, navigate } = useHashRoute();
+  const [pendingScaFindingId, setPendingScaFindingId] = useState<string | null>(null);
   const {
     activeExecution,
     activeProject,
@@ -38,10 +40,20 @@ export function App() {
         <SastPage execution={activeExecution} />
       ) : null}
       {route === "sbom" ? (
-        <SbomPage execution={activeExecution} />
+        <SbomPage
+          execution={activeExecution}
+          onScaFindingClick={(findingId) => {
+            setPendingScaFindingId(findingId);
+            navigate("sca");
+          }}
+        />
       ) : null}
       {route === "sca" ? (
-        <ScaPage execution={activeExecution} />
+        <ScaPage
+          execution={activeExecution}
+          pendingFindingId={pendingScaFindingId}
+          onPendingFindingHandled={() => setPendingScaFindingId(null)}
+        />
       ) : null}
     </AppShell>
   );

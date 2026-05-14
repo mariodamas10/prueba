@@ -119,6 +119,46 @@ class ScaRepository:
         self.db.refresh(triage)
         return self._to_item(finding, triage)
 
+    def get_finding(self, finding_id: UUID) -> dict:
+        finding = self._get_finding_with_execution(finding_id)
+        triage = None
+        if finding.fingerprint is not None:
+            triage = FindingTriageRepository(self.db).get_by_fingerprints(
+                project_id=finding.tool_run.execution.project_id,
+                finding_type=FINDING_TYPE_SCA,
+                fingerprints=[finding.fingerprint],
+            ).get(finding.fingerprint)
+        return self._to_item(finding, triage)
+
+    def finding_history(self, finding_id: UUID) -> list[dict]:
+        finding = self._get_finding_with_execution(finding_id)
+        if finding.fingerprint is None:
+            return []
+
+        project_id = finding.tool_run.execution.project_id
+        triage = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=project_id,
+            finding_type=FINDING_TYPE_SCA,
+            fingerprints=[finding.fingerprint],
+        ).get(finding.fingerprint)
+        statement = (
+            select(ScaFinding)
+            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .options(
+                joinedload(ScaFinding.tool_run).joinedload(ToolRun.execution),
+                joinedload(ScaFinding.component),
+                joinedload(ScaFinding.vulnerability),
+            )
+            .where(
+                AnalysisExecution.project_id == project_id,
+                ScaFinding.fingerprint == finding.fingerprint,
+            )
+            .order_by(AnalysisExecution.started_at, ScaFinding.id)
+        )
+        items = self.db.scalars(statement).unique().all()
+        return [self._to_history_item(item, triage) for item in items]
+
     @staticmethod
     def _build_id_statement(
         execution_id: UUID,
@@ -234,4 +274,22 @@ class ScaRepository:
             "reviewed_by": triage.reviewed_by if triage else None,
             "reviewed_at": triage.reviewed_at if triage else None,
             "evidence": finding.evidence,
+            "fingerprint": finding.fingerprint,
+            "fingerprint_algorithm": finding.fingerprint_algorithm,
+        }
+
+    @staticmethod
+    def _to_history_item(finding: ScaFinding, triage: FindingTriage | None = None) -> dict:
+        execution = finding.tool_run.execution
+        return {
+            "finding_id": finding.id,
+            "execution_id": execution.id,
+            "build_number": execution.build_number,
+            "branch": execution.branch,
+            "commit_sha": execution.commit_sha,
+            "started_at": execution.started_at,
+            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "component_name": finding.component.name,
+            "component_version": finding.component.version,
+            "vulnerability_id": finding.vulnerability.vulnerability_id,
         }

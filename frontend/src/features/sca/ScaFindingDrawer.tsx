@@ -8,6 +8,7 @@ import { ReviewStatusIndicator } from "../sbom/ReviewStatusIndicator";
 import { updateScaFindingTriage } from "../../services/devsecopsApi";
 import { ApiError } from "../../services/apiClient";
 import type { FindingStatus, ScaFindingRead } from "../../types/api";
+import { ScaFindingHistory } from "./ScaFindingHistory";
 import {
   formatComponentRole,
   formatDetectionPhase,
@@ -27,7 +28,7 @@ interface ScaFindingDrawerProps {
   onFindingUpdate: (finding: ScaFindingRead) => void;
 }
 
-type ScaDrawerTab = "detail" | "component" | "references";
+type ScaDrawerTab = "detail" | "component" | "references" | "history";
 
 export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<ScaDrawerTab>("detail");
@@ -66,6 +67,7 @@ export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindi
         { id: "detail", label: "Detalle" },
         { id: "component", label: "Componente" },
         { id: "references", label: "Referencias", count: referenceCount(finding) },
+        { id: "history", label: "Historial" },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as ScaDrawerTab)}
@@ -82,6 +84,7 @@ export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindi
       {activeTab === "detail" ? <FindingDetail finding={finding} /> : null}
       {activeTab === "component" ? <ComponentDetail finding={finding} /> : null}
       {activeTab === "references" ? <ReferenceList finding={finding} /> : null}
+      {activeTab === "history" ? <ScaFindingHistory finding={finding} /> : null}
     </Drawer>
   );
 }

@@ -8,6 +8,7 @@ type TrendMetric = "active" | "new" | "fixed";
 
 interface SastTrendChartProps {
   points: SastTrendPoint[];
+  ariaLabelPrefix?: string;
 }
 
 const trendMetrics: Array<{
@@ -20,7 +21,7 @@ const trendMetrics: Array<{
   { key: "fixed", label: "Corregidos", tone: "medium" },
 ];
 
-export function SastTrendChart({ points }: SastTrendChartProps) {
+export function SastTrendChart({ points, ariaLabelPrefix = "SAST" }: SastTrendChartProps) {
   const [metric, setMetric] = useState<TrendMetric>("active");
   const selectedMetric = trendMetrics.find((item) => item.key === metric) || trendMetrics[0];
   const latestPoint = points.length > 0 ? points[points.length - 1] : null;
@@ -36,7 +37,7 @@ export function SastTrendChart({ points }: SastTrendChartProps) {
 
   return (
     <div className={styles.chart}>
-      <div className={styles.metricSwitch} role="group" aria-label="Métrica de tendencia SAST">
+      <div className={styles.metricSwitch} role="group" aria-label={`Métrica de tendencia ${ariaLabelPrefix}`}>
         {trendMetrics.map((item) => (
           <button
             aria-pressed={metric === item.key}
@@ -52,7 +53,7 @@ export function SastTrendChart({ points }: SastTrendChartProps) {
       </div>
 
       <Sparkline
-        ariaLabel={`Tendencia SAST de ${selectedMetric.label.toLowerCase()}`}
+        ariaLabel={`Tendencia ${ariaLabelPrefix} de ${selectedMetric.label.toLowerCase()}`}
         data={data}
         height={96}
         labels={labels}
@@ -60,7 +61,7 @@ export function SastTrendChart({ points }: SastTrendChartProps) {
           const point = points[index];
           const build = point && point.build_number !== null ? `Build #${point.build_number}` : "Ejecución";
           return {
-            title: point ? `${point.date} · ${build}` : selectedMetric.label,
+            title: point ? `${point.date} - ${build}` : selectedMetric.label,
             value: `${formatNumber(value)} ${selectedMetric.label.toLowerCase()}`,
             meta: point ? `${formatNumber(point.total)} hallazgos totales` : undefined,
           };

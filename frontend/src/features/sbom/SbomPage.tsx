@@ -7,6 +7,7 @@ import { useSbomData } from "./hooks/useSbomData";
 
 interface SbomPageProps {
   execution: ProjectExecutionRead | null;
+  onScaFindingClick: (findingId: string) => void;
 }
 
 const initialFilters: ComponentFilters = {
@@ -14,7 +15,7 @@ const initialFilters: ComponentFilters = {
   page_size: 10,
 };
 
-export function SbomPage({ execution }: SbomPageProps) {
+export function SbomPage({ execution, onScaFindingClick }: SbomPageProps) {
   const [filters, setFilters] = useState<ComponentFilters>(initialFilters);
   const [selectedComponent, setSelectedComponent] = useState<SbomComponentRow | null>(null);
   const { summary, components } = useSbomData(execution, filters);
@@ -34,7 +35,11 @@ export function SbomPage({ execution }: SbomPageProps) {
         onComponentClick={setSelectedComponent}
         onFiltersChange={setFilters}
       />
-      <SbomComponentDrawer component={selectedComponent} onClose={() => setSelectedComponent(null)} />
+      <SbomComponentDrawer
+        component={selectedComponent}
+        onClose={() => setSelectedComponent(null)}
+        onScaFindingClick={onScaFindingClick}
+      />
     </>
   );
 }
