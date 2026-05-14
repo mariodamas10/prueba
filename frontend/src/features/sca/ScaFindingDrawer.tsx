@@ -92,9 +92,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
       <section className={styles.summaryGrid}>
         <article>
           <span>Severidad</span>
-          <div className={styles.summaryPill}>
-            <SeverityPill severity={finding.reported_severity} />
-          </div>
+          <strong className={styles.severityValue}>{formatSeverityLabel(finding.reported_severity)}</strong>
           <small>base {formatSeverityLabel(finding.vulnerability.base_severity)}</small>
         </article>
         <article>
@@ -107,6 +105,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
             title="EPSS"
             body="Exploit Prediction Scoring System: estima la probabilidad de explotacion activa de una vulnerabilidad en los proximos días."
             meta="Se muestra como porcentaje; el percentil compara la CVE frente al resto del catálogo."
+            placement="bottomStart"
             tone="warn"
           >
             <span>EPSS</span>

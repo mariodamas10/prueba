@@ -24,7 +24,6 @@
 
 .tooltip {
   position: absolute;
-  bottom: calc(100% + 10px);
   left: -10px;
   z-index: 10;
   display: grid;
@@ -43,9 +42,17 @@
   white-space: normal;
 }
 
+.topStart .tooltip {
+  bottom: calc(100% + 10px);
+}
+
+.bottomStart .tooltip {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
 .tooltip::after {
   position: absolute;
-  bottom: -6px;
   left: 18px;
   width: 10px;
   height: 10px;
@@ -54,6 +61,19 @@
   border-bottom: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
   content: "";
   transform: rotate(45deg);
+}
+
+.topStart .tooltip::after {
+  bottom: -6px;
+}
+
+.bottomStart .tooltip::after {
+  top: -6px;
+  bottom: auto;
+  border-top: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
+  border-left: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
+  border-right: 0;
+  border-bottom: 0;
 }
 
 .tooltip::before {

@@ -6,12 +6,24 @@ interface InfoTooltipProps {
   body: string;
   meta?: string;
   tone?: "default" | "ok" | "warn";
+  placement?: "topStart" | "bottomStart";
   children: ReactNode;
 }
 
-export function InfoTooltip({ title, body, meta, tone = "default", children }: InfoTooltipProps) {
+export function InfoTooltip({
+  title,
+  body,
+  meta,
+  tone = "default",
+  placement = "topStart",
+  children,
+}: InfoTooltipProps) {
   return (
-    <span className={`${styles.host} ${styles[tone]}`} aria-label={`${title}: ${body}`} tabIndex={0}>
+    <span
+      className={`${styles.host} ${styles[tone]} ${styles[placement]}`}
+      aria-label={`${title}: ${body}`}
+      tabIndex={0}
+    >
       {children}
       <span className={styles.tooltip} role="tooltip">
         <span className={styles.tooltipTitle}>{title}</span>
