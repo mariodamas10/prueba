@@ -1,13 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.repositories.sca_repository import ScaRepository
 from app.schemas.common import Page
-from app.schemas.sca import ScaFindingRead
+from app.schemas.sca import ScaFindingRead, ScaFindingTriageUpdate
 
 
 router = APIRouter(prefix="/executions")
@@ -47,3 +47,21 @@ def list_sca_findings(
         page_size=page_size,
         total=total,
     )
+
+
+@router.patch("/findings/sca/{finding_id}/triage", response_model=ScaFindingRead)
+def update_sca_finding_triage(
+    finding_id: UUID,
+    payload: ScaFindingTriageUpdate,
+    db: Annotated[Session, Depends(get_db)],
+) -> ScaFindingRead:
+    try:
+        item = ScaRepository(db).update_triage(
+            finding_id=finding_id,
+            status=payload.status,
+            comment=payload.comment,
+            reviewed_by=payload.reviewed_by,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ScaFindingRead.model_validate(item)

@@ -293,6 +293,8 @@ class ScaFinding(Base):
     product_impact: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_available: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_versions: Mapped[str | None] = mapped_column(Text)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
     evidence: Mapped[str | None] = mapped_column(Text)
 

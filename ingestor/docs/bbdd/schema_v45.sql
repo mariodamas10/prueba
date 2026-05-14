@@ -330,6 +330,8 @@ CREATE TABLE sca_finding (
     product_impact        BOOLEAN         NOT NULL DEFAULT FALSE,
     fix_available         BOOLEAN         NOT NULL DEFAULT FALSE,
     fix_versions          TEXT,
+    fingerprint           CHAR(64),
+    fingerprint_algorithm VARCHAR(120),
     status                finding_status  NOT NULL DEFAULT 'new',
     evidence              TEXT
 );
@@ -339,6 +341,8 @@ COMMENT ON COLUMN sca_finding.product_impact    IS 'FALSE cuando component_role=
 COMMENT ON COLUMN sca_finding.reported_severity IS 'Severidad reportada por la herramienta; puede diferir de vulnerability.base_severity por la versión de la BD usada.';
 COMMENT ON COLUMN sca_finding.match_type        IS 'Tipo de coincidencia de la herramienta: exact, cpe, purl, etc.';
 COMMENT ON COLUMN sca_finding.fix_versions      IS 'Versiones que corrigen la vulnerabilidad, tal como las reporta la herramienta. Texto libre separado por comas.';
+COMMENT ON COLUMN sca_finding.fingerprint       IS 'Identidad estable del hallazgo SCA entre ejecuciones. Se calcula con vulnerabilidad, componente normalizado, fase y tipo de coincidencia.';
+COMMENT ON COLUMN sca_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint SCA.';
 
 -- ============================================================
 -- sast_finding
@@ -574,6 +578,7 @@ CREATE INDEX idx_scaf_component ON sca_finding (product_component_id);
 CREATE INDEX idx_scaf_vuln      ON sca_finding (vulnerability_id);
 CREATE INDEX idx_scaf_impact    ON sca_finding (product_impact);
 CREATE INDEX idx_scaf_status    ON sca_finding (status);
+CREATE INDEX idx_scaf_fingerprint ON sca_finding (fingerprint);
 
 -- sast_finding
 CREATE INDEX idx_sastf_tool_run ON sast_finding (tool_run_id);

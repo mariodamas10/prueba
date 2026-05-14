@@ -30,6 +30,9 @@ export interface ScaFindingRead {
   fix_available: boolean;
   fix_versions: string | null;
   status: FindingStatus;
+  triage_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   evidence: string | null;
 }
 

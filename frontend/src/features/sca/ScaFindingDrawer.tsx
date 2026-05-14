@@ -1,27 +1,38 @@
-import { ExternalLink, FileWarning } from "lucide-react";
+import { Check, CircleSlash, ExternalLink, FileWarning, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
+import { InfoTooltip } from "../../components/ui/InfoTooltip";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import { StatusPill } from "../../components/ui/StatusPill";
-import type { ScaFindingRead } from "../../types/api";
+import { ReviewStatusIndicator } from "../sbom/ReviewStatusIndicator";
+import { updateScaFindingTriage } from "../../services/devsecopsApi";
+import { ApiError } from "../../services/apiClient";
+import type { FindingStatus, ScaFindingRead } from "../../types/api";
 import {
+  formatComponentRole,
   formatDetectionPhase,
   formatFixVersions,
+  formatFullComponentVersion,
+  formatMatchType,
   formatPercent,
+  formatScaStatus,
+  formatSeverityLabel,
   formatScore,
-  formatComponentVersion,
 } from "./lib/scaSelectors";
 import styles from "./ScaFindingDrawer.module.css";
 
 interface ScaFindingDrawerProps {
   finding: ScaFindingRead | null;
   onClose: () => void;
+  onFindingUpdate: (finding: ScaFindingRead) => void;
 }
 
 type ScaDrawerTab = "detail" | "component" | "references";
 
-export function ScaFindingDrawer({ finding, onClose }: ScaFindingDrawerProps) {
+export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<ScaDrawerTab>("detail");
+  const [triageSaving, setTriageSaving] = useState(false);
+  const [triageError, setTriageError] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveTab("detail");
@@ -29,10 +40,27 @@ export function ScaFindingDrawer({ finding, onClose }: ScaFindingDrawerProps) {
 
   if (!finding) return null;
 
+  const applyTriage = async (status: FindingStatus) => {
+    setTriageSaving(true);
+    setTriageError(null);
+    try {
+      const updated = await updateScaFindingTriage(finding.id, { status });
+      onFindingUpdate(updated);
+    } catch (reason) {
+      setTriageError(
+        reason instanceof ApiError
+          ? reason.message
+          : "No se pudo actualizar el estado del hallazgo.",
+      );
+    } finally {
+      setTriageSaving(false);
+    }
+  };
+
   return (
     <Drawer
       title={finding.vulnerability.vulnerability_id}
-      subtitle={`${finding.component.name}@${formatComponentVersion(finding.component.version)} - ${finding.tool_name}`}
+      subtitle={`${finding.component.name}@${formatFullComponentVersion(finding.component.version)} - ${finding.tool_name}`}
       icon={FileWarning}
       tabs={[
         { id: "detail", label: "Detalle" },
@@ -41,7 +69,14 @@ export function ScaFindingDrawer({ finding, onClose }: ScaFindingDrawerProps) {
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as ScaDrawerTab)}
-      footer={<DrawerFooter finding={finding} />}
+      footer={
+        <DrawerFooter
+          disabled={triageSaving}
+          error={triageError}
+          finding={finding}
+          onApplyTriage={applyTriage}
+        />
+      }
       onClose={onClose}
     >
       {activeTab === "detail" ? <FindingDetail finding={finding} /> : null}
@@ -57,8 +92,10 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
       <section className={styles.summaryGrid}>
         <article>
           <span>Severidad</span>
-          <strong>{finding.reported_severity}</strong>
-          <small>base {finding.vulnerability.base_severity}</small>
+          <div className={styles.summaryPill}>
+            <SeverityPill severity={finding.reported_severity} />
+          </div>
+          <small>base {formatSeverityLabel(finding.vulnerability.base_severity)}</small>
         </article>
         <article>
           <span>CVSS</span>
@@ -66,7 +103,14 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
           <small>risk {formatScore(finding.vulnerability.risk_score)}</small>
         </article>
         <article>
-          <span>EPSS</span>
+          <InfoTooltip
+            title="EPSS"
+            body="Exploit Prediction Scoring System: estima la probabilidad de explotacion activa de una vulnerabilidad en los proximos días."
+            meta="Se muestra como porcentaje; el percentil compara la CVE frente al resto del catálogo."
+            tone="warn"
+          >
+            <span>EPSS</span>
+          </InfoTooltip>
           <strong>{formatPercent(finding.vulnerability.epss_score)}</strong>
           <small>pctl {formatPercent(finding.vulnerability.epss_percentile)}</small>
         </article>
@@ -94,19 +138,23 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
             <dd>{finding.vulnerability.source}</dd>
           </div>
           <div>
-            <dt>Match</dt>
-            <dd>{finding.match_type || "-"}</dd>
+            <dt>Tipo de coincidencia</dt>
+            <dd>{formatMatchType(finding.match_type)}</dd>
           </div>
           <div>
             <dt>Fase</dt>
             <dd>{formatDetectionPhase(finding.detection_phase)}</dd>
           </div>
           <div>
+            <dt>Risk score</dt>
+            <dd>{formatScore(finding.vulnerability.risk_score, 2)}</dd>
+          </div>
+          <div>
             <dt>CWE</dt>
             <dd>{finding.vulnerability.cwe_ids || "-"}</dd>
           </div>
           <div>
-            <dt>Fija en</dt>
+            <dt>Fix Version</dt>
             <dd>{formatFixVersions(finding)}</dd>
           </div>
           <div>
@@ -130,11 +178,11 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
         </div>
         <div>
           <dt>Version</dt>
-          <dd>{formatComponentVersion(finding.component.version)}</dd>
+          <dd>{formatFullComponentVersion(finding.component.version)}</dd>
         </div>
         <div>
           <dt>Rol</dt>
-          <dd>{finding.component.component_role}</dd>
+          <dd>{formatComponentRole(finding.component.component_role)}</dd>
         </div>
         <div>
           <dt>Build</dt>
@@ -154,7 +202,10 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
         </div>
         <div>
           <dt>Confianza</dt>
-          <dd>{finding.component.confidence}</dd>
+          <dd className={styles.confidenceCell}>
+            <span>{finding.component.confidence}</span>
+            <ReviewStatusIndicator component={finding.component} />
+          </dd>
         </div>
       </dl>
     </section>
@@ -183,15 +234,49 @@ function ReferenceList({ finding }: { finding: ScaFindingRead }) {
   );
 }
 
-function DrawerFooter({ finding }: { finding: ScaFindingRead }) {
+function DrawerFooter({
+  disabled,
+  error,
+  finding,
+  onApplyTriage,
+}: {
+  disabled: boolean;
+  error: string | null;
+  finding: ScaFindingRead;
+  onApplyTriage: (status: FindingStatus) => void;
+}) {
   return (
     <div className={styles.footer}>
-      <span>
-        Estado: <strong>{finding.status}</strong>
-      </span>
-      <span>
-        Remediacion: <strong>{formatFixVersions(finding)}</strong>
-      </span>
+      <span>Estado: <strong>{formatScaStatus(finding.status)}</strong>{error ? ` - ${error}` : ""}</span>
+      <div className={styles.footerActions}>
+        <button
+          className={styles.buttonGhost}
+          type="button"
+          disabled={disabled}
+          onClick={() => onApplyTriage("false_positive")}
+        >
+          <CircleSlash size={14} aria-hidden="true" />
+          Falso positivo
+        </button>
+        <button
+          className={styles.buttonGhost}
+          type="button"
+          disabled={disabled}
+          onClick={() => onApplyTriage("accepted_risk")}
+        >
+          <ShieldCheck size={14} aria-hidden="true" />
+          Aceptar riesgo
+        </button>
+        <button
+          className={styles.button}
+          type="button"
+          disabled={disabled}
+          onClick={() => onApplyTriage("confirmed")}
+        >
+          <Check size={14} aria-hidden="true" />
+          Revisado
+        </button>
+      </div>
     </div>
   );
 }

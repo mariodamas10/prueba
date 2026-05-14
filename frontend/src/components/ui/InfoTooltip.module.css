@@ -1,0 +1,98 @@
+.host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  --tooltip-tone: var(--fg-muted);
+  --tooltip-tone-bg: color-mix(in srgb, var(--fg-muted) 18%, transparent);
+}
+
+.host:focus-visible {
+  outline: none;
+}
+
+.ok {
+  --tooltip-tone: var(--ok);
+  --tooltip-tone-bg: var(--ok-bg);
+}
+
+.warn {
+  --tooltip-tone: var(--sev-medium);
+  --tooltip-tone-bg: var(--sev-medium-bg);
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: -10px;
+  z-index: 10;
+  display: grid;
+  width: 260px;
+  gap: 4px;
+  padding: 10px 11px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--surface-3) 94%, black);
+  border: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
+  border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .35);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity .12s ease, transform .12s ease;
+  white-space: normal;
+}
+
+.tooltip::after {
+  position: absolute;
+  bottom: -6px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  background: color-mix(in srgb, var(--surface-3) 94%, black);
+  border-right: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
+  border-bottom: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
+  content: "";
+  transform: rotate(45deg);
+}
+
+.tooltip::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--tooltip-tone-bg), transparent 45%);
+  border-radius: inherit;
+  content: "";
+  opacity: .28;
+  pointer-events: none;
+}
+
+.tooltip > * {
+  position: relative;
+  z-index: 1;
+}
+
+.tooltip strong {
+  color: var(--tooltip-tone);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.tooltip small,
+.tooltipTitle {
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.tooltipTitle {
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.host:hover .tooltip,
+.host:focus-visible .tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}

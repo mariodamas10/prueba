@@ -55,7 +55,7 @@ export function ScaFindingsTable({ page, onFindingClick, onPageChange }: ScaFind
           <span>EPSS</span>
           <span>Alcance</span>
           <span>Estado</span>
-          <span>Fija en</span>
+          <span>Fix Version</span>
         </div>
         {page.items.map((finding) => {
           const version = formatComponentVersion(finding.component.version);
@@ -84,7 +84,7 @@ export function ScaFindingsTable({ page, onFindingClick, onPageChange }: ScaFind
               <span>
                 <SeverityPill severity={finding.reported_severity} />
               </span>
-              <span className={isHighSignalSeverity(finding.reported_severity) ? styles.scoreHot : styles.mono}>
+              <span className={isHighSignalSeverity(finding.reported_severity) ? styles.cvssHot : styles.cvss}>
                 {formatScore(finding.vulnerability.cvss_score)}
               </span>
               <span className={styles.mono}>{formatPercent(finding.vulnerability.epss_score)}</span>

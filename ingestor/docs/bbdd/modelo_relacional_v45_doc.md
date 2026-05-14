@@ -237,6 +237,8 @@ El campo `product_impact` es crítico: vale `FALSE` cuando el componente tiene `
 | `product_impact` | BOOLEAN | No | FALSE para fixtures SCA y componentes no incluidos en el producto |
 | `fix_available` | BOOLEAN | No | TRUE si la herramienta ha identificado una versión que corrige la vulnerabilidad |
 | `fix_versions` | TEXT | Sí | Versiones de corrección, separadas por coma |
+| `fingerprint` | CHAR(64) | SÃ­ | Identidad estable del hallazgo SCA entre ejecuciones |
+| `fingerprint_algorithm` | VARCHAR(120) | SÃ­ | Algoritmo usado para calcular el fingerprint |
 | `status` | finding_status | No | Estado del hallazgo en el ciclo de triaje |
 | `evidence` | TEXT | Sí | Evidencia adicional proporcionada por la herramienta |
 

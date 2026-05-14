@@ -67,16 +67,12 @@
 .filterField input,
 .filterField select {
   width: 170px;
-  height: 32px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 8px;
   color: var(--fg);
   background: var(--surface-2);
   border: 1px solid var(--border-2);
   border-radius: var(--radius);
-}
-
-.filterField select {
-  appearance: none;
 }
 
 .search input:focus,

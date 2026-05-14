@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from hashlib import sha256
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,8 @@ from .models import NormalizedComponent, NormalizedComponentSet, NormalizedScaFi
 from .tool_catalog import RunKeys
 
 logger = logging.getLogger(__name__)
+
+SCA_FINGERPRINT_ALGORITHM = "sca-v1:component-vulnerability-phase-match:sha256"
 
 
 @dataclass(frozen=True)
@@ -312,8 +315,32 @@ def _persist_sca_findings(
             product_impact=product_impact,
             fix_available=finding.fix_available,
             fix_versions=finding.fix_versions,
+            fingerprint=finding.fingerprint or sca_fingerprint(component, finding),
+            fingerprint_algorithm=finding.fingerprint_algorithm or SCA_FINGERPRINT_ALGORITHM,
             evidence=finding.evidence,
         )
+
+
+def sca_fingerprint(component: NormalizedComponent, finding: NormalizedScaFinding) -> str:
+    component_identity = (
+        component.purl
+        or component.cpe
+        or f"name:{component.name}|version:{component.version or 'unknown'}"
+    )
+    seed = "|".join(
+        [
+            "sca",
+            _fingerprint_part(finding.vulnerability_key),
+            _fingerprint_part(component_identity),
+            _fingerprint_part(finding.detection_phase),
+            _fingerprint_part(finding.match_type),
+        ]
+    )
+    return sha256(seed.encode("utf-8")).hexdigest()
+
+
+def _fingerprint_part(value: str | None) -> str:
+    return " ".join((value or "unknown").strip().lower().split())
 
 
 def _persist_sast_findings(

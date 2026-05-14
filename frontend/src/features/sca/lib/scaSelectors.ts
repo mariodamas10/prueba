@@ -1,5 +1,5 @@
 import type { FindingStatus, ScaFindingRead, Severity } from "../../../types/api";
-import { severityOrder } from "../../../utils/severity";
+import { normalizeSeverity, severityLabels, severityOrder } from "../../../utils/severity";
 
 export interface ScaSummary {
   total: number;
@@ -71,10 +71,50 @@ export function formatScaStatus(status: string): string {
   return match?.label || formatToken(status);
 }
 
-export function formatComponentVersion(version: string | null | undefined): string {
+export function formatSeverityLabel(severity: string): string {
+  const normalized = normalizeSeverity(severity);
+  return severityLabels[normalized] || formatToken(severity);
+}
+
+export function formatComponentVersion(version: string | null | undefined, maxLength = 18): string {
   const normalized = (version || "").trim();
   if (!normalized || normalized.toLowerCase().replace(/[-\s.]+/g, "_") === "unknown_version") return "-";
-  return normalized.length > 18 ? `${normalized.slice(0, 15)}...` : normalized;
+  if (normalized.length <= maxLength) return normalized;
+  return maxLength <= 3 ? normalized.slice(0, maxLength) : `${normalized.slice(0, maxLength - 3)}...`;
+}
+
+export function formatFullComponentVersion(version: string | null | undefined): string {
+  const normalized = (version || "").trim();
+  if (!normalized || normalized.toLowerCase().replace(/[-\s.]+/g, "_") === "unknown_version") return "-";
+  return normalized;
+}
+
+export function formatComponentRole(role: string): string {
+  const labels: Record<string, string> = {
+    product_dependency: "Dependencia de producto",
+    optional_dependency: "Dependencia opcional",
+    dev_dependency: "Dependencia de desarrollo",
+    transitive_dependency: "Dependencia transitiva",
+    runtime_dependency: "Dependencia runtime",
+    build_tool: "Herramienta de build",
+    sca_validation_fixture: "Fixture de validacion SCA",
+    unknown: "Desconocido",
+  };
+  return labels[normalizeToken(role)] || formatToken(role);
+}
+
+export function formatMatchType(matchType: string | null | undefined): string {
+  const normalized = normalizeToken(matchType || "unknown");
+  const labels: Record<string, string> = {
+    exact_direct_match: "Coincidencia exacta directa",
+    exact_indirect_match: "Coincidencia exacta transitiva",
+    dependency_check: "Dependency-Check",
+    cpe_match: "Coincidencia CPE",
+    purl_match: "Coincidencia pURL",
+    bom_ref: "Referencia SBOM",
+    unknown: "Desconocida",
+  };
+  return labels[normalized] || formatToken(normalized);
 }
 
 export function formatFixVersions(finding: Pick<ScaFindingRead, "fix_available" | "fix_versions">): string {
@@ -103,9 +143,13 @@ function toSortedBars(counts: Map<string, number>): Array<{ label: string; value
 }
 
 function formatToken(value: string): string {
-  return value
+  return normalizeToken(value)
     .split("_")
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function normalizeToken(value: string): string {
+  return value.trim().toLowerCase().replace(/[-\s.]+/g, "_");
 }

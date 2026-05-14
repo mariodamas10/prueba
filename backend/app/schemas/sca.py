@@ -1,4 +1,6 @@
 from uuid import UUID
+from datetime import datetime
+from typing import Literal
 
 from app.schemas.common import OrmModel
 from app.schemas.component import ComponentBasic
@@ -32,4 +34,21 @@ class ScaFindingRead(OrmModel):
     fix_available: bool
     fix_versions: str | None
     status: str
+    triage_comment: str | None
+    reviewed_by: str | None
+    reviewed_at: datetime | None
     evidence: str | None
+
+
+class ScaFindingTriageUpdate(OrmModel):
+    status: Literal[
+        "new",
+        "confirmed",
+        "false_positive",
+        "accepted_risk",
+        "mitigated",
+        "fixed",
+        "ignored",
+    ]
+    comment: str | None = None
+    reviewed_by: str | None = None

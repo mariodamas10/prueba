@@ -1,3 +1,4 @@
+import { InfoTooltip } from "../../components/ui/InfoTooltip";
 import type { ComponentBasic } from "../../types/api";
 import { formatReviewStatus, reviewStatusExplanation } from "./lib/sbomSelectors";
 import styles from "./ReviewStatusIndicator.module.css";
@@ -17,20 +18,22 @@ export function ReviewStatusIndicator({ component }: ReviewStatusIndicatorProps)
   const label = formatReviewStatus(component.review_status);
   const explanation = reviewStatusExplanation(component);
   const criterion = isAccepted
-    ? "2 o más fuentes distintas lo confirman"
+    ? "2 o mas fuentes distintas lo confirman"
     : isNeedsReview
       ? "1 fuente distinta confirma el componente"
       : explanation;
 
   return (
-    <span className={className} aria-label={explanation} tabIndex={0}>
-      <i aria-hidden="true" />
-      {label}
-      <span className={styles.reviewTooltip} role="tooltip">
-        <span className={styles.tooltipTitle}>Criterio de revisión</span>
-        <strong>{criterion}</strong>
-        <small>Confianza {component.confidence} - {label}</small>
+    <InfoTooltip
+      body={criterion}
+      meta={`Confianza ${component.confidence} - ${label}`}
+      title="Criterio de revision"
+      tone={isAccepted ? "ok" : isNeedsReview ? "warn" : "default"}
+    >
+      <span className={className} aria-label={explanation}>
+        <i aria-hidden="true" />
+        {label}
       </span>
-    </span>
+    </InfoTooltip>
   );
 }

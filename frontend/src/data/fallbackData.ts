@@ -619,6 +619,9 @@ function scaFinding(
     fix_available: true,
     fix_versions: fixVersions.replace("Actualizar a ", ""),
     status: "new",
+    triage_comment: null,
+    reviewed_by: null,
+    reviewed_at: null,
     evidence: "SBOM component correlated with vulnerability intelligence bundle.",
   };
 }

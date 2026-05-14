@@ -117,14 +117,31 @@
   white-space: nowrap;
 }
 
-.mono,
-.scoreHot {
+.cvss,
+.cvssHot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 44px;
+  min-height: 26px;
+  padding: 3px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: 12px;
 }
 
-.scoreHot {
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.cvssHot {
   color: var(--sev-high);
+  background: var(--sev-high-bg);
+  border-color: rgba(242, 160, 66, .28);
   font-weight: 700;
 }
 

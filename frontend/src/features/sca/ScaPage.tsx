@@ -18,6 +18,12 @@ export function ScaPage({ execution }: ScaPageProps) {
     setSelectedFinding(null);
   }, [execution?.id]);
 
+  const handleFindingUpdate = (finding: ScaFindingRead) => {
+    setSelectedFinding(finding);
+    findings.reload();
+    summaryFindings.reload();
+  };
+
   return (
     <>
       <ScaDashboard
@@ -30,7 +36,11 @@ export function ScaPage({ execution }: ScaPageProps) {
         onPageChange={setPage}
         summaryPage={summaryFindings.data}
       />
-      <ScaFindingDrawer finding={selectedFinding} onClose={() => setSelectedFinding(null)} />
+      <ScaFindingDrawer
+        finding={selectedFinding}
+        onClose={() => setSelectedFinding(null)}
+        onFindingUpdate={handleFindingUpdate}
+      />
     </>
   );
 }

@@ -189,3 +189,13 @@ export function listScaFindings(
     },
   );
 }
+
+export function updateScaFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<ScaFindingRead> {
+  return apiPatch<ScaFindingRead>(`/executions/findings/sca/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
