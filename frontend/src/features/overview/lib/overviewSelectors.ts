@@ -24,12 +24,16 @@ export function buildTrend(overview: ExecutionOverview) {
   ];
 }
 
-export function buildOverviewCapabilities(overview: ExecutionOverview, onNavigateSast: () => void): Array<CapabilityCardProps & { id: string }> {
+export function buildOverviewCapabilities(
+  overview: ExecutionOverview,
+  onNavigateSast: () => void,
+  onNavigateSbom: () => void,
+): Array<CapabilityCardProps & { id: string }> {
   return [
     {
       id: "sast",
       title: "SAST",
-      subtitle: "Analisis estatico de codigo",
+      subtitle: "Análisis estático de código",
       icon: Code2,
       tools: ["CodeQL", "Coverity"],
       total: overview.totals.sast_findings,
@@ -68,6 +72,7 @@ export function buildOverviewCapabilities(overview: ExecutionOverview, onNavigat
       total: overview.totals.components,
       counts: { critical: 0, high: 0, medium: 0, low: overview.totals.components, negligible: 0 },
       meta: ["source", "binary"],
+      onOpen: onNavigateSbom,
     },
     {
       id: "sanitizers",

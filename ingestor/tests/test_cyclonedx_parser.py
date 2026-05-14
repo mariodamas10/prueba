@@ -39,3 +39,46 @@ def test_cyclonedx_preserves_component_roles(tmp_path):
     assert component.component_role == "sca_validation_fixture"
     assert component.included_in_product_build is False
     assert component.included_in_runtime_artifact is False
+
+
+def test_cyclonedx_normalizes_component_role_aliases(tmp_path):
+    payload = {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.4",
+        "components": [
+            {
+                "bom-ref": "pkg:generic/zlib@1.2.11",
+                "name": "zlib",
+                "version": "1.2.11",
+                "properties": [
+                    {"name": "devsecops:component-role", "value": "sca-validation-fixture"},
+                ],
+            },
+            {
+                "bom-ref": "pkg:github/warmcat/libwebsockets@v2.4.2",
+                "name": "libwebsockets",
+                "version": "2.4.2",
+                "properties": [
+                    {"name": "devsecops:component-role", "value": "optional dependency"},
+                ],
+            },
+            {
+                "bom-ref": "pkg:github/troydhanson/uthash@v2.1.0",
+                "name": "uthash",
+                "version": "2.1.0",
+                "properties": [
+                    {"name": "devsecops:component-role", "value": "bundled.dependency"},
+                ],
+            },
+        ],
+    }
+    path = tmp_path / "vendor.cdx.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    components = parse_cyclonedx_components(path, source_type="vendor_manifest", tool_name="vendor")
+
+    assert [component.component_role for component in components] == [
+        "sca_validation_fixture",
+        "optional_dependency",
+        "product_dependency",
+    ]

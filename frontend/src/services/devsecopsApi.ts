@@ -2,17 +2,27 @@ import {
   fallbackExecution,
   fallbackExecutionDetail,
   fallbackOverview,
+  fallbackComponentsPage,
+  fallbackComponentInventoryPage,
+  fallbackComponentInventorySummary,
+  fallbackScaPage,
   fallbackProject,
   fallbackSastPage,
   fallbackSastSummary,
 } from "../data/fallbackData";
 import type {
+  ComponentFilters,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
+  ComponentRead,
   ExecutionDetail,
   ExecutionOverview,
   FindingStatus,
   Page,
   ProjectExecutionRead,
   ProjectRead,
+  ScaFindingFilters,
+  ScaFindingRead,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -111,5 +121,71 @@ export function getSastFindingHistory(
       signal: options.signal,
     }),
     [],
+  );
+}
+
+export function getComponentInventorySummary(
+  executionId: string,
+  options: RequestOptions = {},
+): Promise<ComponentInventorySummary> {
+  return withOptionalFallback(
+    apiGet<ComponentInventorySummary>(`/executions/${executionId}/components/summary`, {
+      signal: options.signal,
+    }),
+    fallbackComponentInventorySummary,
+  );
+}
+
+export function listComponents(
+  executionId: string,
+  filters: ComponentFilters,
+  options: RequestOptions = {},
+): Promise<Page<ComponentRead>> {
+  return withOptionalFallback(
+    apiGet<Page<ComponentRead>, ComponentFilters & ApiQueryParams>(`/executions/${executionId}/components`, {
+      params: filters as ComponentFilters & ApiQueryParams,
+      signal: options.signal,
+    }),
+    {
+      ...fallbackComponentsPage,
+      page: filters.page || fallbackComponentsPage.page,
+      page_size: filters.page_size || fallbackComponentsPage.page_size,
+    },
+  );
+}
+
+export function listComponentInventory(
+  executionId: string,
+  filters: ComponentFilters,
+  options: RequestOptions = {},
+): Promise<Page<ComponentInventoryItem>> {
+  return withOptionalFallback(
+    apiGet<Page<ComponentInventoryItem>, ComponentFilters & ApiQueryParams>(
+      `/executions/${executionId}/components/enriched`,
+      { params: filters as ComponentFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackComponentInventoryPage,
+      page: filters.page || fallbackComponentInventoryPage.page,
+      page_size: filters.page_size || fallbackComponentInventoryPage.page_size,
+    },
+  );
+}
+
+export function listScaFindings(
+  executionId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<Page<ScaFindingRead>> {
+  return withOptionalFallback(
+    apiGet<Page<ScaFindingRead>, ScaFindingFilters & ApiQueryParams>(
+      `/executions/${executionId}/findings/sca`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackScaPage,
+      page: filters.page || fallbackScaPage.page,
+      page_size: filters.page_size || fallbackScaPage.page_size,
+    },
   );
 }

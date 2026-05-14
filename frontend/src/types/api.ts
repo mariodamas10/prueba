@@ -1,5 +1,15 @@
 export type { Page, UUID } from "./common";
 export type {
+  ComponentBasic,
+  ComponentFilters,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
+  ComponentRead,
+  ComponentRole,
+  ComponentVulnerability,
+  ReviewStatus,
+} from "./component";
+export type {
   BundleStatus,
   ExecutionDetail,
   ExecutionOverview,
@@ -23,3 +33,8 @@ export type {
   SastSummaryTotals,
   SastTrendPoint,
 } from "./sast";
+export type {
+  ScaFindingFilters,
+  ScaFindingRead,
+  VulnerabilityRead,
+} from "./sca";

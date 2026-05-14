@@ -115,15 +115,15 @@ function SastFindingDetail({
             <dd>{primaryLocation ? primaryLocation.file_path : "-"}</dd>
           </div>
           <div>
-            <dt>Linea</dt>
+            <dt>Línea</dt>
             <dd>{primaryLocation ? formatLineRange(primaryLocation) : "-"}</dd>
           </div>
           <div>
-            <dt>Funcion</dt>
+            <dt>Función</dt>
             <dd>{primaryLocation?.function_name || "-"}</dd>
           </div>
           <div>
-            <dt>Precision</dt>
+            <dt>Precisión</dt>
             <dd>{finding.precision || "-"}</dd>
           </div>
           <div>

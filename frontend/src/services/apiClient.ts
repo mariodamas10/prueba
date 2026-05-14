@@ -19,7 +19,7 @@ export class ApiError extends Error {
 
 function errorMessageForStatus(status: number, operation: "consultar" | "actualizar"): string {
   if (status === 401 || status === 403) {
-    return "No tienes permisos para realizar esta accion.";
+    return "No tienes permisos para realizar esta acción.";
   }
   if (status === 404) {
     return "El recurso solicitado ya no esta disponible.";
@@ -28,7 +28,7 @@ function errorMessageForStatus(status: number, operation: "consultar" | "actuali
     return "No se pudo guardar el cambio porque los datos han cambiado.";
   }
   if (status >= 500) {
-    return "El servidor no pudo procesar la solicitud. Intentalo de nuevo mas tarde.";
+    return "El servidor no pudo procesar la solicitud. Inténtalo de nuevo más tarde.";
   }
   return `No se pudo ${operation} la informacion.`;
 }

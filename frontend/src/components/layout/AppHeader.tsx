@@ -33,7 +33,7 @@ export function AppHeader({
           <span>/</span>
           <button type="button" onClick={() => onNavigate("overview")}>{project?.name || "Proyecto"}</button>
           <span>/</span>
-          <strong>{currentRoute === "sast" ? "SAST" : "Overview"}</strong>
+          <strong>{routeLabel(currentRoute)}</strong>
         </nav>
 
         <div className={styles.actions}>
@@ -53,7 +53,7 @@ export function AppHeader({
             <Play size={14} aria-hidden="true" />
             Re-ejecutar
           </button>
-          <button className={styles.bell} type="button" aria-label="Configuracion">
+          <button className={styles.bell} type="button" aria-label="Configuración">
             <Settings size={14} aria-hidden="true" />
           </button>
         </div>
@@ -156,6 +156,15 @@ function executionOptionLabel(execution: ProjectExecutionRead): string {
   const build = execution.build_number !== null ? `Build ${execution.build_number}` : "Build -";
   const startedAt = formatDateTime(execution.started_at);
   return `${startedAt} | ${build} | ${execution.execution_type} | ${shortSha(execution.commit_sha)}`;
+}
+
+function routeLabel(route: AppRoute): string {
+  const labels: Record<AppRoute, string> = {
+    overview: "Overview",
+    sast: "SAST",
+    sbom: "SBOM",
+  };
+  return labels[route];
 }
 
 function hasVulnerabilityBundle(

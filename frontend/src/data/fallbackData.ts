@@ -2,10 +2,14 @@ import type {
   ExecutionDetail,
   ExecutionOverview,
   Page,
+  ComponentRead,
+  ComponentInventoryItem,
+  ComponentInventorySummary,
   ProjectExecutionRead,
   ProjectRead,
   SastFindingRead,
   SastSummary,
+  ScaFindingRead,
 } from "../types/api";
 
 export const fallbackProject: ProjectRead = {
@@ -391,3 +395,246 @@ export const fallbackSastPage: Page<SastFindingRead> = {
     },
   ],
 };
+
+export const fallbackComponentInventorySummary: ComponentInventorySummary = {
+  components: 214,
+  direct_components: 47,
+  transitive_components: 167,
+  components_with_cve: 19,
+  components_to_review: 6,
+  coverage_percent: 98,
+  source_counts: {
+    syft_sbom: 214,
+    emba_sbom: 198,
+  },
+};
+
+export const fallbackComponentsPage: Page<ComponentRead> = {
+  page: 1,
+  page_size: 10,
+  total: 7,
+  items: [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      execution_id: fallbackExecution.id,
+      name: "openssl",
+      version: "1.1.1k",
+      purl: "pkg:generic/openssl@1.1.1k",
+      cpe: "cpe:2.3:a:openssl:openssl:1.1.1k:*:*:*:*:*:*:*",
+      component_role: "product_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.98,
+      manually_reviewed: false,
+      review_status: "needs_review",
+      notes: "Detected by Syft and EMBA.",
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      execution_id: fallbackExecution.id,
+      name: "zlib",
+      version: "1.2.11",
+      purl: "pkg:generic/zlib@1.2.11",
+      cpe: "cpe:2.3:a:zlib:zlib:1.2.11:*:*:*:*:*:*:*",
+      component_role: "product_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.96,
+      manually_reviewed: false,
+      review_status: "needs_review",
+      notes: "Runtime compression library.",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      execution_id: fallbackExecution.id,
+      name: "busybox",
+      version: "1.33.1",
+      purl: "pkg:generic/busybox@1.33.1",
+      cpe: "cpe:2.3:a:busybox:busybox:1.33.1:*:*:*:*:*:*:*",
+      component_role: "runtime_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.95,
+      manually_reviewed: false,
+      review_status: "auto_accepted",
+      notes: null,
+    },
+    {
+      id: "44444444-4444-4444-8444-444444444444",
+      execution_id: fallbackExecution.id,
+      name: "libcurl",
+      version: "7.74.0",
+      purl: "pkg:generic/libcurl@7.74.0",
+      cpe: "cpe:2.3:a:haxx:libcurl:7.74.0:*:*:*:*:*:*:*",
+      component_role: "product_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.93,
+      manually_reviewed: false,
+      review_status: "needs_review",
+      notes: null,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555555",
+      execution_id: fallbackExecution.id,
+      name: "libexpat",
+      version: "2.4.1",
+      purl: "pkg:generic/libexpat@2.4.1",
+      cpe: "cpe:2.3:a:libexpat_project:libexpat:2.4.1:*:*:*:*:*:*:*",
+      component_role: "transitive_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.91,
+      manually_reviewed: false,
+      review_status: "auto_accepted",
+      notes: null,
+    },
+    {
+      id: "66666666-6666-4666-8666-666666666666",
+      execution_id: fallbackExecution.id,
+      name: "mbedtls",
+      version: "2.28.0",
+      purl: "pkg:generic/mbedtls@2.28.0",
+      cpe: "cpe:2.3:a:arm:mbed_tls:2.28.0:*:*:*:*:*:*:*",
+      component_role: "optional_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: false,
+      confidence: 0.87,
+      manually_reviewed: false,
+      review_status: "needs_review",
+      notes: null,
+    },
+    {
+      id: "77777777-7777-4777-8777-777777777777",
+      execution_id: fallbackExecution.id,
+      name: "libxml2",
+      version: "2.9.10",
+      purl: "pkg:generic/libxml2@2.9.10",
+      cpe: "cpe:2.3:a:xmlsoft:libxml2:2.9.10:*:*:*:*:*:*:*",
+      component_role: "transitive_dependency",
+      included_in_product_build: true,
+      included_in_runtime_artifact: true,
+      confidence: 0.9,
+      manually_reviewed: false,
+      review_status: "auto_accepted",
+      notes: null,
+    },
+  ],
+};
+
+export const fallbackScaPage: Page<ScaFindingRead> = {
+  page: 1,
+  page_size: 200,
+  total: 20,
+  items: [
+    scaFinding("openssl-cve-1", fallbackComponentsPage.items[0], "CVE-2023-0286", "critical", 9.8, "Actualizar a 3.0.13"),
+    scaFinding("openssl-cve-2", fallbackComponentsPage.items[0], "CVE-2023-0464", "high", 7.5, "Actualizar a 3.0.13"),
+    scaFinding("openssl-cve-3", fallbackComponentsPage.items[0], "CVE-2023-0465", "medium", 5.3, "Actualizar a 3.0.13"),
+    scaFinding("openssl-cve-4", fallbackComponentsPage.items[0], "CVE-2023-0466", "medium", 5.3, "Actualizar a 3.0.13"),
+    scaFinding("openssl-cve-5", fallbackComponentsPage.items[0], "CVE-2023-0467", "low", 3.7, "Actualizar a 3.0.13"),
+    scaFinding("openssl-cve-6", fallbackComponentsPage.items[0], "CVE-2023-0468", "high", 7.4, "Actualizar a 3.0.13"),
+    scaFinding("zlib-cve-1", fallbackComponentsPage.items[1], "CVE-2022-37434", "high", 7.8, "Actualizar a 1.3.1"),
+    scaFinding("zlib-cve-2", fallbackComponentsPage.items[1], "CVE-2018-25032", "high", 7.5, "Actualizar a 1.3.1"),
+    scaFinding("zlib-cve-3", fallbackComponentsPage.items[1], "CVE-2023-45853", "medium", 5.9, "Actualizar a 1.3.1"),
+    scaFinding("zlib-cve-4", fallbackComponentsPage.items[1], "CVE-2016-9843", "low", 3.3, "Actualizar a 1.3.1"),
+    scaFinding("busybox-cve-1", fallbackComponentsPage.items[2], "CVE-2022-28391", "high", 7.1, "Actualizar a 1.36.1"),
+    scaFinding("busybox-cve-2", fallbackComponentsPage.items[2], "CVE-2022-30065", "high", 7.0, "Actualizar a 1.36.1"),
+    scaFinding("busybox-cve-3", fallbackComponentsPage.items[2], "CVE-2021-42386", "medium", 6.5, "Actualizar a 1.36.1"),
+    scaFinding("libcurl-cve-1", fallbackComponentsPage.items[3], "CVE-2022-27774", "high", 7.5, "Actualizar a 8.7.1"),
+    scaFinding("libcurl-cve-2", fallbackComponentsPage.items[3], "CVE-2023-38545", "high", 7.5, "Actualizar a 8.7.1"),
+    scaFinding("libcurl-cve-3", fallbackComponentsPage.items[3], "CVE-2023-46218", "medium", 5.3, "Actualizar a 8.7.1"),
+    scaFinding("libexpat-cve-1", fallbackComponentsPage.items[4], "CVE-2022-25235", "high", 7.5, "Actualizar a 2.6.2"),
+    scaFinding("libexpat-cve-2", fallbackComponentsPage.items[4], "CVE-2022-25236", "medium", 6.5, "Actualizar a 2.6.2"),
+    scaFinding("mbedtls-cve-1", fallbackComponentsPage.items[5], "CVE-2024-28960", "medium", 6.8, "Actualizar a 3.6.0"),
+    scaFinding("libxml2-cve-1", fallbackComponentsPage.items[6], "CVE-2024-25062", "medium", 6.5, "Actualizar a 2.12.6"),
+  ],
+};
+
+export const fallbackComponentInventoryPage: Page<ComponentInventoryItem> = {
+  page: fallbackComponentsPage.page,
+  page_size: fallbackComponentsPage.page_size,
+  total: fallbackComponentsPage.total,
+  items: fallbackComponentsPage.items.map((component) => {
+    const vulnerabilities = fallbackScaPage.items
+      .filter((finding) => finding.component.id === component.id)
+      .map((finding) => ({
+        id: finding.id,
+        vulnerability_id: finding.vulnerability.vulnerability_id,
+        source: finding.vulnerability.source,
+        base_severity: finding.vulnerability.base_severity,
+        reported_severity: finding.reported_severity,
+        cvss_score: finding.vulnerability.cvss_score,
+        cwe_ids: finding.vulnerability.cwe_ids,
+        description: finding.vulnerability.description,
+        data_source_url: finding.vulnerability.data_source_url,
+        detection_phase: finding.detection_phase,
+        fix_available: finding.fix_available,
+        fix_versions: finding.fix_versions,
+        status: finding.status,
+      }));
+
+    return {
+      component,
+      cve_count: vulnerabilities.length,
+      max_severity: maxFallbackSeverity(vulnerabilities.map((item) => item.reported_severity)),
+      fix_versions: Array.from(
+        new Set(vulnerabilities.flatMap((item) => (item.fix_versions ? [item.fix_versions] : []))),
+      ),
+      vulnerabilities,
+    };
+  }),
+};
+
+function scaFinding(
+  id: string,
+  component: ComponentRead,
+  vulnerabilityId: string,
+  severity: ScaFindingRead["reported_severity"],
+  cvss: number,
+  fixVersions: string,
+): ScaFindingRead {
+  return {
+    id,
+    tool_name: "grype",
+    component,
+    vulnerability: {
+      id: `${id}-vulnerability`,
+      vulnerability_id: vulnerabilityId,
+      source: "nvd",
+      base_severity: severity,
+      cvss_score: cvss,
+      epss_score: 0.18,
+      epss_percentile: 0.82,
+      cwe_ids: "CWE-119",
+      description: `${vulnerabilityId} afecta a ${component.name} ${component.version || ""}.`,
+      data_source_url: `https://nvd.nist.gov/vuln/detail/${vulnerabilityId}`,
+      reference_urls: [],
+      risk_score: cvss,
+    },
+    source_evidence_id: null,
+    reported_severity: severity,
+    detection_phase: "sbom",
+    product_impact: true,
+    match_type: "exact-direct-match",
+    fix_available: true,
+    fix_versions: fixVersions.replace("Actualizar a ", ""),
+    status: "new",
+    evidence: "SBOM component correlated with vulnerability intelligence bundle.",
+  };
+}
+
+function maxFallbackSeverity(
+  severities: ScaFindingRead["reported_severity"][],
+): ScaFindingRead["reported_severity"] | null {
+  const order: ScaFindingRead["reported_severity"][] = [
+    "critical",
+    "high",
+    "medium",
+    "low",
+    "info",
+    "negligible",
+    "unknown",
+  ];
+  if (severities.length === 0) return null;
+  return severities.sort((left, right) => order.indexOf(left) - order.indexOf(right))[0];
+}
