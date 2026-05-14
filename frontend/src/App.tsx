@@ -1,6 +1,7 @@
 import { AppShell } from "./components/layout/AppShell";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
 import { OverviewPage } from "./features/overview/OverviewPage";
+import { ScaPage } from "./features/sca/ScaPage";
 import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
@@ -30,6 +31,7 @@ export function App() {
           execution={activeExecution}
           onNavigateSast={() => navigate("sast")}
           onNavigateSbom={() => navigate("sbom")}
+          onNavigateSca={() => navigate("sca")}
         />
       ) : null}
       {route === "sast" ? (
@@ -37,6 +39,9 @@ export function App() {
       ) : null}
       {route === "sbom" ? (
         <SbomPage execution={activeExecution} />
+      ) : null}
+      {route === "sca" ? (
+        <ScaPage execution={activeExecution} />
       ) : null}
     </AppShell>
   );

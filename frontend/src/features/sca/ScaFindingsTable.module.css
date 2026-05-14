@@ -1,0 +1,136 @@
+.panel {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header strong,
+.header span {
+  display: block;
+}
+
+.header span {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.pagination {
+  display: flex;
+  gap: 6px;
+}
+
+.pagination button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.table {
+  display: grid;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 150px minmax(190px, 1fr) 104px 64px 72px 132px 116px minmax(150px, .85fr);
+  gap: 12px;
+  align-items: center;
+  min-width: 1040px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.clickable {
+  cursor: pointer;
+  transition: background .12s ease;
+}
+
+.clickable:hover,
+.clickable:focus-visible {
+  background: rgba(118, 170, 255, .06);
+  outline: none;
+}
+
+.headRow {
+  cursor: default;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.cveCell,
+.componentCell,
+.scope {
+  min-width: 0;
+}
+
+.cveCell strong,
+.cveCell small,
+.componentCell strong,
+.componentCell small,
+.scope strong,
+.scope small {
+  display: block;
+}
+
+.cveCell small,
+.componentCell small,
+.scope small {
+  overflow: hidden;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cveCell strong,
+.componentCell strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono,
+.scoreHot {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.scoreHot {
+  color: var(--sev-high);
+  font-weight: 700;
+}
+
+.fix {
+  overflow: hidden;
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

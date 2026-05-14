@@ -28,6 +28,7 @@ export function buildOverviewCapabilities(
   overview: ExecutionOverview,
   onNavigateSast: () => void,
   onNavigateSbom: () => void,
+  onNavigateSca: () => void,
 ): Array<CapabilityCardProps & { id: string }> {
   return [
     {
@@ -62,6 +63,7 @@ export function buildOverviewCapabilities(
       counts: overview.sca_by_severity,
       meta: [`${overview.totals.vulnerabilities} CVEs`, `${overview.totals.components} componentes`],
       highlighted: (overview.sca_by_severity.critical || 0) > 0,
+      onOpen: onNavigateSca,
     },
     {
       id: "sbom",

@@ -1,0 +1,163 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.summaryGrid article {
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.summaryGrid span,
+.summaryGrid small {
+  display: block;
+  color: var(--fg-muted);
+}
+
+.summaryGrid strong {
+  display: block;
+  margin: 4px 0 2px;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 20px;
+}
+
+.eyebrow {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.impact,
+.fixChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 7px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.impact {
+  color: var(--sev-high);
+  background: var(--sev-high-bg);
+  border-color: rgba(242, 160, 66, .22);
+}
+
+.fixChip {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: rgba(89, 192, 138, .22);
+}
+
+.section p {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+.kvTable {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.kvTable div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.kvTable div:last-child {
+  border-bottom: 0;
+}
+
+.kvTable dt,
+.kvTable dd {
+  margin: 0;
+  padding: 10px 13px;
+}
+
+.kvTable dt {
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+}
+
+.kvTable dd {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
+.referenceList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.referenceList a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: var(--brand-link);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.referenceList span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--fg-2);
+}
+
+.footer strong {
+  color: var(--fg);
+}
+
+@media (max-width: 640px) {
+  .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .kvTable div {
+    grid-template-columns: 1fr;
+  }
+
+  .kvTable dt {
+    border-right: 0;
+  }
+}
