@@ -28,7 +28,7 @@ interface ScaFindingDrawerProps {
   onFindingUpdate: (finding: ScaFindingRead) => void;
 }
 
-type ScaDrawerTab = "detail" | "component" | "references" | "history";
+type ScaDrawerTab = "detail" | "component" | "history" | "references";
 
 export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<ScaDrawerTab>("detail");
@@ -66,8 +66,8 @@ export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindi
       tabs={[
         { id: "detail", label: "Detalle" },
         { id: "component", label: "Componente" },
-        { id: "references", label: "Referencias", count: referenceCount(finding) },
         { id: "history", label: "Historial" },
+        { id: "references", label: "Referencias", count: referenceCount(finding) },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as ScaDrawerTab)}
@@ -83,8 +83,8 @@ export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindi
     >
       {activeTab === "detail" ? <FindingDetail finding={finding} /> : null}
       {activeTab === "component" ? <ComponentDetail finding={finding} /> : null}
-      {activeTab === "references" ? <ReferenceList finding={finding} /> : null}
       {activeTab === "history" ? <ScaFindingHistory finding={finding} /> : null}
+      {activeTab === "references" ? <ReferenceList finding={finding} /> : null}
     </Drawer>
   );
 }

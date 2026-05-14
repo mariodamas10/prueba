@@ -109,7 +109,7 @@ export function ScaDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Alcance</span>
-                  <h2>Fase de deteccion</h2>
+                  <h2>Fase de detección</h2>
                 </div>
               </div>
               <BarList items={summary.phaseCounts} />
@@ -119,7 +119,7 @@ export function ScaDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencia</span>
-                  <h2>Ejecuciones, 30 dias</h2>
+                  <h2>Ejecuciones, 30 días</h2>
                 </div>
               </div>
               <SastTrendChart points={trend} ariaLabelPrefix="SCA" />

@@ -27,7 +27,7 @@ export function InfoTooltip({
       {children}
       <span className={styles.tooltip} role="tooltip">
         <span className={styles.tooltipTitle}>{title}</span>
-        <strong>{body}</strong>
+        <span className={styles.tooltipBody}>{body}</span>
         {meta ? <small>{meta}</small> : null}
       </span>
     </span>
