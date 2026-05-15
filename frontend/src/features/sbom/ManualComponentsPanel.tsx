@@ -6,7 +6,9 @@ import type {
   ProjectRead,
 } from "../../types/api";
 import { useManualComponentActions } from "./hooks/useManualComponentActions";
+import { useManualComponentOverlaps } from "./hooks/useManualComponentOverlaps";
 import { formatComponentRole, formatComponentVersion } from "./lib/sbomSelectors";
+import { ManualComponentOverlapIndicator } from "./ManualComponentOverlapIndicator";
 import { ManualComponentModal } from "./ManualComponentModal";
 import styles from "./ManualComponentsPanel.module.css";
 
@@ -39,6 +41,7 @@ export function ManualComponentsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [modalInitialValue, setModalInitialValue] = useState<ManualComponentPayload>(emptyForm);
   const manualActions = useManualComponentActions(project, onChanged);
+  const overlaps = useManualComponentOverlaps(project, components);
   const activeCount = useMemo(() => components.filter((component) => component.enabled).length, [components]);
 
   const startCreate = () => {
@@ -128,6 +131,7 @@ export function ManualComponentsPanel({
               <span>{formatComponentVersion(component.version, 24)} - {formatComponentRole(component.component_role)}</span>
             </div>
             <div className={styles.rowActions}>
+              <ManualComponentOverlapIndicator overlap={overlaps[component.id]} />
               <button
                 type="button"
                 className={component.enabled ? styles.disableButton : styles.enableButton}

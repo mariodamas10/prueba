@@ -1,0 +1,11 @@
+.indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  color: var(--warn);
+  background: rgba(242, 160, 66, .10);
+  border: 1px solid rgba(242, 160, 66, .35);
+  border-radius: var(--radius);
+}
