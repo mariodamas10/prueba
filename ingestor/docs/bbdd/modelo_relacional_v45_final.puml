@@ -110,6 +110,7 @@ entity "manual_component" as MC {
     version                      : VARCHAR(120)
     purl                         : TEXT
     cpe                          : TEXT
+  * identity_hash                : CHAR(64)
   * component_role               : ComponentRole
   * included_in_product_build    : BOOLEAN
   * included_in_runtime_artifact : BOOLEAN
@@ -119,8 +120,7 @@ entity "manual_component" as MC {
   * created_at                   : TIMESTAMP
   * updated_at                   : TIMESTAMP
   --
-  UNIQUE(project_id, purl)
-  UNIQUE(project_id, name, version, cpe)
+  UNIQUE(project_id, identity_hash)
 }
 
 entity "finding_triage" as FT {

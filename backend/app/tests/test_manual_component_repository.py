@@ -7,6 +7,8 @@ from sqlalchemy.sql import Select
 from app.db.models import ManualComponent
 from app.repositories.manual_component_repository import (
     ManualComponentRepository,
+    build_manual_component_identity,
+    build_manual_component_identity_hash,
     build_cyclonedx_vendor_manifest,
 )
 
@@ -38,6 +40,12 @@ def test_cyclonedx_export_preserves_devsecops_properties() -> None:
         version="3.39.1",
         purl="pkg:generic/sqlite@3.39.1",
         cpe="cpe:2.3:a:sqlite:sqlite:3.39.1:*:*:*:*:*:*:*",
+        identity_hash=build_manual_component_identity_hash({
+            "name": "sqlite",
+            "version": "3.39.1",
+            "purl": "pkg:generic/sqlite@3.39.1",
+            "cpe": "cpe:2.3:a:sqlite:sqlite:3.39.1:*:*:*:*:*:*:*",
+        }),
         component_role="product_dependency",
         included_in_product_build=True,
         included_in_runtime_artifact=False,
@@ -59,3 +67,24 @@ def test_cyclonedx_export_preserves_devsecops_properties() -> None:
         "name": "devsecops:included-in-runtime-artifact",
         "value": "false",
     } in exported["properties"]
+
+
+def test_manual_component_identity_prefers_purl_then_cpe_then_name_version() -> None:
+    assert build_manual_component_identity({
+        "name": "SQLite",
+        "version": "3.39.1",
+        "purl": "pkg:generic/sqlite@3.39.1?arch=x64",
+        "cpe": "cpe:2.3:a:sqlite:sqlite:3.39.1:*:*:*:*:*:*:*",
+    }) == "purl:pkg:generic/sqlite@3.39.1"
+    assert build_manual_component_identity({
+        "name": "SQLite",
+        "version": "3.39.1",
+        "purl": None,
+        "cpe": "CPE:2.3:A:SQLite:SQLite:3.39.1:*:*:*:*:*:*:*",
+    }) == "cpe:cpe:2.3:a:sqlite:sqlite:3.39.1:*:*:*:*:*:*:*"
+    assert build_manual_component_identity({
+        "name": " SQLite ",
+        "version": None,
+        "purl": None,
+        "cpe": None,
+    }) == "name-version:sqlite@unknown"

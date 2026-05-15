@@ -4,11 +4,18 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import EntityNotFoundError
-from app.db.models import COMPONENT_ROLES, ManualComponent, Project
+from app.db.models import (
+    COMPONENT_ROLES,
+    AnalysisExecution,
+    ComponentSourceEvidence,
+    ManualComponent,
+    ProductComponent,
+    Project,
+)
 
 
 class ManualComponentRepository:
@@ -33,7 +40,8 @@ class ManualComponentRepository:
     ) -> ManualComponent:
         self._ensure_project(project_id)
         data = self._normalize_payload(payload, partial=False)
-        self._ensure_unique(project_id, data)
+        data["identity_hash"] = build_manual_component_identity_hash(data)
+        self._ensure_unique(project_id, data["identity_hash"])
         now = datetime.now(timezone.utc)
         component = ManualComponent(
             id=uuid4(),
@@ -62,7 +70,8 @@ class ManualComponentRepository:
             "cpe": component.cpe,
             **data,
         }
-        self._ensure_unique(project_id, candidate, exclude_id=component.id)
+        data["identity_hash"] = build_manual_component_identity_hash(candidate)
+        self._ensure_unique(project_id, data["identity_hash"], exclude_id=component.id)
         for field, value in data.items():
             setattr(component, field, value)
         component.updated_at = datetime.now(timezone.utc)
@@ -91,6 +100,47 @@ class ManualComponentRepository:
             raise EntityNotFoundError("project", project_name)
         return self.export_cyclonedx(project.id, project_name=project.name)
 
+    def find_latest_automatic_overlap(self, project_id: UUID, payload: dict) -> dict:
+        self._ensure_project(project_id)
+        data = self._normalize_payload(payload, partial=False)
+        execution_id = self.db.scalar(
+            select(AnalysisExecution.id)
+            .where(AnalysisExecution.project_id == project_id)
+            .order_by(AnalysisExecution.started_at.desc())
+            .limit(1)
+        )
+        if execution_id is None:
+            return {"exists": False}
+
+        checks = _overlap_checks(data)
+        for match_type, condition in checks:
+            component = self.db.scalar(
+                select(ProductComponent)
+                .join(
+                    ComponentSourceEvidence,
+                    ComponentSourceEvidence.product_component_id == ProductComponent.id,
+                )
+                .where(
+                    ProductComponent.execution_id == execution_id,
+                    ComponentSourceEvidence.source_type.in_(("syft_sbom", "emba_sbom")),
+                    condition,
+                )
+                .order_by(ProductComponent.name, ProductComponent.version)
+                .limit(1)
+            )
+            if component is not None:
+                return {
+                    "exists": True,
+                    "match_type": match_type,
+                    "execution_id": execution_id,
+                    "component_id": component.id,
+                    "name": component.name,
+                    "version": component.version,
+                    "purl": component.purl,
+                    "cpe": component.cpe,
+                }
+        return {"exists": False, "execution_id": execution_id}
+
     def _ensure_project(self, project_id: UUID) -> Project:
         project = self.db.get(Project, project_id)
         if project is None:
@@ -114,37 +164,13 @@ class ManualComponentRepository:
     def _ensure_unique(
         self,
         project_id: UUID,
-        data: dict,
+        identity_hash: str,
         exclude_id: UUID | None = None,
     ) -> None:
-        clauses = []
-        purl = data.get("purl")
-        if purl:
-            clauses.append(ManualComponent.purl == purl)
-
-        name = data.get("name")
-        identity_clause = None
-        if name:
-            identity_clause = and_(
-                ManualComponent.name == name,
-                ManualComponent.version.is_(None)
-                if data.get("version") is None
-                else ManualComponent.version == data.get("version"),
-                ManualComponent.cpe.is_(None)
-                if data.get("cpe") is None
-                else ManualComponent.cpe == data.get("cpe"),
-            )
-            clauses.append(identity_clause)
-        if not clauses:
-            return
-
-        statement = select(ManualComponent.id).where(ManualComponent.project_id == project_id)
-        if purl and identity_clause is not None:
-            statement = statement.where(or_(ManualComponent.purl == purl, identity_clause))
-        elif purl:
-            statement = statement.where(ManualComponent.purl == purl)
-        else:
-            statement = statement.where(*clauses[0])
+        statement = select(ManualComponent.id).where(
+            ManualComponent.project_id == project_id,
+            ManualComponent.identity_hash == identity_hash,
+        )
         if exclude_id is not None:
             statement = statement.where(ManualComponent.id != exclude_id)
         if self.db.scalar(statement) is not None:
@@ -240,6 +266,50 @@ def _component_to_cyclonedx(component: ManualComponent) -> dict:
     if component.notes:
         cdx_component["properties"].append({"name": "devsecops:notes", "value": component.notes})
     return cdx_component
+
+
+def _overlap_checks(data: dict) -> list[tuple[str, object]]:
+    checks = []
+    purl = _normalize_purl(data.get("purl"))
+    if purl:
+        checks.append(("purl", ProductComponent.purl == purl))
+
+    cpe = _normalize_cpe(data.get("cpe"))
+    if cpe:
+        checks.append(("cpe", ProductComponent.cpe == cpe))
+
+    name = _normalize_name(data.get("name"))
+    version = _normalize_optional(data.get("version"))
+    if name:
+        version_condition = (
+            ProductComponent.version.is_(None)
+            if version is None
+            else ProductComponent.version == version
+        )
+        checks.append((
+            "name_version",
+            (ProductComponent.name == name) & version_condition,
+        ))
+    return checks
+
+
+def build_manual_component_identity_hash(data: dict) -> str:
+    identity = build_manual_component_identity(data)
+    return sha256(identity.encode("utf-8")).hexdigest()
+
+
+def build_manual_component_identity(data: dict) -> str:
+    purl = _normalize_purl(data.get("purl"))
+    if purl:
+        return f"purl:{purl}"
+
+    cpe = _normalize_cpe(data.get("cpe"))
+    if cpe:
+        return f"cpe:{cpe}"
+
+    name = _normalize_name(data.get("name"))
+    version = _normalize_optional(data.get("version")) or "unknown"
+    return f"name-version:{name}@{version}"
 
 
 def _normalize_name(value: object) -> str:

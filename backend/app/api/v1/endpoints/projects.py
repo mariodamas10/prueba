@@ -12,6 +12,7 @@ from app.schemas.execution import ProjectExecutionRead
 from app.schemas.manual_component import (
     ManualComponentCreate,
     ManualComponentExport,
+    ManualComponentOverlap,
     ManualComponentRead,
     ManualComponentUpdate,
 )
@@ -53,6 +54,22 @@ def list_manual_components(
 ) -> list[ManualComponentRead]:
     components = ManualComponentRepository(db).list_components(project_id, enabled=enabled)
     return [ManualComponentRead.model_validate(component) for component in components]
+
+
+@router.post("/{project_id}/manual-components/overlap", response_model=ManualComponentOverlap)
+def check_manual_component_overlap(
+    project_id: UUID,
+    payload: ManualComponentCreate,
+    db: Annotated[Session, Depends(get_db)],
+) -> ManualComponentOverlap:
+    try:
+        overlap = ManualComponentRepository(db).find_latest_automatic_overlap(
+            project_id,
+            payload.model_dump(),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ManualComponentOverlap.model_validate(overlap)
 
 
 @router.post("/{project_id}/manual-components", response_model=ManualComponentRead)

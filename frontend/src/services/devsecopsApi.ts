@@ -15,6 +15,7 @@ import type {
   ComponentInventoryItem,
   ComponentInventorySummary,
   ManualComponentPayload,
+  ManualComponentOverlap,
   ManualComponentRead,
   ComponentRead,
   ExecutionDetail,
@@ -194,6 +195,28 @@ export function createManualComponent(
   return apiPost<ManualComponentRead>(`/projects/${projectId}/manual-components`, payload, {
     signal: options.signal,
   });
+}
+
+export function checkManualComponentOverlap(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentOverlap> {
+  return withOptionalFallback(
+    apiPost<ManualComponentOverlap>(`/projects/${projectId}/manual-components/overlap`, payload, {
+      signal: options.signal,
+    }),
+    {
+      exists: false,
+      match_type: null,
+      execution_id: null,
+      component_id: null,
+      name: null,
+      version: null,
+      purl: null,
+      cpe: null,
+    },
+  );
 }
 
 export function updateManualComponent(

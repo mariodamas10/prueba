@@ -106,3 +106,14 @@ export interface ManualComponentPayload {
   enabled: boolean;
   created_by?: string | null;
 }
+
+export interface ManualComponentOverlap {
+  exists: boolean;
+  match_type: "purl" | "cpe" | "name_version" | null;
+  execution_id: UUID | null;
+  component_id: UUID | null;
+  name: string | null;
+  version: string | null;
+  purl: string | null;
+  cpe: string | null;
+}

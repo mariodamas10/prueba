@@ -4,6 +4,7 @@ export type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentOverlap,
   ManualComponentPayload,
   ManualComponentRead,
   ComponentRead,

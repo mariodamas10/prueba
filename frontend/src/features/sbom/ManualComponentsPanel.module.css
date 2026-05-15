@@ -39,74 +39,6 @@
   color: var(--sev-high);
 }
 
-.exportUrl {
-  display: block;
-  min-width: 0;
-  margin-bottom: 12px;
-  padding: 7px 8px;
-  overflow: hidden;
-  color: var(--fg-2);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.form {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.form label {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.form label span {
-  color: var(--fg-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.form input,
-.form select {
-  width: 100%;
-  min-width: 0;
-  height: 30px;
-  padding: 0 8px;
-  color: var(--fg);
-  background: var(--surface);
-  border: 1px solid var(--border-2);
-  border-radius: var(--radius);
-}
-
-.checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.checks label {
-  display: inline-flex;
-  align-items: center;
-  flex-direction: row;
-  gap: 6px;
-  color: var(--fg-2);
-  font-size: 12px;
-}
-
-.formActions,
 .rowActions {
   display: flex;
   justify-content: flex-end;
@@ -114,8 +46,6 @@
 }
 
 .iconButton,
-.primaryButton,
-.ghostButton,
 .rowActions button {
   display: inline-flex;
   align-items: center;
@@ -131,18 +61,7 @@
   font-weight: 650;
 }
 
-.primaryButton {
-  color: var(--brand-ink);
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-}
-
-.ghostButton {
-  background: var(--surface);
-}
-
-.iconButton:disabled,
-.primaryButton:disabled {
+.iconButton:disabled {
   cursor: not-allowed;
   opacity: .58;
 }
@@ -185,4 +104,12 @@
   width: 28px;
   min-height: 28px;
   padding: 0;
+}
+
+.enableButton {
+  color: var(--ok) !important;
+}
+
+.disableButton {
+  color: var(--sev-high) !important;
 }

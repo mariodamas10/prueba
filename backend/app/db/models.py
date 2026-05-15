@@ -248,14 +248,7 @@ class ComponentSourceEvidence(Base):
 class ManualComponent(Base):
     __tablename__ = "manual_component"
     __table_args__ = (
-        UniqueConstraint("project_id", "purl", name="uq_manual_component_project_purl"),
-        UniqueConstraint(
-            "project_id",
-            "name",
-            "version",
-            "cpe",
-            name="uq_manual_component_project_identity",
-        ),
+        UniqueConstraint("project_id", "identity_hash", name="uq_manual_component_project_identity_hash"),
     )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
@@ -268,6 +261,7 @@ class ManualComponent(Base):
     version: Mapped[str | None] = mapped_column(String(120))
     purl: Mapped[str | None] = mapped_column(Text)
     cpe: Mapped[str | None] = mapped_column(Text)
+    identity_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     component_role: Mapped[str] = mapped_column(component_role_enum, nullable=False)
     included_in_product_build: Mapped[bool] = mapped_column(Boolean, nullable=False)
     included_in_runtime_artifact: Mapped[bool] = mapped_column(Boolean, nullable=False)

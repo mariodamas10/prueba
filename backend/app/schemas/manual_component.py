@@ -65,3 +65,14 @@ class ManualComponentExport(OrmModel):
     version: int
     metadata: dict
     components: list[dict]
+
+
+class ManualComponentOverlap(OrmModel):
+    exists: bool
+    match_type: str | None = None
+    execution_id: UUID | None = None
+    component_id: UUID | None = None
+    name: str | None = None
+    version: str | None = None
+    purl: str | None = None
+    cpe: str | None = None

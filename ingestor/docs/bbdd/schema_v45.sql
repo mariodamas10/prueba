@@ -295,6 +295,7 @@ CREATE TABLE manual_component (
     version                       VARCHAR(120),
     purl                          TEXT,
     cpe                           TEXT,
+    identity_hash                 CHAR(64)       NOT NULL,
     component_role                component_role NOT NULL DEFAULT 'product_dependency',
     included_in_product_build     BOOLEAN        NOT NULL DEFAULT TRUE,
     included_in_runtime_artifact  BOOLEAN        NOT NULL DEFAULT TRUE,
@@ -304,13 +305,12 @@ CREATE TABLE manual_component (
     created_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
     updated_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
 
-    CONSTRAINT uq_manual_component_project_purl
-        UNIQUE (project_id, purl),
-    CONSTRAINT uq_manual_component_project_identity
-        UNIQUE (project_id, name, version, cpe)
+    CONSTRAINT uq_manual_component_project_identity_hash
+        UNIQUE (project_id, identity_hash)
 );
 
 COMMENT ON TABLE manual_component IS 'Catalogo manual persistente de componentes curados por proyecto. Se exporta como vendor-manifest CycloneDX para alimentar Grype en CI y monitorizacion continua.';
+COMMENT ON COLUMN manual_component.identity_hash IS 'SHA-256 de la identidad normalizada del componente manual: purl, cpe o name@version. Evita duplicados aunque haya campos NULL.';
 COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catalogo pero no se exporta al vendor-manifest.';
 COMMENT ON COLUMN manual_component.notes   IS 'Justificacion humana: evidencia de vendoring, dependencia enlazada estaticamente, documentacion del proveedor, etc.';
 
