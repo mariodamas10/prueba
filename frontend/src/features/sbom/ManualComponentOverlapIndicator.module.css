@@ -1,5 +1,6 @@
 .host {
   position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -39,7 +40,7 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 8px);
-  z-index: 50;
+  z-index: 999;
   display: grid;
   width: 250px;
   gap: 5px;
@@ -88,8 +89,7 @@
   line-height: 1.35;
 }
 
-.host:hover .tooltip,
-.host:focus-within .tooltip {
+.visible {
   opacity: 1;
   transform: translateY(0);
 }
