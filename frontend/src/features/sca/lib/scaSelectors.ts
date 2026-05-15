@@ -25,13 +25,9 @@ export const scaStatusOptions: Array<{ value: FindingStatus | ""; label: string 
 
 export const scaPhaseOptions = [
   { value: "", label: "Todas" },
-  { value: "source", label: "Source" },
   { value: "sbom", label: "SBOM" },
   { value: "vendoring", label: "Vendoring" },
-  { value: "binary", label: "Binary" },
   { value: "firmware", label: "Firmware" },
-  { value: "runtime", label: "Runtime" },
-  { value: "unknown", label: "Unknown" },
 ];
 
 const terminalStatuses: FindingStatus[] = ["fixed", "false_positive", "ignored", "mitigated"];

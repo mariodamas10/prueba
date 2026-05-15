@@ -545,14 +545,14 @@ def resolve_product_impact(component: NormalizedComponent) -> bool:
 
 def preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
     run_key = (finding.run_key or "").lower()
-    if run_key.startswith(RunKeys.GRYPE_VENDOR):
-        return ["vendor_manifest"]
+    if run_key.startswith(RunKeys.GRYPE_MANUAL):
+        return ["manual_manifest"]
     if run_key.startswith(RunKeys.GRYPE_SOURCE):
         return ["syft_sbom"]
     if run_key.startswith(RunKeys.EMBA_VEX):
         return ["emba_sbom"]
     if run_key.startswith(RunKeys.OWASPDC):
-        return ["syft_sbom", "vendor_manifest", "emba_sbom"]
+        return ["syft_sbom", "manual_manifest", "emba_sbom"]
     if finding.detection_phase == "firmware":
         return ["emba_sbom"]
     return []

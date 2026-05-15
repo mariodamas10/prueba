@@ -92,7 +92,7 @@ class ManualComponentRepository:
         project = self._ensure_project(project_id)
         components = self.list_components(project_id, enabled=True)
         name = project_name or project.name
-        return build_cyclonedx_vendor_manifest(project_name=name, components=components)
+        return build_cyclonedx_manual_manifest(project_name=name, components=components)
 
     def export_cyclonedx_by_project_name(self, project_name: str) -> dict:
         project = self.db.scalar(select(Project).where(Project.name == project_name))
@@ -211,7 +211,7 @@ class ManualComponentRepository:
         return data
 
 
-def build_cyclonedx_vendor_manifest(project_name: str, components: list[ManualComponent]) -> dict:
+def build_cyclonedx_manual_manifest(project_name: str, components: list[ManualComponent]) -> dict:
     timestamp = datetime.now(timezone.utc).isoformat()
     return {
         "bomFormat": "CycloneDX",

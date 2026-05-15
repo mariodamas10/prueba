@@ -18,9 +18,7 @@ VALID_DETECTION_PHASES = {
     "source",
     "sbom",
     "vendoring",
-    "binary",
     "firmware",
-    "runtime",
     "unknown",
 }
 

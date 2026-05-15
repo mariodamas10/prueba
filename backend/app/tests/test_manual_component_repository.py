@@ -7,9 +7,9 @@ from sqlalchemy.sql import Select
 from app.db.models import ManualComponent
 from app.repositories.manual_component_repository import (
     ManualComponentRepository,
+    build_cyclonedx_manual_manifest,
     build_manual_component_identity,
     build_manual_component_identity_hash,
-    build_cyclonedx_vendor_manifest,
 )
 
 
@@ -56,7 +56,7 @@ def test_cyclonedx_export_preserves_devsecops_properties() -> None:
         updated_at=datetime.now(timezone.utc),
     )
 
-    manifest = build_cyclonedx_vendor_manifest("mosquitto", [component])
+    manifest = build_cyclonedx_manual_manifest("mosquitto", [component])
 
     assert manifest["bomFormat"] == "CycloneDX"
     exported = manifest["components"][0]

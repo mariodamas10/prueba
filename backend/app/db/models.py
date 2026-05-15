@@ -46,8 +46,8 @@ ARTIFACT_TYPES = (
     "emba_report",
     "other",
 )
-DETECTION_PHASES = ("source", "sbom", "vendoring", "binary", "firmware", "runtime", "unknown")
-SOURCE_TYPES = ("syft_sbom", "emba_sbom", "vendor_manifest", "manual_review", "external", "other")
+DETECTION_PHASES = ("source", "sbom", "vendoring", "firmware", "unknown")
+SOURCE_TYPES = ("syft_sbom", "emba_sbom", "manual_manifest", "manual_review", "external", "other")
 COMPONENT_ROLES = (
     "product_dependency",
     "optional_dependency",

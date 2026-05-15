@@ -35,8 +35,8 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 | `finding_status` | `new`, `confirmed`, `false_positive`, `accepted_risk`, `mitigated`, `fixed`, `ignored` | Ciclo de vida de cualquier hallazgo |
 | `review_status` | `auto_accepted`, `needs_review`, `reviewed`, `rejected` | Estado de revisión de `product_component` |
 | `artifact_type` | `binary`, `sbom`, `sarif`, `json`, `html_report`, `log`, `corpus`, `crash_report`, `text_report`, `firmware_archive`, `emba_report`, `other` | Tipo de evidencia bruta |
-| `detection_phase` | `source`, `sbom`, `vendoring`, `binary`, `firmware`, `runtime`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |
-| `source_type` | `syft_sbom`, `emba_sbom`, `vendor_manifest`, `manual_review`, `external`, `other` | Origen de una evidencia de componente |
+| `detection_phase` | `source`, `sbom`, `vendoring`, `firmware`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |
+| `source_type` | `syft_sbom`, `emba_sbom`, `manual_manifest`, `manual_review`, `external`, `other` | Origen de una evidencia de componente |
 | `component_role` | `product_dependency`, `optional_dependency`, `dev_dependency`, `transitive_dependency`, `runtime_dependency`, `build_tool`, `sca_validation_fixture`, `unknown` | Rol del componente en el producto |
 | `platform_type` | `linux_embedded`, `bare_metal`, `rtos`, `firmware_like`, `other` | Plataforma destino del proyecto |
 | `bundle_status` | `generated`, `imported`, `active`, `expired`, `rejected`, `archived` | Estado del bundle de vulnerabilidades |
@@ -148,7 +148,7 @@ Tipos de artefacto representados: fichero SARIF (CodeQL), informe JSON (Grype, O
 
 ### 4.6 `product_component`
 
-Componente normalizado del inventario de producto para una ejecución concreta. No es el SBOM bruto: es la conclusión del ETL sobre todas las fuentes disponibles (Syft, EMBA, vendor-manifest, revisión manual). Cada componente en esta tabla tiene al menos una evidencia en `component_source_evidence`.
+Componente normalizado del inventario de producto para una ejecución concreta. No es el SBOM bruto: es la conclusión del ETL sobre todas las fuentes disponibles (Syft, EMBA, manual-manifest, revisión manual). Cada componente en esta tabla tiene al menos una evidencia en `component_source_evidence`.
 
 El campo `included_in_product_build` distingue los componentes reales del producto de los fixtures SCA añadidos para validar la detección de vulnerabilidades.
 
@@ -176,13 +176,13 @@ Evidencia que justifica la existencia de un `product_component`. Preserva los da
 
 - Auditar la procedencia de cada componente del inventario.
 - Saber si un componente fue detectado automáticamente o declarado manualmente como fixture.
-- Detectar discrepancias entre las distintas fuentes (Syft vs EMBA vs vendor-manifest).
+- Detectar discrepancias entre las distintas fuentes (Syft vs EMBA vs manual-manifest).
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
 | `id` | UUID | No | Clave primaria |
 | `product_component_id` | UUID FK | No | Componente al que pertenece esta evidencia |
-| `source_type` | source_type | No | Tipo de fuente: `syft_sbom`, `emba_sbom`, `vendor_manifest`, `manual_review`, etc. |
+| `source_type` | source_type | No | Tipo de fuente: `syft_sbom`, `emba_sbom`, `manual_manifest`, `manual_review`, etc. |
 | `tool_run_id` | UUID FK | Sí | Ejecución de la herramienta que generó la evidencia. NULL si la fuente es manual |
 | `artifact_id` | UUID FK | Sí | Artefacto (SBOM, manifiesto) del que se extrajo la evidencia. NULL si la fuente es manual |
 | `raw_component_ref` | TEXT | Sí | Referencia cruda al componente en la fuente original |
@@ -233,7 +233,7 @@ El campo `product_impact` es crítico: vale `FALSE` cuando el componente tiene `
 | `source_evidence_id` | UUID FK | Sí | Evidencia de origen del componente. NULL si la correlación fue directa |
 | `match_type` | VARCHAR(120) | No | Tipo de coincidencia: `exact`, `cpe`, `purl`, `semantic-version`, etc. |
 | `reported_severity` | severity_level | No | Severidad reportada por la herramienta (puede diferir de `vulnerability.base_severity`) |
-| `detection_phase` | detection_phase | No | Fase en que se detectó: `source`, `sbom`, `binary`, `firmware`, etc. |
+| `detection_phase` | detection_phase | No | Fase en que se detectó: `source`, `sbom`, `vendoring`, `firmware`, `unknown`. |
 | `product_impact` | BOOLEAN | No | FALSE para fixtures SCA y componentes no incluidos en el producto |
 | `fix_available` | BOOLEAN | No | TRUE si la herramienta ha identificado una versión que corrige la vulnerabilidad |
 | `fix_versions` | TEXT | Sí | Versiones de corrección, separadas por coma |

@@ -52,10 +52,10 @@ python -m ingestor.cli --results-dir tests/fixtures/results_min --dry-run --proj
 - Coverity SAST: sast/coverity-standard.json
 - Gitleaks: sast/gitleaks.json
 - Coverity compliance: compliance/coverity-cert.json, compliance/coverity-misra.json
-- Grype: sca/grype-source.json, sca/grype-vendor-manifest.json
+- Grype: sca/grype-source.json, sca/grype-manual-manifest.json
 - Grype offline firmware reanalysis: sca/grype-emba.json
 - OWASP Dependency-Check: sca/owaspdc.json
-- CycloneDX SBOM: sca/sbom-source.cyclonedx.json, sca/vendor-manifest.cdx.json, emba/SBOM/EMBA_cyclonedx_sbom.json
+- CycloneDX SBOM: sca/sbom-source.cyclonedx.json, sca/manual-manifest.cdx.json, emba/SBOM/EMBA_cyclonedx_sbom.json
 - CycloneDX VEX: emba/SBOM/EMBA_cyclonedx_vex_sbom.json
 - EMBA summary: emba/f50_base_aggregator.csv or emba/f50_base_aggregator.txt
 - Checksec: hardening/checksec.json

@@ -67,16 +67,14 @@ CREATE TYPE detection_phase AS ENUM (
     'source',
     'sbom',
     'vendoring',
-    'binary',
     'firmware',
-    'runtime',
     'unknown'
 );
 
 CREATE TYPE source_type AS ENUM (
     'syft_sbom',
     'emba_sbom',
-    'vendor_manifest',
+    'manual_manifest',
     'manual_review',
     'external',
     'other'
@@ -254,7 +252,7 @@ CREATE UNIQUE INDEX uq_product_component_execution_purl
     ON product_component (execution_id, purl)
     WHERE purl IS NOT NULL;
 
-COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, vendor-manifest, revisión manual). No es el SBOM bruto.';
+COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, manual-manifest, revisión manual). No es el SBOM bruto.';
 COMMENT ON COLUMN product_component.component_role            IS 'sca_validation_fixture: componente añadido solo para demostrar detección; no pertenece al producto real.';
 COMMENT ON COLUMN product_component.included_in_product_build IS 'FALSE para fixtures SCA de validación. Determina junto con component_role si product_impact es aplicable.';
 COMMENT ON COLUMN product_component.confidence                IS 'Confianza de la detección en el rango [0,1]. Valor 1.0 para componentes revisados manualmente.';
@@ -279,8 +277,8 @@ CREATE TABLE component_source_evidence (
     confidence            NUMERIC(5,2) NOT NULL DEFAULT 1.00
 );
 
-COMMENT ON TABLE  component_source_evidence             IS 'Evidencia que justifica la existencia de un product_component. Preserva datos brutos de cada fuente (Syft SBOM, EMBA SBOM, vendor-manifest, revisión manual) sin fusionarlos con el dato normalizado. Permite auditar la procedencia.';
-COMMENT ON COLUMN component_source_evidence.source_type IS 'Origen de la evidencia: syft_sbom, emba_sbom, vendor_manifest, manual_review, etc.';
+COMMENT ON TABLE  component_source_evidence             IS 'Evidencia que justifica la existencia de un product_component. Preserva datos brutos de cada fuente (Syft SBOM, EMBA SBOM, manual-manifest, revisión manual) sin fusionarlos con el dato normalizado. Permite auditar la procedencia.';
+COMMENT ON COLUMN component_source_evidence.source_type IS 'Origen de la evidencia: syft_sbom, emba_sbom, manual_manifest, manual_review, etc.';
 COMMENT ON COLUMN component_source_evidence.tool_run_id IS 'NULL si la evidencia proviene de revisión manual o manifiesto sin tool_run asociado.';
 COMMENT ON COLUMN component_source_evidence.artifact_id IS 'Artefacto (SBOM, manifiesto) del que se extrajo esta evidencia. NULL si la fuente es manual.';
 COMMENT ON COLUMN component_source_evidence.raw_purl    IS 'PURL tal como apareció en la fuente, antes de normalización.';
@@ -309,9 +307,9 @@ CREATE TABLE manual_component (
         UNIQUE (project_id, identity_hash)
 );
 
-COMMENT ON TABLE manual_component IS 'Catálogo manual persistente de componentes curados por proyecto. Se exporta como vendor-manifest CycloneDX para alimentar Grype en CI y monitorización continua.';
+COMMENT ON TABLE manual_component IS 'Catálogo manual persistente de componentes curados por proyecto. Se exporta como manual-manifest CycloneDX para alimentar Grype en CI y monitorización continua.';
 COMMENT ON COLUMN manual_component.identity_hash IS 'SHA-256 de la identidad normalizada del componente manual: purl, cpe o name@version. Evita duplicados aunque haya campos NULL.';
-COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catálogo pero no se exporta al vendor-manifest.';
+COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catálogo pero no se exporta al manual-manifest.';
 COMMENT ON COLUMN manual_component.notes   IS 'Justificación humana: evidencia de vendoring, dependencia enlazada estáticamente, documentación del proveedor, etc.';
 
 -- ============================================================

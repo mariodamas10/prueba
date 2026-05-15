@@ -51,7 +51,6 @@ export function ScaFilters({ filters, onChange, onReset }: ScaFiltersProps) {
           <option value="product">Producto</option>
           <option value="no-product">Sin impacto</option>
           <option value="build">Build</option>
-          <option value="runtime">Runtime</option>
         </select>
       </label>
 
@@ -92,7 +91,6 @@ function impactValue(filters: ScaFindingFilters): string {
   if (filters.product_impact === true) return "product";
   if (filters.product_impact === false) return "no-product";
   if (filters.included_in_product_build === true) return "build";
-  if (filters.included_in_runtime_artifact === true) return "runtime";
   return "";
 }
 
@@ -100,6 +98,5 @@ function impactFilter(value: string): ScaFindingFilters {
   if (value === "product") return { product_impact: true, included_in_product_build: undefined, included_in_runtime_artifact: undefined };
   if (value === "no-product") return { product_impact: false, included_in_product_build: undefined, included_in_runtime_artifact: undefined };
   if (value === "build") return { product_impact: undefined, included_in_product_build: true, included_in_runtime_artifact: undefined };
-  if (value === "runtime") return { product_impact: undefined, included_in_product_build: undefined, included_in_runtime_artifact: true };
   return { product_impact: undefined, included_in_product_build: undefined, included_in_runtime_artifact: undefined };
 }

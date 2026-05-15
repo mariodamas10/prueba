@@ -10,9 +10,9 @@ def test_grype_empty_matches(fixtures_dir):
     assert vulnerabilities == []
 
 
-def test_grype_vendor_matches(fixtures_dir):
-    path = fixtures_dir / "sca" / "grype-vendor-manifest.json"
-    components, vulnerabilities, findings = parse_grype(path, detection_phase="vendoring")
+def test_grype_manual_manifest_matches(fixtures_dir):
+    path = fixtures_dir / "sca" / "grype-manual-manifest.json"
+    components, vulnerabilities, findings = parse_grype(path, detection_phase="sbom")
     assert components
     assert vulnerabilities
     assert findings

@@ -58,7 +58,7 @@ def test_two_grype_runs_produce_distinct_run_keys(fixtures_dir):
     parsed = parse_results(fixtures_dir)
     run_keys = [plan.run_key for plan in parsed.tool_runs]
     assert "grype/source" in run_keys
-    assert "grype/vendor" in run_keys
+    assert "grype/manual" in run_keys
 
 
 def test_sca_finding_product_impact_false_for_fixture():

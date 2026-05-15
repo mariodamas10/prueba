@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export project manual components as a CycloneDX vendor manifest.
+"""Export project manual components as a CycloneDX manual manifest.
 
 This script is intentionally dependency-free so Jenkins agents can run it with
 the standard Python runtime before invoking Grype.
