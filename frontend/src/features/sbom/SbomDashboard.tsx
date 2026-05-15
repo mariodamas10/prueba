@@ -76,7 +76,7 @@ export function SbomDashboard({
         kpis={[
           { label: "Componentes", value: formatNumber(summary?.components) },
           { label: "Directos", value: formatNumber(summary?.direct_components) },
-          { label: "Transitivos", value: formatNumber(summary?.transitive_components), sub: "via deps" },
+          { label: "Transitivos", value: formatNumber(summary?.transitive_components), sub: "vía deps" },
           { label: "Con CVE", value: formatNumber(summary?.components_with_cve), color: "var(--sev-high)" },
           { label: "A revisar", value: formatNumber(summary?.components_to_review) },
           { label: "Cobertura SBOM", value: `${summary?.coverage_percent ?? 0}%`, sub: "Syft u EMBA" },
@@ -98,7 +98,7 @@ export function SbomDashboard({
                     value={inventoryMode}
                     onChange={(event) => onInventoryModeChange(event.target.value as "automatic" | "manual")}
                   >
-                    <option value="automatic">Automatico</option>
+                    <option value="automatic">Automático</option>
                     <option value="manual">Manual</option>
                   </select>
                 </label>
@@ -121,7 +121,7 @@ export function SbomDashboard({
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>Revision</span>
+                  <span>Revisión</span>
                   <select
                     disabled={isManualMode}
                     value={filters.review_status || ""}
@@ -173,14 +173,14 @@ export function SbomDashboard({
               </div>
               <SourceMeter label="Syft" value={syftCount} max={sourceMax} />
               <SourceMeter label="EMBA" value={embaCount} max={sourceMax} />
-              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estaticos.</p>
+              <p className={styles.sideNote}>EMBA detecta componentes menos probables en binarios estáticos.</p>
             </article>
 
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Componentes</span>
-                  <h2>Roles en pagina</h2>
+                  <h2>Roles en página</h2>
                 </div>
               </div>
               <BarList items={buildVisibleRoleDistribution(rows)} />

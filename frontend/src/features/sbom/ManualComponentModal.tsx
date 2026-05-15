@@ -1,9 +1,8 @@
 import { Save, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ComponentRole, ManualComponentPayload } from "../../types/api";
+import type { ComponentRole, ManualComponentOverlap, ManualComponentPayload } from "../../types/api";
 import { componentRoleOptions } from "./lib/sbomDomain";
 import styles from "./ManualComponentModal.module.css";
-import type { ManualComponentOverlap } from "../../types/api";
 
 interface ManualComponentModalProps {
   initialValue: ManualComponentPayload;
@@ -99,7 +98,7 @@ export function ManualComponentModal({
           <div>
             <span>Vendor manifest</span>
             <h2 id={titleId}>
-              {mode === "edit" ? "Editar componente manual" : "Anadir componente manual"}
+              {mode === "edit" ? "Editar componente manual" : "Añadir componente manual"}
             </h2>
           </div>
           <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Cerrar">
@@ -157,7 +156,7 @@ export function ManualComponentModal({
             <input
               value={form.notes || ""}
               onChange={(event) => setForm({ ...form, notes: event.target.value })}
-              placeholder="Justificacion o evidencia"
+              placeholder="Justificación o evidencia"
             />
           </label>
           <div className={styles.checks}>
@@ -188,14 +187,14 @@ export function ManualComponentModal({
           </div>
 
           {checkingOverlap ? (
-            <p className={styles.overlapNote}>Comprobando inventario automatico...</p>
+            <p className={styles.overlapNote}>Comprobando inventario automático...</p>
           ) : overlap?.exists ? (
             <div className={styles.overlapWarning} role="status">
-              <strong>Ya existe en el inventario automatico de la ultima ejecucion.</strong>
+              <strong>Ya existe en el inventario automático de la última ejecución.</strong>
               <span>
                 Coincidencia por {formatMatchType(overlap.match_type)}: {overlap.name}
                 {overlap.version ? ` ${overlap.version}` : ""}. Puedes mantenerlo manualmente si quieres
-                forzar su monitorizacion futura.
+                forzar su monitorización futura.
               </span>
             </div>
           ) : null}
@@ -224,7 +223,7 @@ export function ManualComponentModal({
 function formatMatchType(matchType: ManualComponentOverlap["match_type"]): string {
   if (matchType === "purl") return "pURL";
   if (matchType === "cpe") return "CPE";
-  if (matchType === "name_version") return "nombre y version";
+  if (matchType === "name_version") return "nombre y versión";
   return "identidad";
 }
 

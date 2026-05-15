@@ -97,18 +97,18 @@ export function ManualComponentsPanel({
       <div className={styles.panelHead}>
         <div>
           <span className={styles.eyebrow}>Vendor manifest</span>
-          <h2>Catalogo manual</h2>
+          <h2>Catálogo manual</h2>
         </div>
         <button className={styles.iconButton} type="button" disabled={!project} onClick={startCreate}>
           <Plus size={14} aria-hidden="true" />
-          Anadir
+          Añadir
         </button>
       </div>
 
       <p className={styles.help}>
-        {activeCount} componentes activos se exportan a CycloneDX para Grype y monitorizacion mensual.
+        {activeCount} componentes activos se exportan a CycloneDX para Grype y monitorización mensual.
       </p>
-      {loading ? <p className={styles.note}>Cargando catalogo...</p> : null}
+      {loading ? <p className={styles.note}>Cargando catálogo...</p> : null}
       {manualActions.error ? <p className={styles.error}>{manualActions.error}</p> : null}
 
       {formOpen ? (

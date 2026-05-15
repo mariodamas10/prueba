@@ -1,5 +1,4 @@
 import { AlertTriangle } from "lucide-react";
-import { InfoTooltip } from "../../components/ui/InfoTooltip";
 import type { ManualComponentOverlap } from "../../types/api";
 import { formatComponentVersion } from "./lib/sbomSelectors";
 import styles from "./ManualComponentOverlapIndicator.module.css";
@@ -9,28 +8,32 @@ interface ManualComponentOverlapIndicatorProps {
 }
 
 export function ManualComponentOverlapIndicator({ overlap }: ManualComponentOverlapIndicatorProps) {
-  if (!overlap?.exists) return null;
+  if (!overlap?.exists) return <span className={styles.placeholder} aria-hidden="true" />;
 
   return (
-    <InfoTooltip
-      title="Solapamiento"
-      highlight="Ya existe en inventario automatico"
-      body={`Detectado por ${formatMatchType(overlap.match_type)} en la ultima ejecucion: ${formatComponent(overlap)}.`}
-      meta="Puedes mantenerlo manualmente si quieres forzar su monitorizacion futura."
-      tone="warn"
-      placement="bottomStart"
-    >
-      <span className={styles.indicator} aria-hidden="true">
-        <AlertTriangle size={14} />
+    <span className={styles.host}>
+      <button className={styles.indicator} type="button" aria-label={tooltipText(overlap)}>
+        <AlertTriangle size={14} aria-hidden="true" />
+      </button>
+      <span className={styles.tooltip} role="tooltip">
+        <strong>Ya existe en inventario automático</strong>
+        <span>
+          Detectado por {formatMatchType(overlap.match_type)} en la última ejecución: {formatComponent(overlap)}.
+        </span>
+        <small>Puede mantenerse manualmente para forzar su monitorización futura.</small>
       </span>
-    </InfoTooltip>
+    </span>
   );
+}
+
+function tooltipText(overlap: ManualComponentOverlap): string {
+  return `Ya existe en inventario automático. Detectado por ${formatMatchType(overlap.match_type)} en la última ejecución: ${formatComponent(overlap)}.`;
 }
 
 function formatMatchType(matchType: ManualComponentOverlap["match_type"]): string {
   if (matchType === "purl") return "pURL";
   if (matchType === "cpe") return "CPE";
-  if (matchType === "name_version") return "nombre y version";
+  if (matchType === "name_version") return "nombre y versión";
   return "identidad";
 }
 

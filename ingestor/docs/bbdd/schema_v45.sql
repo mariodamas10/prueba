@@ -309,10 +309,10 @@ CREATE TABLE manual_component (
         UNIQUE (project_id, identity_hash)
 );
 
-COMMENT ON TABLE manual_component IS 'Catalogo manual persistente de componentes curados por proyecto. Se exporta como vendor-manifest CycloneDX para alimentar Grype en CI y monitorizacion continua.';
+COMMENT ON TABLE manual_component IS 'Catálogo manual persistente de componentes curados por proyecto. Se exporta como vendor-manifest CycloneDX para alimentar Grype en CI y monitorización continua.';
 COMMENT ON COLUMN manual_component.identity_hash IS 'SHA-256 de la identidad normalizada del componente manual: purl, cpe o name@version. Evita duplicados aunque haya campos NULL.';
-COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catalogo pero no se exporta al vendor-manifest.';
-COMMENT ON COLUMN manual_component.notes   IS 'Justificacion humana: evidencia de vendoring, dependencia enlazada estaticamente, documentacion del proveedor, etc.';
+COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catálogo pero no se exporta al vendor-manifest.';
+COMMENT ON COLUMN manual_component.notes   IS 'Justificación humana: evidencia de vendoring, dependencia enlazada estáticamente, documentación del proveedor, etc.';
 
 -- ============================================================
 -- vulnerability
@@ -434,7 +434,7 @@ CREATE TABLE finding_triage (
     CONSTRAINT uq_finding_triage_identity UNIQUE (project_id, finding_type, fingerprint)
 );
 
-COMMENT ON TABLE finding_triage IS 'Decision persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
+COMMENT ON TABLE finding_triage IS 'Decisión persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
 
 -- ============================================================
 -- compliance_finding
