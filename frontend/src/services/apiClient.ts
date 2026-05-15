@@ -81,3 +81,38 @@ export async function apiPatch<T, B = unknown>(
 
   return response.json() as Promise<T>;
 }
+
+export async function apiPost<T, B = unknown>(
+  path: string,
+  body: B,
+  options: { signal?: AbortSignal } = {},
+): Promise<T> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    body: JSON.stringify(body),
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    method: "POST",
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "actualizar", path);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function apiDelete(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/json" },
+    method: "DELETE",
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "actualizar", path);
+  }
+}

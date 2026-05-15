@@ -14,6 +14,8 @@ import type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentPayload,
+  ManualComponentRead,
   ComponentRead,
   ExecutionDetail,
   ExecutionOverview,
@@ -30,7 +32,7 @@ import type {
   SastFindingRead,
   SastSummary,
 } from "../types/api";
-import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
+import { apiDelete, apiGet, apiPatch, apiPost, type ApiQueryParams } from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -172,6 +174,45 @@ export function listComponentInventory(
       page_size: filters.page_size || fallbackComponentInventoryPage.page_size,
     },
   );
+}
+
+export function listManualComponents(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead[]> {
+  return withOptionalFallback(
+    apiGet<ManualComponentRead[]>(`/projects/${projectId}/manual-components`, { signal: options.signal }),
+    [],
+  );
+}
+
+export function createManualComponent(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPost<ManualComponentRead>(`/projects/${projectId}/manual-components`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function updateManualComponent(
+  projectId: string,
+  componentId: string,
+  payload: Partial<ManualComponentPayload>,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPatch<ManualComponentRead>(`/projects/${projectId}/manual-components/${componentId}`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function deleteManualComponent(
+  projectId: string,
+  componentId: string,
+  options: RequestOptions = {},
+): Promise<void> {
+  return apiDelete(`/projects/${projectId}/manual-components/${componentId}`, { signal: options.signal });
 }
 
 export function listScaFindings(

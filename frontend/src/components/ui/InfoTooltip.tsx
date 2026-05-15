@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 interface InfoTooltipProps {
   title: string;
+  highlight?: string;
   body: string;
   meta?: string;
   tone?: "default" | "ok" | "warn";
@@ -12,6 +13,7 @@ interface InfoTooltipProps {
 
 export function InfoTooltip({
   title,
+  highlight,
   body,
   meta,
   tone = "default",
@@ -27,6 +29,7 @@ export function InfoTooltip({
       {children}
       <span className={styles.tooltip} role="tooltip">
         <span className={styles.tooltipTitle}>{title}</span>
+        {highlight ? <strong className={styles.tooltipHighlight}>{highlight}</strong> : null}
         <span className={styles.tooltipBody}>{body}</span>
         {meta ? <small>{meta}</small> : null}
       </span>

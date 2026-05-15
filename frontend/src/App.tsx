@@ -42,6 +42,7 @@ export function App() {
       {route === "sbom" ? (
         <SbomPage
           execution={activeExecution}
+          project={activeProject}
           onScaFindingClick={(findingId) => {
             setPendingScaFindingId(findingId);
             navigate("sca");

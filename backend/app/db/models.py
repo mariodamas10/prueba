@@ -93,6 +93,7 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(nullable=False)
 
     executions: Mapped[list[AnalysisExecution]] = relationship(back_populates="project")
+    manual_components: Mapped[list[ManualComponent]] = relationship(back_populates="project")
 
 
 class VulnerabilityBundle(Base):
@@ -242,6 +243,41 @@ class ComponentSourceEvidence(Base):
     confidence: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
 
     component: Mapped[ProductComponent] = relationship(back_populates="source_evidence")
+
+
+class ManualComponent(Base):
+    __tablename__ = "manual_component"
+    __table_args__ = (
+        UniqueConstraint("project_id", "purl", name="uq_manual_component_project_purl"),
+        UniqueConstraint(
+            "project_id",
+            "name",
+            "version",
+            "cpe",
+            name="uq_manual_component_project_identity",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(220), nullable=False)
+    version: Mapped[str | None] = mapped_column(String(120))
+    purl: Mapped[str | None] = mapped_column(Text)
+    cpe: Mapped[str | None] = mapped_column(Text)
+    component_role: Mapped[str] = mapped_column(component_role_enum, nullable=False)
+    included_in_product_build: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    included_in_runtime_artifact: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="manual_components")
 
 
 class Vulnerability(Base):

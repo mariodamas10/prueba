@@ -76,3 +76,33 @@ export interface ComponentInventoryItem {
   fix_versions: string[];
   vulnerabilities: ComponentVulnerability[];
 }
+
+export interface ManualComponentRead {
+  id: UUID;
+  project_id: UUID;
+  name: string;
+  version: string | null;
+  purl: string | null;
+  cpe: string | null;
+  component_role: ComponentRole;
+  included_in_product_build: boolean;
+  included_in_runtime_artifact: boolean;
+  notes: string | null;
+  enabled: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ManualComponentPayload {
+  name: string;
+  version?: string | null;
+  purl?: string | null;
+  cpe?: string | null;
+  component_role: ComponentRole;
+  included_in_product_build: boolean;
+  included_in_runtime_artifact: boolean;
+  notes?: string | null;
+  enabled: boolean;
+  created_by?: string | null;
+}

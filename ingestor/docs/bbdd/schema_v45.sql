@@ -286,6 +286,35 @@ COMMENT ON COLUMN component_source_evidence.artifact_id IS 'Artefacto (SBOM, man
 COMMENT ON COLUMN component_source_evidence.raw_purl    IS 'PURL tal como apareció en la fuente, antes de normalización.';
 
 -- ============================================================
+-- manual_component
+-- ============================================================
+CREATE TABLE manual_component (
+    id                            UUID           PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id                    UUID           NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    name                          VARCHAR(220)   NOT NULL,
+    version                       VARCHAR(120),
+    purl                          TEXT,
+    cpe                           TEXT,
+    component_role                component_role NOT NULL DEFAULT 'product_dependency',
+    included_in_product_build     BOOLEAN        NOT NULL DEFAULT TRUE,
+    included_in_runtime_artifact  BOOLEAN        NOT NULL DEFAULT TRUE,
+    notes                         TEXT,
+    enabled                       BOOLEAN        NOT NULL DEFAULT TRUE,
+    created_by                    VARCHAR(160),
+    created_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    updated_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
+
+    CONSTRAINT uq_manual_component_project_purl
+        UNIQUE (project_id, purl),
+    CONSTRAINT uq_manual_component_project_identity
+        UNIQUE (project_id, name, version, cpe)
+);
+
+COMMENT ON TABLE manual_component IS 'Catalogo manual persistente de componentes curados por proyecto. Se exporta como vendor-manifest CycloneDX para alimentar Grype en CI y monitorizacion continua.';
+COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catalogo pero no se exporta al vendor-manifest.';
+COMMENT ON COLUMN manual_component.notes   IS 'Justificacion humana: evidencia de vendoring, dependencia enlazada estaticamente, documentacion del proveedor, etc.';
+
+-- ============================================================
 -- vulnerability
 -- ============================================================
 CREATE TABLE vulnerability (

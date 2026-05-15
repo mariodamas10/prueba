@@ -4,6 +4,8 @@ export type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentPayload,
+  ManualComponentRead,
   ComponentRead,
   ComponentRole,
   ComponentVulnerability,
