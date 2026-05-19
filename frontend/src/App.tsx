@@ -3,6 +3,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
 import { OverviewPage } from "./features/overview/OverviewPage";
 import { ScaPage } from "./features/sca/ScaPage";
+import { SecretPage } from "./features/secret-detection/SecretPage";
 import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
@@ -32,12 +33,16 @@ export function App() {
         <OverviewPage
           execution={activeExecution}
           onNavigateSast={() => navigate("sast")}
+          onNavigateSecrets={() => navigate("secrets")}
           onNavigateSbom={() => navigate("sbom")}
           onNavigateSca={() => navigate("sca")}
         />
       ) : null}
       {route === "sast" ? (
         <SastPage execution={activeExecution} />
+      ) : null}
+      {route === "secrets" ? (
+        <SecretPage execution={activeExecution} />
       ) : null}
       {route === "sbom" ? (
         <SbomPage

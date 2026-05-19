@@ -168,6 +168,7 @@ class ToolRun(Base):
     artifacts: Mapped[list[Artifact]] = relationship(back_populates="tool_run")
     sast_findings: Mapped[list[SastFinding]] = relationship(back_populates="tool_run")
     sca_findings: Mapped[list[ScaFinding]] = relationship(back_populates="tool_run")
+    secret_findings: Mapped[list[SecretFinding]] = relationship(back_populates="tool_run")
 
 
 class Artifact(Base):
@@ -444,6 +445,8 @@ class SecretFinding(Base):
     end_line: Mapped[int | None] = mapped_column(Integer)
     redaction_state: Mapped[str] = mapped_column(String(80), nullable=False)
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
+
+    tool_run: Mapped[ToolRun] = relationship(back_populates="secret_findings")
 
 
 class FuzzingResult(Base):

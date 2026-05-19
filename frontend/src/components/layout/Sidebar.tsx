@@ -25,7 +25,7 @@ const navItems: Array<{
 }> = [
   { route: "overview", label: "Overview", icon: LayoutDashboard, group: "Proyecto", enabled: true },
   { route: "ide", label: "IDE / pre-commit", icon: Code2, group: "Capacidades", enabled: false },
-  { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: false },
+  { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: true },
   { route: "sast", label: "SAST", icon: ScanLine, group: "Capacidades", enabled: true },
   { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },
   { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: true },

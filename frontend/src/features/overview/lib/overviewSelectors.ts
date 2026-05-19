@@ -27,6 +27,7 @@ export function buildTrend(overview: ExecutionOverview) {
 export function buildOverviewCapabilities(
   overview: ExecutionOverview,
   onNavigateSast: () => void,
+  onNavigateSecrets: () => void,
   onNavigateSbom: () => void,
   onNavigateSca: () => void,
 ): Array<CapabilityCardProps & { id: string }> {
@@ -52,6 +53,8 @@ export function buildOverviewCapabilities(
       total: overview.totals.secret_findings,
       counts: { critical: 0, high: overview.totals.secret_findings, medium: 0, low: 0, negligible: 0 },
       meta: ["pipeline", "pre-commit"],
+      highlighted: overview.totals.secret_findings > 0,
+      onOpen: onNavigateSecrets,
     },
     {
       id: "sca",

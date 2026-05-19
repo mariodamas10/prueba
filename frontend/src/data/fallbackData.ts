@@ -7,6 +7,8 @@ import type {
   ComponentInventorySummary,
   ProjectExecutionRead,
   ProjectRead,
+  SecretFindingRead,
+  SecretSummary,
   SastFindingRead,
   SastSummary,
   ScaFindingRead,
@@ -412,6 +414,60 @@ export const fallbackSastPage: Page<SastFindingRead> = {
   ],
 };
 
+export const fallbackSecretSummary: SecretSummary = {
+  totals: {
+    findings: 60,
+    active: 56,
+    pending_redaction: 48,
+    redacted: 9,
+  },
+  by_status: [
+    { label: "new", value: 52 },
+    { label: "confirmed", value: 4 },
+    { label: "false_positive", value: 3 },
+    { label: "fixed", value: 1 },
+  ],
+  by_redaction_state: [
+    { label: "pending", value: 48 },
+    { label: "redacted", value: 9 },
+    { label: "not_applicable", value: 3 },
+  ],
+  by_detector: [
+    { label: "generic-api-key", value: 23 },
+    { label: "private-key", value: 12 },
+    { label: "jwt", value: 9 },
+    { label: "aws-access-token", value: 7 },
+    { label: "basic-auth", value: 5 },
+    { label: "slack-token", value: 4 },
+  ],
+  top_files: [
+    { label: ".../src/secret.c", value: 14, sub: "src/secret.c" },
+    { label: ".../config/aws_credentials.c", value: 9, sub: "src/config/aws_credentials.c" },
+    { label: ".../certs/server.key", value: 7, sub: "certs/dev/server.key" },
+    { label: ".../fixtures/auth_token.json", value: 5, sub: "tests/fixtures/auth_token.json" },
+  ],
+  trend: [
+    { date: "2026-04-10", execution_id: fallbackExecution.id, build_number: 127, total: 44, active: 43, pending_redaction: 37, redacted: 4 },
+    { date: "2026-04-18", execution_id: fallbackExecution.id, build_number: 129, total: 49, active: 47, pending_redaction: 40, redacted: 6 },
+    { date: "2026-04-26", execution_id: fallbackExecution.id, build_number: 131, total: 53, active: 50, pending_redaction: 43, redacted: 7 },
+    { date: "2026-05-05", execution_id: fallbackExecution.id, build_number: 135, total: 60, active: 56, pending_redaction: 48, redacted: 9 },
+  ],
+  generated_at: fallbackExecution.finished_at,
+};
+
+export const fallbackSecretPage: Page<SecretFindingRead> = {
+  page: 1,
+  page_size: 10,
+  total: 60,
+  items: [
+    secretFinding("secret-aws-token", "aws-access-token", "gitleaks:aws-access-token", "AWS Access Token", "src/config/aws_credentials.c", 34, "pending", "new"),
+    secretFinding("secret-private-key", "private-key", "gitleaks:private-key", "Private key material", "certs/dev/server.key", 1, "pending", "confirmed"),
+    secretFinding("secret-jwt", "jwt", "gitleaks:jwt", "JWT token literal", "tests/fixtures/auth_token.json", 12, "not_applicable", "false_positive"),
+    secretFinding("secret-generic-api", "generic-api-key", "gitleaks:generic-api-key", "Generic API key", "src/secret.c", 8, "pending", "new"),
+    secretFinding("secret-basic-auth", "basic-auth", "gitleaks:basic-auth", "Basic auth credential", "docker/dev-compose.yml", 23, "redacted", "fixed"),
+  ],
+};
+
 export const fallbackComponentInventorySummary: ComponentInventorySummary = {
   components: 214,
   direct_components: 47,
@@ -641,6 +697,30 @@ function scaFinding(
     evidence: "SBOM component correlated with vulnerability intelligence bundle.",
     fingerprint: `fallback-sca:${component.name}:${component.version || "unknown"}:${vulnerabilityId}`,
     fingerprint_algorithm: "fallback",
+  };
+}
+
+function secretFinding(
+  id: string,
+  detector: string,
+  ruleId: string,
+  description: string,
+  filePath: string,
+  startLine: number,
+  redactionState: SecretFindingRead["redaction_state"],
+  status: SecretFindingRead["status"],
+): SecretFindingRead {
+  return {
+    id,
+    tool_name: "gitleaks",
+    detector,
+    rule_id: ruleId,
+    description,
+    file_path: filePath,
+    start_line: startLine,
+    end_line: null,
+    redaction_state: redactionState,
+    status,
   };
 }
 

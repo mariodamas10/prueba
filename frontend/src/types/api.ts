@@ -47,3 +47,12 @@ export type {
   ScaTrendPoint,
   VulnerabilityRead,
 } from "./sca";
+export type {
+  SecretFindingFilters,
+  SecretFindingRead,
+  SecretRedactionState,
+  SecretSummary,
+  SecretSummaryBreakdownItem,
+  SecretSummaryTotals,
+  SecretTrendPoint,
+} from "./secrets";
