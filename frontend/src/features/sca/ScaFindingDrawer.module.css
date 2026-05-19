@@ -194,13 +194,6 @@
   opacity: .58;
 }
 
-.confidenceCell {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
 .historySection {
   display: flex;
   flex-direction: column;

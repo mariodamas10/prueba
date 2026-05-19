@@ -204,10 +204,9 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
           <dd>{finding.component.cpe || "-"}</dd>
         </div>
         <div>
-          <dt>Confianza</dt>
-          <dd className={styles.confidenceCell}>
-            <span>{finding.component.confidence}</span>
-            <ReviewStatusIndicator component={finding.component} />
+          <dt>Revisión</dt>
+          <dd>
+            <ReviewStatusIndicator component={finding.component} showConfidence={false} />
           </dd>
         </div>
       </dl>

@@ -32,6 +32,7 @@ export type {
   SastFindingRead,
   Severity,
   SastSummary,
+  SastSummaryBreakdownItem,
   SastSummaryMetrics,
   SastSummaryTotals,
   SastTrendPoint,

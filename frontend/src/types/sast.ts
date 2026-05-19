@@ -96,9 +96,17 @@ export interface SastTrendPoint {
   fixed: number;
 }
 
+export interface SastSummaryBreakdownItem {
+  label: string;
+  value: number;
+  sub?: string | null;
+}
+
 export interface SastSummary {
   totals: SastSummaryTotals;
   by_severity: Record<string, number>;
   metrics: SastSummaryMetrics;
+  top_cwes: SastSummaryBreakdownItem[];
+  top_files: SastSummaryBreakdownItem[];
   trend: SastTrendPoint[];
 }

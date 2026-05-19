@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from uuid import UUID
 
@@ -10,6 +11,7 @@ from app.db.models import (
     AnalysisExecution,
     FindingTriage,
     SastFinding,
+    SastFindingLocation,
     ToolRun,
 )
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SAST
@@ -45,6 +47,8 @@ class SastAnalyticsRepository:
                 reviewed=reviewed,
                 false_positive=false_positive,
             ),
+            "top_cwes": self.top_cwes(execution_id),
+            "top_files": self.top_files(execution_id),
             "trend": self.trend(execution),
         }
 
@@ -67,6 +71,40 @@ class SastAnalyticsRepository:
         for severity, total in self.db.execute(statement).all():
             counts[str(severity)] = int(total)
         return counts
+
+    def top_cwes(self, execution_id: UUID, limit: int = 6) -> list[dict]:
+        statement = (
+            select(SastFinding.cwe_ids)
+            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
+            .where(ToolRun.execution_id == execution_id)
+        )
+        counts: dict[str, int] = {}
+        for cwe_ids in self.db.scalars(statement).all():
+            for cwe in self._normalize_cwe_values(cwe_ids):
+                counts[cwe] = counts.get(cwe, 0) + 1
+
+        return [
+            {"label": label, "value": value}
+            for label, value in sorted(counts.items(), key=lambda item: item[1], reverse=True)[:limit]
+        ]
+
+    def top_files(self, execution_id: UUID, limit: int = 6) -> list[dict]:
+        statement = (
+            select(
+                SastFindingLocation.file_path,
+                func.count(func.distinct(SastFindingLocation.finding_id)),
+            )
+            .join(SastFinding, SastFinding.id == SastFindingLocation.finding_id)
+            .join(ToolRun, ToolRun.id == SastFinding.tool_run_id)
+            .where(ToolRun.execution_id == execution_id)
+            .group_by(SastFindingLocation.file_path)
+            .order_by(func.count(func.distinct(SastFindingLocation.finding_id)).desc())
+            .limit(limit)
+        )
+        return [
+            {"label": self._compact_path(file_path, 2), "value": int(total), "sub": file_path}
+            for file_path, total in self.db.execute(statement).all()
+        ]
 
     def trend(self, execution: AnalysisExecution, days: int = 30) -> list[dict]:
         executions = self._trend_executions(execution, days)
@@ -255,6 +293,22 @@ class SastAnalyticsRepository:
             if status == "false_positive":
                 false_positive = count
         return reviewed, false_positive
+
+    @staticmethod
+    def _normalize_cwe_values(cwe_ids: str | None) -> list[str]:
+        raw = (cwe_ids or "").strip()
+        if not raw:
+            return ["Sin CWE"]
+        values = [value.replace("EXTERNAL/CWE/", "").strip() for value in re.split(r"[,;\s]+", raw)]
+        normalized = [value for value in values if value]
+        return normalized or ["Sin CWE"]
+
+    @staticmethod
+    def _compact_path(path: str, max_segments: int) -> str:
+        parts = [part for part in path.replace("\\", "/").split("/") if part]
+        if len(parts) <= max_segments:
+            return path
+        return f".../{'/'.join(parts[-max_segments:])}"
 
     @staticmethod
     def _is_active_trend_finding(

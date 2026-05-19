@@ -103,10 +103,6 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.cpe || "-"}</dd>
           </div>
           <div>
-            <dt>Confianza</dt>
-            <dd>{row.component.confidence}</dd>
-          </div>
-          <div>
             <dt>Revisión</dt>
             <dd>
               <ReviewStatusIndicator component={row.component} />
