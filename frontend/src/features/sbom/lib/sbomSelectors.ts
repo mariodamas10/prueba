@@ -3,10 +3,10 @@ import type {
   ComponentInventoryItem,
   ComponentInventorySummary,
   ComponentRead,
-  ComponentRole,
   ComponentVulnerability,
   ReviewStatus,
 } from "../../../types/api";
+import { componentRoleLabel } from "./sbomDomain";
 
 export interface SbomComponentRow {
   component: ComponentRead;
@@ -61,19 +61,9 @@ export function sourceCount(
 }
 
 export function formatComponentRole(role: string): string {
-  const labels: Record<ComponentRole, string> = {
-    product_dependency: "Directa",
-    optional_dependency: "Opcional",
-    dev_dependency: "Desarrollo",
-    transitive_dependency: "Transitiva",
-    runtime_dependency: "Runtime",
-    build_tool: "Build tool",
-    sca_validation_fixture: "Fixture SCA",
-    unknown: "Desconocida",
-  };
   const normalized = normalizeRawValue(role);
-  if (!normalized || isUnknownValue(normalized)) return labels.unknown;
-  return labels[normalized as ComponentRole] || humanizeRawValue(normalized);
+  if (!normalized || isUnknownValue(normalized)) return componentRoleLabel("unknown") || "Desconocida";
+  return componentRoleLabel(normalized) || humanizeRawValue(normalized);
 }
 
 export function formatReviewStatus(status: string): string {

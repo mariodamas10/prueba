@@ -14,6 +14,9 @@ import type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentPayload,
+  ManualComponentOverlap,
+  ManualComponentRead,
   ComponentRead,
   ExecutionDetail,
   ExecutionOverview,
@@ -22,13 +25,15 @@ import type {
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
   SastSummary,
 } from "../types/api";
-import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
+import { apiDelete, apiGet, apiPatch, apiPost, type ApiQueryParams } from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -172,6 +177,67 @@ export function listComponentInventory(
   );
 }
 
+export function listManualComponents(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead[]> {
+  return withOptionalFallback(
+    apiGet<ManualComponentRead[]>(`/projects/${projectId}/manual-components`, { signal: options.signal }),
+    [],
+  );
+}
+
+export function createManualComponent(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPost<ManualComponentRead>(`/projects/${projectId}/manual-components`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function checkManualComponentOverlap(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentOverlap> {
+  return withOptionalFallback(
+    apiPost<ManualComponentOverlap>(`/projects/${projectId}/manual-components/overlap`, payload, {
+      signal: options.signal,
+    }),
+    {
+      exists: false,
+      match_type: null,
+      execution_id: null,
+      component_id: null,
+      name: null,
+      version: null,
+      purl: null,
+      cpe: null,
+    },
+  );
+}
+
+export function updateManualComponent(
+  projectId: string,
+  componentId: string,
+  payload: Partial<ManualComponentPayload>,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPatch<ManualComponentRead>(`/projects/${projectId}/manual-components/${componentId}`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function deleteManualComponent(
+  projectId: string,
+  componentId: string,
+  options: RequestOptions = {},
+): Promise<void> {
+  return apiDelete(`/projects/${projectId}/manual-components/${componentId}`, { signal: options.signal });
+}
+
 export function listScaFindings(
   executionId: string,
   filters: ScaFindingFilters,
@@ -187,5 +253,35 @@ export function listScaFindings(
       page: filters.page || fallbackScaPage.page,
       page_size: filters.page_size || fallbackScaPage.page_size,
     },
+  );
+}
+
+export function getScaSummary(executionId: string, options: RequestOptions = {}): Promise<ScaSummary> {
+  return apiGet<ScaSummary>(`/executions/${executionId}/sca/summary`, { signal: options.signal });
+}
+
+export function getScaFinding(findingId: string, options: RequestOptions = {}): Promise<ScaFindingRead> {
+  return apiGet<ScaFindingRead>(`/executions/findings/sca/${findingId}`, { signal: options.signal });
+}
+
+export function updateScaFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<ScaFindingRead> {
+  return apiPatch<ScaFindingRead>(`/executions/findings/sca/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getScaFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<ScaFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<ScaFindingHistoryItem[]>(`/executions/findings/sca/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
   );
 }

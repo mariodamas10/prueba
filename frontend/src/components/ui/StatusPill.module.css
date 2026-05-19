@@ -8,11 +8,51 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 12px;
-  text-transform: capitalize;
+  font-weight: 650;
+  text-transform: none;
 }
 
 .new {
   color: var(--brand-link);
   background: rgba(118, 170, 255, .12);
   border-color: rgba(118, 170, 255, .2);
+}
+
+.confirmed {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: rgba(89, 192, 138, .26);
+}
+
+.false_positive {
+  color: var(--fg-muted);
+  background: rgba(133, 145, 165, .13);
+  border-color: rgba(133, 145, 165, .26);
+  min-height: 20px;
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.accepted_risk {
+  color: var(--sev-medium);
+  background: rgba(232, 196, 84, .13);
+  border-color: rgba(232, 196, 84, .28);
+  min-height: 20px;
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.mitigated,
+.fixed {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: rgba(89, 192, 138, .24);
+}
+
+.ignored {
+  color: var(--fg-faint);
+  background: rgba(95, 106, 125, .14);
+  border-color: rgba(95, 106, 125, .24);
 }

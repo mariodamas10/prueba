@@ -67,16 +67,14 @@ CREATE TYPE detection_phase AS ENUM (
     'source',
     'sbom',
     'vendoring',
-    'binary',
     'firmware',
-    'runtime',
     'unknown'
 );
 
 CREATE TYPE source_type AS ENUM (
     'syft_sbom',
     'emba_sbom',
-    'vendor_manifest',
+    'manual_manifest',
     'manual_review',
     'external',
     'other'
@@ -254,7 +252,7 @@ CREATE UNIQUE INDEX uq_product_component_execution_purl
     ON product_component (execution_id, purl)
     WHERE purl IS NOT NULL;
 
-COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, vendor-manifest, revisión manual). No es el SBOM bruto.';
+COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, manual-manifest, revisión manual). No es el SBOM bruto.';
 COMMENT ON COLUMN product_component.component_role            IS 'sca_validation_fixture: componente añadido solo para demostrar detección; no pertenece al producto real.';
 COMMENT ON COLUMN product_component.included_in_product_build IS 'FALSE para fixtures SCA de validación. Determina junto con component_role si product_impact es aplicable.';
 COMMENT ON COLUMN product_component.confidence                IS 'Confianza de la detección en el rango [0,1]. Valor 1.0 para componentes revisados manualmente.';
@@ -279,11 +277,40 @@ CREATE TABLE component_source_evidence (
     confidence            NUMERIC(5,2) NOT NULL DEFAULT 1.00
 );
 
-COMMENT ON TABLE  component_source_evidence             IS 'Evidencia que justifica la existencia de un product_component. Preserva datos brutos de cada fuente (Syft SBOM, EMBA SBOM, vendor-manifest, revisión manual) sin fusionarlos con el dato normalizado. Permite auditar la procedencia.';
-COMMENT ON COLUMN component_source_evidence.source_type IS 'Origen de la evidencia: syft_sbom, emba_sbom, vendor_manifest, manual_review, etc.';
+COMMENT ON TABLE  component_source_evidence             IS 'Evidencia que justifica la existencia de un product_component. Preserva datos brutos de cada fuente (Syft SBOM, EMBA SBOM, manual-manifest, revisión manual) sin fusionarlos con el dato normalizado. Permite auditar la procedencia.';
+COMMENT ON COLUMN component_source_evidence.source_type IS 'Origen de la evidencia: syft_sbom, emba_sbom, manual_manifest, manual_review, etc.';
 COMMENT ON COLUMN component_source_evidence.tool_run_id IS 'NULL si la evidencia proviene de revisión manual o manifiesto sin tool_run asociado.';
 COMMENT ON COLUMN component_source_evidence.artifact_id IS 'Artefacto (SBOM, manifiesto) del que se extrajo esta evidencia. NULL si la fuente es manual.';
 COMMENT ON COLUMN component_source_evidence.raw_purl    IS 'PURL tal como apareció en la fuente, antes de normalización.';
+
+-- ============================================================
+-- manual_component
+-- ============================================================
+CREATE TABLE manual_component (
+    id                            UUID           PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id                    UUID           NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    name                          VARCHAR(220)   NOT NULL,
+    version                       VARCHAR(120),
+    purl                          TEXT,
+    cpe                           TEXT,
+    identity_hash                 CHAR(64)       NOT NULL,
+    component_role                component_role NOT NULL DEFAULT 'product_dependency',
+    included_in_product_build     BOOLEAN        NOT NULL DEFAULT TRUE,
+    included_in_runtime_artifact  BOOLEAN        NOT NULL DEFAULT TRUE,
+    notes                         TEXT,
+    enabled                       BOOLEAN        NOT NULL DEFAULT TRUE,
+    created_by                    VARCHAR(160),
+    created_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    updated_at                    TIMESTAMPTZ    NOT NULL DEFAULT now(),
+
+    CONSTRAINT uq_manual_component_project_identity_hash
+        UNIQUE (project_id, identity_hash)
+);
+
+COMMENT ON TABLE manual_component IS 'Catálogo manual persistente de componentes curados por proyecto. Se exporta como manual-manifest CycloneDX para alimentar Grype en CI y monitorización continua.';
+COMMENT ON COLUMN manual_component.identity_hash IS 'SHA-256 de la identidad normalizada del componente manual: purl, cpe o name@version. Evita duplicados aunque haya campos NULL.';
+COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catálogo pero no se exporta al manual-manifest.';
+COMMENT ON COLUMN manual_component.notes   IS 'Justificación humana: evidencia de vendoring, dependencia enlazada estáticamente, documentación del proveedor, etc.';
 
 -- ============================================================
 -- vulnerability
@@ -330,6 +357,8 @@ CREATE TABLE sca_finding (
     product_impact        BOOLEAN         NOT NULL DEFAULT FALSE,
     fix_available         BOOLEAN         NOT NULL DEFAULT FALSE,
     fix_versions          TEXT,
+    fingerprint           CHAR(64),
+    fingerprint_algorithm VARCHAR(120),
     status                finding_status  NOT NULL DEFAULT 'new',
     evidence              TEXT
 );
@@ -339,6 +368,8 @@ COMMENT ON COLUMN sca_finding.product_impact    IS 'FALSE cuando component_role=
 COMMENT ON COLUMN sca_finding.reported_severity IS 'Severidad reportada por la herramienta; puede diferir de vulnerability.base_severity por la versión de la BD usada.';
 COMMENT ON COLUMN sca_finding.match_type        IS 'Tipo de coincidencia de la herramienta: exact, cpe, purl, etc.';
 COMMENT ON COLUMN sca_finding.fix_versions      IS 'Versiones que corrigen la vulnerabilidad, tal como las reporta la herramienta. Texto libre separado por comas.';
+COMMENT ON COLUMN sca_finding.fingerprint       IS 'Identidad estable del hallazgo SCA entre ejecuciones. Se calcula con vulnerabilidad, componente normalizado, fase y tipo de coincidencia.';
+COMMENT ON COLUMN sca_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint SCA.';
 
 -- ============================================================
 -- sast_finding
@@ -401,7 +432,7 @@ CREATE TABLE finding_triage (
     CONSTRAINT uq_finding_triage_identity UNIQUE (project_id, finding_type, fingerprint)
 );
 
-COMMENT ON TABLE finding_triage IS 'Decision persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
+COMMENT ON TABLE finding_triage IS 'Decisión persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
 
 -- ============================================================
 -- compliance_finding
@@ -574,6 +605,7 @@ CREATE INDEX idx_scaf_component ON sca_finding (product_component_id);
 CREATE INDEX idx_scaf_vuln      ON sca_finding (vulnerability_id);
 CREATE INDEX idx_scaf_impact    ON sca_finding (product_impact);
 CREATE INDEX idx_scaf_status    ON sca_finding (status);
+CREATE INDEX idx_scaf_fingerprint ON sca_finding (fingerprint);
 
 -- sast_finding
 CREATE INDEX idx_sastf_tool_run ON sast_finding (tool_run_id);

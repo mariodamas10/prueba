@@ -9,6 +9,7 @@ from app.db.models import FindingTriage
 
 DEFAULT_TRIAGE_STATUS = "new"
 FINDING_TYPE_SAST = "sast"
+FINDING_TYPE_SCA = "sca"
 
 
 class FindingTriageRepository:

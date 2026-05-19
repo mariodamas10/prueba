@@ -120,6 +120,22 @@ export const fallbackSastSummary: SastSummary = {
     reviewed: 18,
     false_positive: 7,
   },
+  top_cwes: [
+    { label: "CWE-546", value: 348 },
+    { label: "CWE-120", value: 43 },
+    { label: "CWE-787", value: 39 },
+    { label: "CWE-20", value: 34 },
+    { label: "CWE-190", value: 22 },
+    { label: "Sin CWE", value: 18 },
+  ],
+  top_files: [
+    { label: ".../lib/handle_publish.c", value: 76, sub: "src/lib/handle_publish.c" },
+    { label: ".../src/packet_parser.c", value: 54, sub: "src/packet_parser.c" },
+    { label: ".../client/rr_client.c", value: 48, sub: "client/rr_client.c" },
+    { label: ".../lib/handle_auth.c", value: 41, sub: "lib/handle_auth.c" },
+    { label: ".../client/sub_client_output.c", value: 32, sub: "client/sub_client_output.c" },
+    { label: ".../src/conf.c", value: 29, sub: "src/conf.c" },
+  ],
   trend: [
     {
       date: "2026-04-06",
@@ -619,7 +635,12 @@ function scaFinding(
     fix_available: true,
     fix_versions: fixVersions.replace("Actualizar a ", ""),
     status: "new",
+    triage_comment: null,
+    reviewed_by: null,
+    reviewed_at: null,
     evidence: "SBOM component correlated with vulnerability intelligence bundle.",
+    fingerprint: `fallback-sca:${component.name}:${component.version || "unknown"}:${vulnerabilityId}`,
+    fingerprint_algorithm: "fallback",
   };
 }
 

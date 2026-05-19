@@ -6,7 +6,6 @@ import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { Page, SastFindingFilters, SastFindingRead, SastSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
-import { getTopCwes, getTopFiles } from "./lib/sastSelectors";
 import { SastFilters } from "./SastFilters";
 import { SastFindingsTable } from "./SastFindingsTable";
 import { SastTrendChart } from "./SastTrendChart";
@@ -36,7 +35,6 @@ export function SastDashboard({
   const severityCounts = summary?.by_severity || {};
   const sastMetrics = summary?.metrics;
   const sastTrend = summary?.trend || [];
-  const findings = findingsPage?.items || [];
   const totalSastFindings = summary?.totals.findings || 0;
 
   return (
@@ -102,7 +100,7 @@ export function SastDashboard({
                 </div>
                 <FileCode2 size={17} aria-hidden="true" />
               </div>
-              <BarList items={getTopCwes(findings)} />
+              <BarList items={summary?.top_cwes || []} />
             </article>
 
             <article className={styles.sidePanel}>
@@ -112,7 +110,7 @@ export function SastDashboard({
                   <h2>Distribución por archivo</h2>
                 </div>
               </div>
-              <BarList items={getTopFiles(findings)} />
+              <BarList items={summary?.top_files || []} />
             </article>
 
             <article className={styles.sidePanel}>

@@ -30,10 +30,10 @@ def test_cyclonedx_preserves_component_roles(tmp_path):
             }
         ],
     }
-    path = tmp_path / "vendor.cdx.json"
+    path = tmp_path / "manual.cdx.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
 
-    components = parse_cyclonedx_components(path, source_type="vendor_manifest", tool_name="vendor")
+    components = parse_cyclonedx_components(path, source_type="manual_manifest", tool_name="manual-manifest")
     assert components
     component = components[0]
     assert component.component_role == "sca_validation_fixture"
@@ -72,10 +72,10 @@ def test_cyclonedx_normalizes_component_role_aliases(tmp_path):
             },
         ],
     }
-    path = tmp_path / "vendor.cdx.json"
+    path = tmp_path / "manual.cdx.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
 
-    components = parse_cyclonedx_components(path, source_type="vendor_manifest", tool_name="vendor")
+    components = parse_cyclonedx_components(path, source_type="manual_manifest", tool_name="manual-manifest")
 
     assert [component.component_role for component in components] == [
         "sca_validation_fixture",

@@ -163,6 +163,7 @@ function routeLabel(route: AppRoute): string {
     overview: "Overview",
     sast: "SAST",
     sbom: "SBOM",
+    sca: "SCA - CVEs",
   };
   return labels[route];
 }

@@ -13,7 +13,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from ingestor.models import ArtifactSpec, NormalizedComponent, ToolRunPlan
+from ingestor.models import ArtifactSpec, NormalizedComponent, NormalizedScaFinding, ToolRunPlan
 from datetime import datetime, timezone
 
 
@@ -58,7 +58,7 @@ def test_two_grype_runs_produce_distinct_run_keys(fixtures_dir):
     parsed = parse_results(fixtures_dir)
     run_keys = [plan.run_key for plan in parsed.tool_runs]
     assert "grype/source" in run_keys
-    assert "grype/vendor" in run_keys
+    assert "grype/manual" in run_keys
 
 
 def test_sca_finding_product_impact_false_for_fixture():
@@ -78,6 +78,38 @@ def test_sca_finding_product_impact_false_for_fixture():
         notes=None,
     )
     assert _resolve_product_impact(component) is False
+
+
+def test_sca_fingerprint_is_stable_for_same_component_and_cve():
+    from ingestor.execution_persistence import sca_fingerprint
+
+    component = NormalizedComponent(
+        key="purl:pkg:generic/openssl@1.1.1k",
+        name="openssl",
+        version="1.1.1k",
+        purl="pkg:generic/openssl@1.1.1k",
+        cpe=None,
+        component_role="product_dependency",
+        included_in_product_build=True,
+        included_in_runtime_artifact=True,
+        confidence=0.9,
+        review_status="auto_accepted",
+        notes=None,
+    )
+    finding = NormalizedScaFinding(
+        tool_name="grype",
+        component_raw_id="grype:0",
+        vulnerability_key="nvd|CVE-2023-0286",
+        match_type="exact-direct-match",
+        reported_severity="critical",
+        detection_phase="sbom",
+        fix_available=True,
+        fix_versions="3.0.13",
+        evidence=None,
+    )
+
+    assert sca_fingerprint(component, finding) == sca_fingerprint(component, finding)
+    assert len(sca_fingerprint(component, finding)) == 64
 
 
 def test_firmware_artifact_registered(tmp_path):

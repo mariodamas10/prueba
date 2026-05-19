@@ -14,7 +14,7 @@ import {
 import type { AppRoute } from "../../routes";
 import styles from "./Sidebar.module.css";
 
-type SidebarRoute = AppRoute | "ide" | "secrets" | "sbom" | "sca" | "sanitizers" | "fuzzing" | "hardening" | "monitor" | "audit";
+type SidebarRoute = AppRoute | "ide" | "secrets" | "sanitizers" | "fuzzing" | "hardening" | "monitor" | "audit";
 
 const navItems: Array<{
   route: SidebarRoute;
@@ -28,7 +28,7 @@ const navItems: Array<{
   { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: false },
   { route: "sast", label: "SAST", icon: ScanLine, group: "Capacidades", enabled: true },
   { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },
-  { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: false },
+  { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: true },
   { route: "sanitizers", label: "Sanitizers", icon: Bug, group: "Capacidades", enabled: false },
   { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: false },
   { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: false },

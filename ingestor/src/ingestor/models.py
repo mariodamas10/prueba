@@ -18,9 +18,7 @@ VALID_DETECTION_PHASES = {
     "source",
     "sbom",
     "vendoring",
-    "binary",
     "firmware",
-    "runtime",
     "unknown",
 }
 
@@ -238,6 +236,8 @@ class NormalizedScaFinding:
     fix_versions: Optional[str]
     evidence: Optional[str]
     source_evidence_raw_id: Optional[str] = None
+    fingerprint: Optional[str] = None
+    fingerprint_algorithm: Optional[str] = None
     run_key: str = ""
 
     def __post_init__(self) -> None:

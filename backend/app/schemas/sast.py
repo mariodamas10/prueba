@@ -93,8 +93,16 @@ class SastTrendPoint(OrmModel):
     fixed: int
 
 
+class SastSummaryBreakdownItem(OrmModel):
+    label: str
+    value: int
+    sub: str | None = None
+
+
 class SastSummary(OrmModel):
     totals: SastSummaryTotals
     by_severity: dict[str, int]
     metrics: SastSummaryMetrics
+    top_cwes: list[SastSummaryBreakdownItem]
+    top_files: list[SastSummaryBreakdownItem]
     trend: list[SastTrendPoint]

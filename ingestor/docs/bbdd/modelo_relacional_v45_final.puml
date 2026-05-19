@@ -82,7 +82,7 @@ entity "vulnerability" as V {
 }
 
 '------------------------------------------------------
-' RANGO 1 — Ejecución
+' RANGO 1 — Proyecto y ejecución
 '------------------------------------------------------
 
 entity "analysis_execution" as AE {
@@ -100,6 +100,43 @@ entity "analysis_execution" as AE {
   * status                  : ExecutionStatus
     trigger_type            : VARCHAR(80)
     notes                   : TEXT
+}
+
+entity "manual_component" as MC {
+  * id                           : UUID <<PK>>
+  --
+  * project_id                   : UUID <<FK>>
+  * name                         : VARCHAR(220)
+    version                      : VARCHAR(120)
+    purl                         : TEXT
+    cpe                          : TEXT
+  * identity_hash                : CHAR(64)
+  * component_role               : ComponentRole
+  * included_in_product_build    : BOOLEAN
+  * included_in_runtime_artifact : BOOLEAN
+    notes                        : TEXT
+  * enabled                      : BOOLEAN
+    created_by                   : VARCHAR(160)
+  * created_at                   : TIMESTAMP
+  * updated_at                   : TIMESTAMP
+  --
+  UNIQUE(project_id, identity_hash)
+}
+
+entity "finding_triage" as FT {
+  * id           : UUID <<PK>>
+  --
+  * project_id   : UUID <<FK>>
+  * finding_type : VARCHAR(40)
+  * fingerprint  : CHAR(64)
+  * status       : FindingStatus
+    comment      : TEXT
+    reviewed_by  : VARCHAR(160)
+    reviewed_at  : TIMESTAMP
+  * created_at   : TIMESTAMP
+  * updated_at   : TIMESTAMP
+  --
+  UNIQUE(project_id, finding_type, fingerprint)
 }
 
 '------------------------------------------------------
@@ -155,7 +192,8 @@ entity "sast_finding" as SASTF {
     precision         : VARCHAR(80)
     category          : VARCHAR(120)
     cwe_ids           : TEXT
-  * status            : FindingStatus
+    fingerprint       : CHAR(64)
+    fingerprint_algorithm : VARCHAR(120)
 }
 
 entity "compliance_finding" as CF {
@@ -219,16 +257,19 @@ entity "fuzzing_result" as FR {
 '------------------------------------------------------
 
 entity "sast_finding_location" as SASTFL {
-  * id            : UUID <<PK>>
+  * id                 : UUID <<PK>>
   --
-  * finding_id    : UUID <<FK>>
-  * file_path     : TEXT
-  * start_line    : INTEGER
-    end_line      : INTEGER
-    start_column  : INTEGER
-    end_column    : INTEGER
-    function_name : VARCHAR(200)
-    message       : TEXT
+  * finding_id         : UUID <<FK>>
+  * file_path          : TEXT
+  * start_line         : INTEGER
+    end_line           : INTEGER
+    start_column       : INTEGER
+    end_column         : INTEGER
+    function_name      : VARCHAR(200)
+    message            : TEXT
+    snippet            : TEXT
+    snippet_start_line : INTEGER
+    snippet_end_line   : INTEGER
 }
 
 entity "component_source_evidence" as CSE {
@@ -304,6 +345,8 @@ entity "sca_finding" as SCAF {
   * product_impact       : BOOLEAN
   * fix_available        : BOOLEAN
     fix_versions         : TEXT
+    fingerprint          : CHAR(64)
+    fingerprint_algorithm : VARCHAR(120)
   * status               : FindingStatus
     evidence             : TEXT
 }
@@ -314,6 +357,8 @@ entity "sca_finding" as SCAF {
 
 ' -- Rango 0 → 1 --
 P    ||--o{  AE    : ""
+P    ||--o{  MC    : ""
+P    ||--o{  FT    : ""
 VB   |o--o{  AE    : ""
 
 ' -- Rango 1 → 2 --
@@ -353,6 +398,10 @@ V    ||--o{  SCAF  : ""
 
 ' Rango 0: P (izq) | VB (izq-centro) — V flota a la dcha naturalmente junto a SCAF
 P   -[hidden]right- VB
+
+' Rango 1: AE | MC | FT
+AE  -[hidden]right- MC
+MC  -[hidden]right- FT
 
 ' Rango 2: TR (izq) | PC (dcha)
 TR  -[hidden]right- PC

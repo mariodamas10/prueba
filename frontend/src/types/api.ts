@@ -4,6 +4,9 @@ export type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentOverlap,
+  ManualComponentPayload,
+  ManualComponentRead,
   ComponentRead,
   ComponentRole,
   ComponentVulnerability,
@@ -29,12 +32,18 @@ export type {
   SastFindingRead,
   Severity,
   SastSummary,
+  SastSummaryBreakdownItem,
   SastSummaryMetrics,
   SastSummaryTotals,
   SastTrendPoint,
 } from "./sast";
 export type {
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
+  ScaSummaryMetrics,
+  ScaSummaryTotals,
+  ScaTrendPoint,
   VulnerabilityRead,
 } from "./sca";

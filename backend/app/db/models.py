@@ -46,8 +46,8 @@ ARTIFACT_TYPES = (
     "emba_report",
     "other",
 )
-DETECTION_PHASES = ("source", "sbom", "vendoring", "binary", "firmware", "runtime", "unknown")
-SOURCE_TYPES = ("syft_sbom", "emba_sbom", "vendor_manifest", "manual_review", "external", "other")
+DETECTION_PHASES = ("source", "sbom", "vendoring", "firmware", "unknown")
+SOURCE_TYPES = ("syft_sbom", "emba_sbom", "manual_manifest", "manual_review", "external", "other")
 COMPONENT_ROLES = (
     "product_dependency",
     "optional_dependency",
@@ -93,6 +93,7 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(nullable=False)
 
     executions: Mapped[list[AnalysisExecution]] = relationship(back_populates="project")
+    manual_components: Mapped[list[ManualComponent]] = relationship(back_populates="project")
 
 
 class VulnerabilityBundle(Base):
@@ -244,6 +245,35 @@ class ComponentSourceEvidence(Base):
     component: Mapped[ProductComponent] = relationship(back_populates="source_evidence")
 
 
+class ManualComponent(Base):
+    __tablename__ = "manual_component"
+    __table_args__ = (
+        UniqueConstraint("project_id", "identity_hash", name="uq_manual_component_project_identity_hash"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(220), nullable=False)
+    version: Mapped[str | None] = mapped_column(String(120))
+    purl: Mapped[str | None] = mapped_column(Text)
+    cpe: Mapped[str | None] = mapped_column(Text)
+    identity_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    component_role: Mapped[str] = mapped_column(component_role_enum, nullable=False)
+    included_in_product_build: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    included_in_runtime_artifact: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="manual_components")
+
+
 class Vulnerability(Base):
     __tablename__ = "vulnerability"
     __table_args__ = (UniqueConstraint("source", "vulnerability_id", name="uq_vulnerability"),)
@@ -293,6 +323,8 @@ class ScaFinding(Base):
     product_impact: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_available: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_versions: Mapped[str | None] = mapped_column(Text)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
     evidence: Mapped[str | None] = mapped_column(Text)
 

@@ -18,11 +18,11 @@ class RunKeys:
     COVERITY_MISRA = "coverity/compliance/misra"
     GITLEAKS = "gitleaks"
     GRYPE_SOURCE = "grype/source"
-    GRYPE_VENDOR = "grype/vendor"
+    GRYPE_MANUAL = "grype/manual"
     GRYPE_EMBA = "grype/emba"
     OWASPDC = "owaspdc"
     SYFT = "syft"
-    VENDOR_MANIFEST = "vendor-manifest"
+    MANUAL_MANIFEST = "manual-manifest"
     EMBA_SBOM = "emba/sbom"
     EMBA_VEX = "emba/vex"
     EMBA_F50 = "emba/f50"
@@ -49,10 +49,10 @@ TOOL_SPECS = {
     ),
     RunKeys.GITLEAKS: ToolSpec(RunKeys.GITLEAKS, "gitleaks", "Gitleaks secret scan"),
     RunKeys.GRYPE_SOURCE: ToolSpec(RunKeys.GRYPE_SOURCE, "grype", "Grype source SBOM scan"),
-    RunKeys.GRYPE_VENDOR: ToolSpec(
-        RunKeys.GRYPE_VENDOR,
+    RunKeys.GRYPE_MANUAL: ToolSpec(
+        RunKeys.GRYPE_MANUAL,
         "grype",
-        "Grype curated vendor manifest scan",
+        "Grype manual manifest scan",
     ),
     RunKeys.GRYPE_EMBA: ToolSpec(
         RunKeys.GRYPE_EMBA,
@@ -61,10 +61,10 @@ TOOL_SPECS = {
     ),
     RunKeys.OWASPDC: ToolSpec(RunKeys.OWASPDC, "owaspdc", "OWASP Dependency-Check"),
     RunKeys.SYFT: ToolSpec(RunKeys.SYFT, "syft", "Syft source SBOM"),
-    RunKeys.VENDOR_MANIFEST: ToolSpec(
-        RunKeys.VENDOR_MANIFEST,
-        "vendor-manifest",
-        "Curated vendor manifest",
+    RunKeys.MANUAL_MANIFEST: ToolSpec(
+        RunKeys.MANUAL_MANIFEST,
+        "manual-manifest",
+        "Manual component manifest",
     ),
     RunKeys.EMBA_SBOM: ToolSpec(RunKeys.EMBA_SBOM, "emba", "EMBA CycloneDX SBOM"),
     RunKeys.EMBA_VEX: ToolSpec(RunKeys.EMBA_VEX, "emba", "EMBA CycloneDX VEX"),

@@ -3,7 +3,7 @@ import styles from "./BarList.module.css";
 interface BarListItem {
   label: string;
   value: number;
-  sub?: string;
+  sub?: string | null;
 }
 
 interface BarListProps {
