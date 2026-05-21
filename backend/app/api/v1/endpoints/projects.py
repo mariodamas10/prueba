@@ -63,7 +63,7 @@ def check_manual_component_overlap(
     db: Annotated[Session, Depends(get_db)],
 ) -> ManualComponentOverlap:
     try:
-        overlap = ManualComponentRepository(db).find_latest_automatic_overlap(
+        overlap = ManualComponentRepository(db).find_latest_execution_overlap(
             project_id,
             payload.model_dump(),
         )

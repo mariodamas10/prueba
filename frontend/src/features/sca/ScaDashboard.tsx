@@ -2,6 +2,7 @@ import { FileWarning, ShieldCheck } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
+import { InfoTooltip } from "../../components/ui/InfoTooltip";
 import { SeverityPill } from "../../components/ui/SeverityPill";
 import type { Page, ScaFindingFilters, ScaFindingRead, ScaSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
@@ -49,7 +50,21 @@ export function ScaDashboard({
           { label: "Findings", value: formatNumber(scaSummary?.totals.findings ?? summary.total) },
           { label: "Críticos", value: scaSummary?.by_severity.critical ?? summary.bySeverity.critical ?? 0, color: "var(--sev-critical)" },
           { label: "Altos", value: scaSummary?.by_severity.high ?? summary.bySeverity.high ?? 0, color: "var(--sev-high)" },
-          { label: "Abiertos", value: formatNumber(scaSummary?.totals.active ?? summary.open), color: "var(--brand-link)" },
+          {
+            key: "open",
+            label: (
+              <InfoTooltip
+                title="Abiertos"
+                body="Hallazgos SCA presentes en la ejecución actual que siguen siendo relevantes. Excluye falsos positivos y corregidos."
+                meta="Nuevo, No revisado, Confirmado, Riesgo aceptado y Mitigado cuentan como abiertos."
+                placement="bottomStart"
+              >
+                <span>Abiertos</span>
+              </InfoTooltip>
+            ),
+            value: formatNumber(scaSummary?.totals.active ?? summary.open),
+            color: "var(--brand-link)",
+          },
           { label: "Runtime", value: formatNumber(summary.runtime) },
           { label: "Con fix", value: formatNumber(summary.fixAvailable), color: "var(--ok)" },
         ]}

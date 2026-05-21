@@ -129,6 +129,8 @@ export function ManualComponentsPanel({
 
       {formOpen ? (
         <ManualComponentModal
+          existingComponents={components}
+          excludeComponentId={editingId}
           initialValue={modalInitialValue}
           mode={editingId ? "edit" : "create"}
           saving={manualActions.saving}

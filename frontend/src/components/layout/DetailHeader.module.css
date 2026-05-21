@@ -93,7 +93,7 @@
   border-right: 0;
 }
 
-.kpi span,
+.kpiLabel,
 .kpi small {
   display: block;
   color: var(--fg-muted);

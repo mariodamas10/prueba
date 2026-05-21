@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import styles from "./DetailHeader.module.css";
 
 interface DetailHeaderKpi {
-  label: string;
+  key?: string;
+  label: ReactNode;
   value: ReactNode;
   sub?: string;
   color?: string;
@@ -47,8 +48,8 @@ export function DetailHeader({ icon: Icon, title, subtitle, tools, kpis, onBack 
 
       <div className={styles.kpis}>
         {kpis.map((kpi) => (
-          <div className={styles.kpi} key={kpi.label}>
-            <span>{kpi.label}</span>
+          <div className={styles.kpi} key={kpi.key || String(kpi.label)}>
+            <div className={styles.kpiLabel}>{kpi.label}</div>
             <strong style={{ color: kpi.color }}>{kpi.value}</strong>
             {kpi.sub ? <small>{kpi.sub}</small> : null}
           </div>

@@ -30,9 +30,9 @@ export function ManualComponentOverlapIndicator({ overlap }: ManualComponentOver
         <AlertTriangle size={14} aria-hidden="true" />
       </button>
       <span className={`${styles.tooltip} ${open ? styles.visible : ""}`} role="tooltip">
-        <strong>Ya existe en inventario automático</strong>
+        <strong>Ya existe en la ultima ejecucion</strong>
         <span>
-          Detectado por {formatMatchType(overlap.match_type)} en la última ejecución: {formatComponent(overlap)}.
+          Detectado por {formatMatchType(overlap.match_type)} en el inventario normalizado: {formatComponent(overlap)}.
         </span>
         <small>Puede mantenerse manualmente para forzar su monitorización futura.</small>
       </span>
@@ -41,7 +41,7 @@ export function ManualComponentOverlapIndicator({ overlap }: ManualComponentOver
 }
 
 function tooltipText(overlap: ManualComponentOverlap): string {
-  return `Ya existe en inventario automático. Detectado por ${formatMatchType(overlap.match_type)} en la última ejecución: ${formatComponent(overlap)}.`;
+  return `Ya existe en la ultima ejecucion. Detectado por ${formatMatchType(overlap.match_type)} en el inventario normalizado: ${formatComponent(overlap)}.`;
 }
 
 function formatMatchType(matchType: ManualComponentOverlap["match_type"]): string {
