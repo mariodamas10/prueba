@@ -82,3 +82,26 @@ def test_cyclonedx_normalizes_component_role_aliases(tmp_path):
         "optional_dependency",
         "product_dependency",
     ]
+
+
+def test_cyclonedx_reads_declared_purl_and_cpe(tmp_path):
+    payload = {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.4",
+        "components": [
+            {
+                "bom-ref": "ethtool",
+                "name": "ethtool",
+                "version": "v5.2",
+                "purl": "pkg:generic/ethtool@5.2",
+                "cpe": "cpe:2.3:a:kernel:ethtool:5.2:*:*:*:*:*:*:*",
+            }
+        ],
+    }
+    path = tmp_path / "manual.cdx.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    component = parse_cyclonedx_components(path, source_type="manual_manifest", tool_name="manual-manifest")[0]
+
+    assert component.purl == "pkg:generic/ethtool@5.2"
+    assert component.cpe == "cpe:2.3:a:kernel:ethtool:5.2:*:*:*:*:*:*:*"

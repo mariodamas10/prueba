@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from ingestor.parsers.grype import parse_grype
 
 
@@ -27,3 +29,28 @@ def test_grype_manual_manifest_matches(fixtures_dir):
         "https://example.test/advisory/CVE-2020-0001",
     )
     assert vulnerability.risk_score == 86.99136
+
+
+def test_grype_reads_plural_artifact_cpes(tmp_path):
+    payload = {
+        "matches": [
+            {
+                "vulnerability": {"id": "CVE-2026-0001", "severity": "Medium"},
+                "artifact": {
+                    "name": "openssh",
+                    "version": "8.0p1",
+                    "purl": "",
+                    "cpes": ["cpe:2.3:a:openbsd:openssh:8.0:p1:*:*:*:*:*:*"],
+                },
+                "matchDetails": [{"type": "cpe-match"}],
+            }
+        ]
+    }
+    path = tmp_path / "grype.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    components, _vulnerabilities, findings = parse_grype(path, detection_phase="sbom")
+
+    assert components[0].purl is None
+    assert components[0].cpe == "cpe:2.3:a:openbsd:openssh:8.0:p1:*:*:*:*:*:*"
+    assert findings[0].component_raw_id == components[0].raw_id

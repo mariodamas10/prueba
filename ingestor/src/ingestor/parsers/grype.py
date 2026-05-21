@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
+from ..component_identifiers import first_cpe, first_purl
 from ..filesystem import read_json
 from ..models import NormalizedScaFinding, NormalizedVulnerability, RawComponent
 from ..severity import map_severity
@@ -61,8 +62,8 @@ def parse_grype(
                 raw_id=raw_id,
                 name=artifact.get("name"),
                 version=artifact.get("version"),
-                purl=artifact.get("purl"),
-                cpe=_first_cpe(artifact.get("cpe")),
+                purl=first_purl(artifact.get("purl")),
+                cpe=_artifact_cpe(artifact),
                 bom_ref=None,
                 source_type="external",
                 tool_name=tool_name,
@@ -201,21 +202,15 @@ def _to_float(value: Any) -> Optional[float]:
     return None
 
 
-def _first_cpe(value: Any) -> Optional[str]:
-    if isinstance(value, list):
-        for entry in value:
-            if isinstance(entry, str) and entry.strip():
-                return entry.strip()
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return None
+def _artifact_cpe(artifact: dict[str, Any]) -> Optional[str]:
+    return first_cpe(artifact.get("cpe"), artifact.get("cpes"))
 
 
 def _component_key(artifact: dict[str, Any]) -> str:
-    purl = artifact.get("purl")
-    if isinstance(purl, str) and purl.strip():
-        return f"purl:{purl.strip().lower()}"
+    purl = first_purl(artifact.get("purl"))
+    if purl:
+        return f"purl:{purl.lower()}"
     name = (artifact.get("name") or "unknown").strip().lower()
     version = (artifact.get("version") or "").strip().lower()
-    cpe = _first_cpe(artifact.get("cpe")) or ""
+    cpe = _artifact_cpe(artifact) or ""
     return f"name:{name}|version:{version}|cpe:{cpe.lower()}"
