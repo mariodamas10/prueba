@@ -59,6 +59,7 @@ export function buildScaSummary(findings: ScaFindingRead[], total: number): ScaS
 }
 
 export function formatDetectionPhase(phase: string | null | undefined): string {
+  if (normalizeToken(phase || "unknown") === "sbom") return "SBOM";
   return formatToken(phase || "unknown");
 }
 

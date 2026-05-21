@@ -4,8 +4,8 @@ import {
   FilterPanel,
   FilterSearchField,
 } from "../../components/filters/FilterPanel";
-import type { FindingStatus, SecretFindingFilters, SecretRedactionState } from "../../types/api";
-import { secretRedactionOptions, secretStatusOptions } from "./lib/secretDomain";
+import type { FindingStatus, SecretFindingFilters } from "../../types/api";
+import { secretStatusOptions } from "./lib/secretDomain";
 
 interface SecretFiltersProps {
   filters: SecretFindingFilters;
@@ -26,19 +26,6 @@ export function SecretFilters({ filters, onChange, onReset }: SecretFiltersProps
           {secretStatusOptions.map((status) => (
             <option key={status.value || "all"} value={status.value}>
               {status.label}
-            </option>
-          ))}
-        </select>
-      </FilterField>
-
-      <FilterField label="Redaccion">
-        <select
-          value={filters.redaction_state || ""}
-          onChange={(event) => patch({ redaction_state: event.target.value as SecretRedactionState | "" })}
-        >
-          {secretRedactionOptions.map((state) => (
-            <option key={state.value || "all"} value={state.value}>
-              {state.label}
             </option>
           ))}
         </select>

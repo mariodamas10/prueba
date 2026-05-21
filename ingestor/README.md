@@ -66,7 +66,7 @@ python -m ingestor.cli --results-dir tests/fixtures/results_min --dry-run --proj
 - CodeQL SARIF -> tool_run, artifact, sast_finding, sast_finding_location
 - Coverity SAST -> tool_run, artifact, sast_finding, sast_finding_location
 - Coverity compliance -> tool_run, artifact, compliance_finding
-- Gitleaks -> tool_run, artifact, secret_finding (redacted)
+- Gitleaks -> tool_run, artifact, secret_finding (sin almacenar el valor del secreto)
 - CycloneDX SBOM -> tool_run, artifact, product_component, component_source_evidence
 - CycloneDX VEX -> tool_run, artifact, product_component, component_source_evidence, vulnerability, sca_finding
 - Grype -> tool_run, artifact, vulnerability, sca_finding

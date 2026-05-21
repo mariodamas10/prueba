@@ -1,12 +1,16 @@
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import Select
 
 from app.core.errors import EntityNotFoundError
-from app.db.models import AnalysisExecution, SecretFinding, ToolRun
+from app.db.models import FINDING_STATUSES, AnalysisExecution, FindingTriage, SecretFinding, ToolRun
+from app.repositories.finding_triage_repository import (
+    FINDING_TYPE_SECRET,
+    FindingTriageRepository,
+)
 
 
 INACTIVE_SECRET_STATUSES = {"false_positive", "fixed", "ignored"}
@@ -24,7 +28,6 @@ class SecretRepository:
         detector: str | None = None,
         rule_id: str | None = None,
         file_path: str | None = None,
-        redaction_state: str | None = None,
         status: str | None = None,
     ) -> tuple[list[dict], int]:
         execution = self.db.get(AnalysisExecution, execution_id)
@@ -36,7 +39,6 @@ class SecretRepository:
             detector=detector,
             rule_id=rule_id,
             file_path=file_path,
-            redaction_state=redaction_state,
             status=status,
         )
         total = int(
@@ -50,21 +52,86 @@ class SecretRepository:
 
         findings_statement = (
             select(SecretFinding)
-            .options(joinedload(SecretFinding.tool_run))
+            .options(joinedload(SecretFinding.tool_run).joinedload(ToolRun.execution))
             .where(SecretFinding.id.in_(paged_ids))
         )
         findings_by_id = {
             finding.id: finding for finding in self.db.scalars(findings_statement).unique().all()
         }
-        return [self._to_item(findings_by_id[finding_id]) for finding_id in paged_ids], total
+        triage_by_fingerprint = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=execution.project_id,
+            finding_type=FINDING_TYPE_SECRET,
+            fingerprints=[
+                findings_by_id[finding_id].fingerprint
+                for finding_id in paged_ids
+                if findings_by_id[finding_id].fingerprint is not None
+            ],
+        )
+        return [
+            self._to_item(
+                findings_by_id[finding_id],
+                triage_by_fingerprint.get(findings_by_id[finding_id].fingerprint or ""),
+            )
+            for finding_id in paged_ids
+        ], total
+
+    def update_triage(
+        self,
+        finding_id: UUID,
+        status: str,
+        comment: str | None = None,
+        reviewed_by: str | None = None,
+    ) -> dict:
+        if status not in FINDING_STATUSES:
+            raise ValueError(f"status must be one of {', '.join(FINDING_STATUSES)}")
+
+        finding = self._get_finding_with_execution(finding_id)
+        if finding.fingerprint is None:
+            raise ValueError("finding has no fingerprint")
+
+        triage = FindingTriageRepository(self.db).upsert(
+            project_id=finding.tool_run.execution.project_id,
+            finding_type=FINDING_TYPE_SECRET,
+            fingerprint=finding.fingerprint,
+            status=status,
+            comment=comment,
+            reviewed_by=reviewed_by,
+        )
+        self.db.commit()
+        self.db.refresh(triage)
+        return self._to_item(finding, triage)
+
+    def finding_history(self, finding_id: UUID) -> list[dict]:
+        finding = self._get_finding_with_execution(finding_id)
+        if finding.fingerprint is None:
+            return []
+
+        project_id = finding.tool_run.execution.project_id
+        triage = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=project_id,
+            finding_type=FINDING_TYPE_SECRET,
+            fingerprints=[finding.fingerprint],
+        ).get(finding.fingerprint)
+        statement = (
+            select(SecretFinding)
+            .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .options(joinedload(SecretFinding.tool_run).joinedload(ToolRun.execution))
+            .where(
+                AnalysisExecution.project_id == project_id,
+                SecretFinding.fingerprint == finding.fingerprint,
+            )
+            .order_by(AnalysisExecution.started_at, SecretFinding.id)
+        )
+        items = self.db.scalars(statement).unique().all()
+        return [self._to_history_item(item, triage) for item in items]
 
     def get_summary(self, execution_id: UUID) -> dict:
         execution = self.db.get(AnalysisExecution, execution_id)
         if execution is None:
             raise EntityNotFoundError("analysis_execution", str(execution_id))
 
-        status_counts = self._counts_by(SecretFinding.status, execution_id)
-        redaction_counts = self._counts_by(SecretFinding.redaction_state, execution_id)
+        status_counts = self._status_counts(execution)
         total = sum(status_counts.values())
         active = sum(
             count for status, count in status_counts.items() if status not in INACTIVE_SECRET_STATUSES
@@ -74,11 +141,8 @@ class SecretRepository:
             "totals": {
                 "findings": total,
                 "active": active,
-                "pending_redaction": redaction_counts.get("pending", 0),
-                "redacted": redaction_counts.get("redacted", 0),
             },
             "by_status": self._breakdown(status_counts),
-            "by_redaction_state": self._breakdown(redaction_counts),
             "by_detector": self._breakdown(self._counts_by(SecretFinding.detector, execution_id), limit=10),
             "top_files": self.top_files(execution_id),
             "trend": self.trend(execution),
@@ -124,34 +188,26 @@ class SecretRepository:
         rows = self.db.execute(
             select(
                 ToolRun.execution_id,
-                SecretFinding.status,
-                SecretFinding.redaction_state,
+                func.coalesce(FindingTriage.status, SecretFinding.status),
                 func.count(SecretFinding.id),
             )
             .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .outerjoin(FindingTriage, SecretRepository._triage_join_condition())
             .where(ToolRun.execution_id.in_(execution_ids))
-            .group_by(ToolRun.execution_id, SecretFinding.status, SecretFinding.redaction_state)
+            .group_by(ToolRun.execution_id, func.coalesce(FindingTriage.status, SecretFinding.status))
         ).all()
 
         counts: dict[UUID, dict[str, int]] = {
-            execution_id: {
-                "total": 0,
-                "active": 0,
-                "pending_redaction": 0,
-                "redacted": 0,
-            }
+            execution_id: {"total": 0, "active": 0}
             for execution_id in execution_ids
         }
-        for execution_id, status, redaction_state, total in rows:
+        for execution_id, status, total in rows:
             bucket = counts[execution_id]
             value = int(total)
             bucket["total"] += value
             if status not in INACTIVE_SECRET_STATUSES:
                 bucket["active"] += value
-            if redaction_state == "pending":
-                bucket["pending_redaction"] += value
-            if redaction_state == "redacted":
-                bucket["redacted"] += value
 
         return [
             {
@@ -169,9 +225,9 @@ class SecretRepository:
         detector: str | None = None,
         rule_id: str | None = None,
         file_path: str | None = None,
-        redaction_state: str | None = None,
         status: str | None = None,
     ) -> Select:
+        triage_status = func.coalesce(FindingTriage.status, SecretFinding.status)
         filters = [ToolRun.execution_id == execution_id]
         if detector:
             filters.append(SecretFinding.detector.ilike(f"%{detector}%"))
@@ -179,22 +235,41 @@ class SecretRepository:
             filters.append(SecretFinding.rule_id.ilike(f"%{rule_id}%"))
         if file_path:
             filters.append(SecretFinding.file_path.ilike(f"%{file_path}%"))
-        if redaction_state:
-            filters.append(SecretFinding.redaction_state == redaction_state)
         if status:
-            filters.append(SecretFinding.status == status)
+            filters.append(triage_status == status)
 
         return (
             select(SecretFinding.id)
             .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .outerjoin(FindingTriage, SecretRepository._triage_join_condition())
             .where(*filters)
             .order_by(
-                SecretFinding.redaction_state,
                 SecretFinding.detector,
                 SecretFinding.file_path,
+                SecretFinding.start_line,
                 SecretFinding.id,
             )
         )
+
+    @staticmethod
+    def _triage_join_condition():
+        return and_(
+            FindingTriage.project_id == AnalysisExecution.project_id,
+            FindingTriage.finding_type == FINDING_TYPE_SECRET,
+            FindingTriage.fingerprint == SecretFinding.fingerprint,
+        )
+
+    def _get_finding_with_execution(self, finding_id: UUID) -> SecretFinding:
+        statement = (
+            select(SecretFinding)
+            .options(joinedload(SecretFinding.tool_run).joinedload(ToolRun.execution))
+            .where(SecretFinding.id == finding_id)
+        )
+        finding = self.db.scalars(statement).unique().one_or_none()
+        if finding is None:
+            raise EntityNotFoundError("secret_finding", str(finding_id))
+        return finding
 
     def _counts_by(self, column, execution_id: UUID) -> dict[str, int]:
         statement = (
@@ -202,6 +277,18 @@ class SecretRepository:
             .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
             .where(ToolRun.execution_id == execution_id)
             .group_by(column)
+        )
+        return {str(label): int(total) for label, total in self.db.execute(statement).all()}
+
+    def _status_counts(self, execution: AnalysisExecution) -> dict[str, int]:
+        status_expr = func.coalesce(FindingTriage.status, SecretFinding.status)
+        statement = (
+            select(status_expr, func.count(SecretFinding.id))
+            .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .outerjoin(FindingTriage, SecretRepository._triage_join_condition())
+            .where(ToolRun.execution_id == execution.id)
+            .group_by(status_expr)
         )
         return {str(label): int(total) for label, total in self.db.execute(statement).all()}
 
@@ -221,7 +308,7 @@ class SecretRepository:
         return f".../{'/'.join(parts[-max_segments:])}"
 
     @staticmethod
-    def _to_item(finding: SecretFinding) -> dict:
+    def _to_item(finding: SecretFinding, triage: FindingTriage | None = None) -> dict:
         return {
             "id": finding.id,
             "tool_name": finding.tool_run.tool_name,
@@ -231,6 +318,27 @@ class SecretRepository:
             "file_path": finding.file_path,
             "start_line": finding.start_line,
             "end_line": finding.end_line,
-            "redaction_state": finding.redaction_state,
-            "status": finding.status,
+            "fingerprint": finding.fingerprint,
+            "fingerprint_algorithm": finding.fingerprint_algorithm,
+            "status": triage.status if triage else finding.status,
+            "triage_comment": triage.comment if triage else None,
+            "reviewed_by": triage.reviewed_by if triage else None,
+            "reviewed_at": triage.reviewed_at if triage else None,
+        }
+
+    @staticmethod
+    def _to_history_item(finding: SecretFinding, triage: FindingTriage | None = None) -> dict:
+        execution = finding.tool_run.execution
+        return {
+            "finding_id": finding.id,
+            "execution_id": execution.id,
+            "build_number": execution.build_number,
+            "branch": execution.branch,
+            "commit_sha": execution.commit_sha,
+            "started_at": execution.started_at,
+            "status": triage.status if triage else finding.status,
+            "file_path": finding.file_path,
+            "start_line": finding.start_line,
+            "detector": finding.detector,
+            "rule_id": finding.rule_id,
         }

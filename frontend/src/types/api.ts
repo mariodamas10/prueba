@@ -49,8 +49,8 @@ export type {
 } from "./sca";
 export type {
   SecretFindingFilters,
+  SecretFindingHistoryItem,
   SecretFindingRead,
-  SecretRedactionState,
   SecretSummary,
   SecretSummaryBreakdownItem,
   SecretSummaryTotals,

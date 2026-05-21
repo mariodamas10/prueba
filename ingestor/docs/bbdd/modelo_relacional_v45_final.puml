@@ -220,7 +220,8 @@ entity "secret_finding" as SF {
   * file_path       : TEXT
   * start_line      : INTEGER
     end_line        : INTEGER
-  * redaction_state : VARCHAR(80)
+    fingerprint     : CHAR(64)
+    fingerprint_algorithm : VARCHAR(120)
   * status          : FindingStatus
 }
 

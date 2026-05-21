@@ -6,6 +6,7 @@
     "File": "src/secret.c",
     "RuleID": "generic-api-key",
     "Detector": "generic-api-key",
+    "Fingerprint": "/tmp/tmp.X0rusU2yXh/src/secret.c:generic-api-key:5",
     "Secret": "SHOULD_NOT_BE_STORED",
     "Match": "SHOULD_NOT_BE_STORED"
   }

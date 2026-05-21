@@ -443,7 +443,8 @@ class SecretFinding(Base):
     file_path: Mapped[str] = mapped_column(Text, nullable=False)
     start_line: Mapped[int] = mapped_column(Integer, nullable=False)
     end_line: Mapped[int | None] = mapped_column(Integer)
-    redaction_state: Mapped[str] = mapped_column(String(80), nullable=False)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="secret_findings")

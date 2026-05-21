@@ -1,5 +1,5 @@
 import { findingStatusLabels } from "../../../domain/findingStatus";
-import type { FindingStatus, SecretRedactionState } from "../../../types/api";
+import type { FindingStatus } from "../../../types/api";
 
 export interface FilterOption<T extends string = string> {
   value: T | "";
@@ -13,17 +13,3 @@ export const secretStatusOptions: FilterOption<FindingStatus>[] = [
     label,
   })),
 ];
-
-export const secretRedactionOptions: FilterOption<SecretRedactionState>[] = [
-  { value: "", label: "Todas" },
-  { value: "pending", label: "Pendiente" },
-  { value: "redacted", label: "Redactado" },
-  { value: "not_applicable", label: "No aplica" },
-];
-
-export function formatRedactionState(state: string): string {
-  if (state === "pending") return "Pendiente";
-  if (state === "redacted") return "Redactado";
-  if (state === "not_applicable") return "No aplica";
-  return state;
-}

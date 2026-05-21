@@ -466,13 +466,15 @@ CREATE TABLE secret_finding (
     file_path        TEXT           NOT NULL,
     start_line       INTEGER        NOT NULL,
     end_line         INTEGER,
-    redaction_state  VARCHAR(80)    NOT NULL,
+    fingerprint      CHAR(64),
+    fingerprint_algorithm VARCHAR(120),
     status           finding_status NOT NULL DEFAULT 'new'
 );
 
 COMMENT ON TABLE  secret_finding                 IS 'Secreto detectado por Gitleaks u otra herramienta de escaneo. No se almacena el valor del secreto ni su hash para no perpetuar la exposición.';
 COMMENT ON COLUMN secret_finding.detector        IS 'Nombre del detector activado: generic-api-key, private-key, jwt, aws-access-token, etc.';
-COMMENT ON COLUMN secret_finding.redaction_state IS 'Estado de redacción del secreto en el repositorio: pending, redacted, not_applicable.';
+COMMENT ON COLUMN secret_finding.fingerprint     IS 'Identidad estable del hallazgo de secreto entre ejecuciones. Se calcula desde el fingerprint nativo de Gitleaks normalizado o desde regla, ruta y linea.';
+COMMENT ON COLUMN secret_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint del secreto.';
 
 -- ============================================================
 -- fuzzing_result
@@ -626,6 +628,7 @@ CREATE INDEX idx_cf_status    ON compliance_finding (status);
 -- secret_finding
 CREATE INDEX idx_sf_tool_run ON secret_finding (tool_run_id);
 CREATE INDEX idx_sf_status   ON secret_finding (status);
+CREATE INDEX idx_sf_fingerprint ON secret_finding (fingerprint);
 
 -- fuzzing_result
 CREATE INDEX idx_fr_tool_run ON fuzzing_result (tool_run_id);

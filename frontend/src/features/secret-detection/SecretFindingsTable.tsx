@@ -3,15 +3,15 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { StatusPill } from "../../components/ui/StatusPill";
 import type { Page, SecretFindingRead } from "../../types/api";
 import { compactPath, formatNumber } from "../../utils/format";
-import { RedactionStatePill } from "./RedactionStatePill";
 import styles from "./SecretFindingsTable.module.css";
 
 interface SecretFindingsTableProps {
   page: Page<SecretFindingRead>;
+  onFindingClick: (finding: SecretFindingRead) => void;
   onPageChange: (page: number) => void;
 }
 
-export function SecretFindingsTable({ page, onPageChange }: SecretFindingsTableProps) {
+export function SecretFindingsTable({ page, onFindingClick, onPageChange }: SecretFindingsTableProps) {
   const totalPages = Math.max(1, Math.ceil(page.total / page.page_size));
 
   if (page.items.length === 0) {
@@ -44,11 +44,22 @@ export function SecretFindingsTable({ page, onPageChange }: SecretFindingsTableP
           <span>Archivo:linea</span>
           <span>Regla</span>
           <span>Herramienta</span>
-          <span>Redaccion</span>
           <span>Estado</span>
         </div>
         {page.items.map((finding) => (
-          <article className={styles.row} key={finding.id} role="row">
+          <article
+            className={`${styles.row} ${styles.clickable}`}
+            key={finding.id}
+            role="row"
+            tabIndex={0}
+            onClick={() => onFindingClick(finding)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onFindingClick(finding);
+              }
+            }}
+          >
             <span className={styles.detector}>
               <strong>{finding.detector}</strong>
             </span>
@@ -65,9 +76,6 @@ export function SecretFindingsTable({ page, onPageChange }: SecretFindingsTableP
             </span>
             <span className={styles.mono}>{finding.rule_id}</span>
             <span className={styles.mono}>{finding.tool_name}</span>
-            <span>
-              <RedactionStatePill state={finding.redaction_state} />
-            </span>
             <span>
               <StatusPill status={finding.status} />
             </span>

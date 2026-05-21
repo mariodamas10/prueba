@@ -31,6 +31,7 @@ import type {
   ScaFindingRead,
   ScaSummary,
   SecretFindingFilters,
+  SecretFindingHistoryItem,
   SecretFindingRead,
   SecretSummary,
   SastFindingFilters,
@@ -283,6 +284,28 @@ export function listSecretFindings(
       page: filters.page || fallbackSecretPage.page,
       page_size: filters.page_size || fallbackSecretPage.page_size,
     },
+  );
+}
+
+export function updateSecretFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<SecretFindingRead> {
+  return apiPatch<SecretFindingRead>(`/executions/findings/secrets/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getSecretFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<SecretFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<SecretFindingHistoryItem[]>(`/executions/findings/secrets/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
   );
 }
 

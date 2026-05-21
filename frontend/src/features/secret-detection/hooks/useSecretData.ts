@@ -9,7 +9,6 @@ export function useSecretData(execution: ProjectExecutionRead | null, filters: S
       filters.detector,
       filters.rule_id,
       filters.file_path,
-      filters.redaction_state,
       filters.status,
       filters.page,
       filters.page_size,

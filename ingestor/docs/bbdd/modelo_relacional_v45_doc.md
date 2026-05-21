@@ -338,7 +338,8 @@ Secreto detectado por Gitleaks u otra herramienta de escaneo de credenciales. Po
 | `file_path` | TEXT | No | Fichero donde se encontró el secreto |
 | `start_line` | INTEGER | No | Línea de inicio |
 | `end_line` | INTEGER | Sí | Línea de fin |
-| `redaction_state` | VARCHAR(80) | No | Estado de redacción: `pending`, `redacted`, `not_applicable` |
+| `fingerprint` | CHAR(64) | Sí | Identidad estable del hallazgo entre ejecuciones |
+| `fingerprint_algorithm` | VARCHAR(120) | Sí | Algoritmo usado para calcular el fingerprint |
 | `status` | finding_status | No | Estado del hallazgo |
 
 ---

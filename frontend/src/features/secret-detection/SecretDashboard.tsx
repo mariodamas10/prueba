@@ -1,4 +1,4 @@
-import { KeyRound, ShieldCheck, Wrench } from "lucide-react";
+import { KeyRound, Wrench } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
@@ -7,7 +7,7 @@ import { formatNumber } from "../../utils/format";
 import { SecretFilters } from "./SecretFilters";
 import { SecretFindingsTable } from "./SecretFindingsTable";
 import { SecretTrendChart } from "./SecretTrendChart";
-import { formatRedactionBreakdown, formatStatusBreakdown } from "./lib/secretSelectors";
+import { formatStatusBreakdown } from "./lib/secretSelectors";
 import styles from "./SecretPage.module.css";
 
 interface SecretDashboardProps {
@@ -16,6 +16,7 @@ interface SecretDashboardProps {
   findingsPage: Page<SecretFindingRead> | null;
   onFiltersChange: (filters: SecretFindingFilters) => void;
   onFiltersReset: () => void;
+  onFindingClick: (finding: SecretFindingRead) => void;
   onPageChange: (page: number) => void;
   summary: SecretSummary | null;
 }
@@ -26,6 +27,7 @@ export function SecretDashboard({
   findingsPage,
   onFiltersChange,
   onFiltersReset,
+  onFindingClick,
   onPageChange,
   summary,
 }: SecretDashboardProps) {
@@ -36,13 +38,11 @@ export function SecretDashboard({
       <DetailHeader
         icon={KeyRound}
         title="Secretos"
-        subtitle="Deteccion de credenciales expuestas con ubicacion, redaccion y estado operativo sin persistir el valor del secreto."
+        subtitle="Deteccion de credenciales expuestas con ubicacion y estado operativo sin persistir el valor del secreto."
         tools={["Gitleaks"]}
         kpis={[
           { label: "Secretos", value: formatNumber(totals?.findings || 0) },
           { label: "Activos", value: formatNumber(totals?.active || 0), color: "var(--brand-link)" },
-          { label: "Pendientes", value: formatNumber(totals?.pending_redaction || 0), color: "var(--warn)" },
-          { label: "Redactados", value: formatNumber(totals?.redacted || 0), color: "var(--ok)" },
         ]}
       />
 
@@ -56,23 +56,12 @@ export function SecretDashboard({
             {findingsLoading || !findingsPage ? (
               <div className={styles.skeleton} />
             ) : (
-              <SecretFindingsTable page={findingsPage} onPageChange={onPageChange} />
+              <SecretFindingsTable page={findingsPage} onFindingClick={onFindingClick} onPageChange={onPageChange} />
             )}
           </div>
         }
         right={
           <>
-            <article className={styles.sidePanel}>
-              <div className={styles.panelHead}>
-                <div>
-                  <span className={styles.eyebrow}>Remediacion</span>
-                  <h2>Estado de redaccion</h2>
-                </div>
-                <ShieldCheck size={17} aria-hidden="true" />
-              </div>
-              <BarList items={formatRedactionBreakdown(summary?.by_redaction_state || [])} />
-            </article>
-
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>

@@ -1,8 +1,6 @@
 import type { UUID } from "./common";
 import type { FindingStatus } from "./sast";
 
-export type SecretRedactionState = "pending" | "redacted" | "not_applicable" | string;
-
 export interface SecretFindingRead {
   id: UUID;
   tool_name: string;
@@ -12,15 +10,18 @@ export interface SecretFindingRead {
   file_path: string;
   start_line: number;
   end_line: number | null;
-  redaction_state: SecretRedactionState;
+  fingerprint: string | null;
+  fingerprint_algorithm: string | null;
   status: FindingStatus;
+  triage_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
 }
 
 export interface SecretFindingFilters {
   detector?: string;
   rule_id?: string;
   file_path?: string;
-  redaction_state?: SecretRedactionState | "";
   status?: FindingStatus | "";
   page?: number;
   page_size?: number;
@@ -38,21 +39,30 @@ export interface SecretTrendPoint {
   build_number: number | null;
   total: number;
   active: number;
-  pending_redaction: number;
-  redacted: number;
+}
+
+export interface SecretFindingHistoryItem {
+  finding_id: UUID;
+  execution_id: UUID;
+  build_number: number | null;
+  branch: string | null;
+  commit_sha: string | null;
+  started_at: string;
+  status: FindingStatus;
+  file_path: string | null;
+  start_line: number | null;
+  detector: string;
+  rule_id: string;
 }
 
 export interface SecretSummaryTotals {
   findings: number;
   active: number;
-  pending_redaction: number;
-  redacted: number;
 }
 
 export interface SecretSummary {
   totals: SecretSummaryTotals;
   by_status: SecretSummaryBreakdownItem[];
-  by_redaction_state: SecretSummaryBreakdownItem[];
   by_detector: SecretSummaryBreakdownItem[];
   top_files: SecretSummaryBreakdownItem[];
   trend: SecretTrendPoint[];

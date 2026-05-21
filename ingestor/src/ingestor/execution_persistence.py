@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from hashlib import sha256
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -429,7 +429,8 @@ def _persist_secret_findings(
             file_path=finding.file_path,
             start_line=finding.start_line,
             end_line=finding.end_line,
-            redaction_state=finding.redaction_state,
+            fingerprint=finding.fingerprint,
+            fingerprint_algorithm=finding.fingerprint_algorithm,
         )
 
 
