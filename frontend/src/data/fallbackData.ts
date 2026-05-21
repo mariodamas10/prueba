@@ -419,6 +419,14 @@ export const fallbackSecretSummary: SecretSummary = {
     findings: 60,
     active: 56,
   },
+  metrics: {
+    new: 7,
+    persistent: 49,
+    fixed: 3,
+    reopened: 1,
+    reviewed: 4,
+    false_positive: 3,
+  },
   by_status: [
     { label: "new", value: 52 },
     { label: "confirmed", value: 4 },
@@ -440,10 +448,10 @@ export const fallbackSecretSummary: SecretSummary = {
     { label: ".../fixtures/auth_token.json", value: 5, sub: "tests/fixtures/auth_token.json" },
   ],
   trend: [
-    { date: "2026-04-10", execution_id: fallbackExecution.id, build_number: 127, total: 44, active: 43 },
-    { date: "2026-04-18", execution_id: fallbackExecution.id, build_number: 129, total: 49, active: 47 },
-    { date: "2026-04-26", execution_id: fallbackExecution.id, build_number: 131, total: 53, active: 50 },
-    { date: "2026-05-05", execution_id: fallbackExecution.id, build_number: 135, total: 60, active: 56 },
+    { date: "2026-04-10", execution_id: fallbackExecution.id, build_number: 127, total: 44, active: 43, new: 8, fixed: 2 },
+    { date: "2026-04-18", execution_id: fallbackExecution.id, build_number: 129, total: 49, active: 47, new: 6, fixed: 1 },
+    { date: "2026-04-26", execution_id: fallbackExecution.id, build_number: 131, total: 53, active: 50, new: 5, fixed: 2 },
+    { date: "2026-05-05", execution_id: fallbackExecution.id, build_number: 135, total: 60, active: 56, new: 7, fixed: 3 },
   ],
   generated_at: fallbackExecution.finished_at,
 };

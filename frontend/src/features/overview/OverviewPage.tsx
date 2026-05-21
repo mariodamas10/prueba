@@ -78,7 +78,7 @@ export function OverviewPage({
         <MetricCard label="Críticos" value={critical} icon={AlertOctagon} tone="critical" />
         <MetricCard label="Altos" value={high} icon={FileWarning} tone="warning" />
         <MetricCard label="Persistentes" value={persistent} icon={Bell} />
-        <MetricCard label="Resueltos ultima ejec." value={38} icon={CheckCircle2} tone="success" />
+        <MetricCard label="Resueltos última ejec." value={38} icon={CheckCircle2} tone="success" />
         <MetricCard label="Alertas CVE monitor" value={7} icon={Radar} tone="warning" />
       </section>
 
@@ -135,7 +135,7 @@ export function OverviewPage({
             </div>
             <div className={styles.feed}>
               <FeedItem title="SAST requiere triage" meta={`${overview.totals.sast_findings} hallazgos abiertos`} tone="warn" />
-              <FeedItem title="SCA con CVEs criticos" meta={`${overview.sca_by_severity.critical || 0} vulnerabilidades criticas`} tone="critical" />
+              <FeedItem title="SCA con CVEs críticos" meta={`${overview.sca_by_severity.critical || 0} vulnerabilidades críticas`} tone="critical" />
               <FeedItem title="Secretos detectados" meta={`${overview.totals.secret_findings} entradas pendientes`} tone="warn" />
             </div>
           </article>

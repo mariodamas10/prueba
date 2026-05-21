@@ -62,6 +62,8 @@ class SecretTrendPoint(OrmModel):
     build_number: int | None
     total: int
     active: int
+    new: int
+    fixed: int
 
 
 class SecretSummaryTotals(OrmModel):
@@ -69,8 +71,18 @@ class SecretSummaryTotals(OrmModel):
     active: int
 
 
+class SecretSummaryMetrics(OrmModel):
+    new: int
+    persistent: int
+    fixed: int
+    reopened: int
+    reviewed: int
+    false_positive: int
+
+
 class SecretSummary(OrmModel):
     totals: SecretSummaryTotals
+    metrics: SecretSummaryMetrics
     by_status: list[SecretSummaryBreakdownItem]
     by_detector: list[SecretSummaryBreakdownItem]
     top_files: list[SecretSummaryBreakdownItem]

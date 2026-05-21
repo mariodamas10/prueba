@@ -24,7 +24,7 @@ export function SecretFindingsTable({ page, onFindingClick, onPageChange }: Secr
         <div>
           <strong>{formatNumber(page.total)} secretos</strong>
           <span>
-            Pagina {page.page} de {totalPages}
+            Página {page.page} de {totalPages}
           </span>
         </div>
         <div className={styles.pagination}>
@@ -40,8 +40,8 @@ export function SecretFindingsTable({ page, onFindingClick, onPageChange }: Secr
       <div className={styles.table} role="table" aria-label="Hallazgos de secretos">
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Detector</span>
-          <span>Descripcion</span>
-          <span>Archivo:linea</span>
+          <span>Descripción</span>
+          <span>Archivo:línea</span>
           <span>Regla</span>
           <span>Herramienta</span>
           <span>Estado</span>

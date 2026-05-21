@@ -204,10 +204,10 @@ export function ManualComponentModal({
           </div>
 
           {checkingOverlap ? (
-            <p className={styles.overlapNote}>Comprobando inventario de la ultima ejecucion...</p>
+            <p className={styles.overlapNote}>Comprobando inventario de la última ejecución...</p>
           ) : overlap?.exists ? (
             <div className={styles.overlapWarning} role="status">
-              <strong>Ya existe en el inventario de la ultima ejecucion.</strong>
+              <strong>Ya existe en el inventario de la última ejecución.</strong>
               <span>
                 Coincidencia por {formatMatchType(overlap.match_type)}: {overlap.name}
                 {overlap.version ? ` ${overlap.version}` : ""}. Puedes mantenerlo manualmente si quieres
@@ -258,7 +258,7 @@ function formatMatchType(matchType: ManualComponentOverlap["match_type"]): strin
 function formatManualMatchType(matchType: ManualComponentDuplicate["matchType"]): string {
   if (matchType === "purl") return "pURL";
   if (matchType === "cpe") return "CPE";
-  return "nombre y version";
+  return "nombre y versión";
 }
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {

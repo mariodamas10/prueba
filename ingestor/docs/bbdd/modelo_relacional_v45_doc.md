@@ -16,7 +16,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 
 **`tool_run` como hub central.** La gran mayoría de hallazgos (SCA, SAST, compliance, secretos, fuzzing, firmware, hardening) referencian directamente `tool_run`. Esto permite saber con qué herramienta, versión y configuración se generó cada resultado. La ejecución, el proyecto y el bundle de vulnerabilidades se obtienen transitivamente vía `tool_run → analysis_execution`.
 
-**Sin duplicacion de campos disponibles en `tool_run`.** `status` y `exit_code` estan en `tool_run` y no se repiten en las tablas de resultado. La duracion se calcula cuando sea necesaria a partir de `started_at` y `finished_at`.
+**Sin duplicación de campos disponibles en `tool_run`.** `status` y `exit_code` están en `tool_run` y no se repiten en las tablas de resultado. La duración se calcula cuando sea necesaria a partir de `started_at` y `finished_at`.
 
 **Inventario normalizado vs. datos brutos.** `product_component` es la conclusión del ETL: el componente normalizado tal como se usará en el dashboard. `component_source_evidence` preserva los datos brutos de cada fuente (PURL crudo, CPE crudo, ruta en el SBOM original) sin fusionarlos, permitiendo auditar la procedencia y detectar discrepancias entre fuentes.
 
@@ -109,7 +109,7 @@ Representa una ejecución completa del pipeline de análisis. Puede ser una ejec
 
 ### 4.4 `tool_run`
 
-Hub central del modelo. Registra la ejecucion concreta de una herramienta de analisis dentro de una `analysis_execution`. Todos los hallazgos y resultados referencian esta tabla. Almacena la informacion de trazabilidad operativa que no necesita repetirse en las tablas de resultado: timestamps, exit code, estado y configuracion.
+Hub central del modelo. Registra la ejecución concreta de una herramienta de análisis dentro de una `analysis_execution`. Todos los hallazgos y resultados referencian esta tabla. Almacena la información de trazabilidad operativa que no necesita repetirse en las tablas de resultado: timestamps, exit code, estado y configuración.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -237,8 +237,8 @@ El campo `product_impact` es crítico: vale `FALSE` cuando el componente tiene `
 | `product_impact` | BOOLEAN | No | FALSE para fixtures SCA y componentes no incluidos en el producto |
 | `fix_available` | BOOLEAN | No | TRUE si la herramienta ha identificado una versión que corrige la vulnerabilidad |
 | `fix_versions` | TEXT | Sí | Versiones de corrección, separadas por coma |
-| `fingerprint` | CHAR(64) | SÃ­ | Identidad estable del hallazgo SCA entre ejecuciones |
-| `fingerprint_algorithm` | VARCHAR(120) | SÃ­ | Algoritmo usado para calcular el fingerprint |
+| `fingerprint` | CHAR(64) | Sí | Identidad estable del hallazgo SCA entre ejecuciones |
+| `fingerprint_algorithm` | VARCHAR(120) | Sí | Algoritmo usado para calcular el fingerprint |
 | `status` | finding_status | No | Estado del hallazgo en el ciclo de triaje |
 | `evidence` | TEXT | Sí | Evidencia adicional proporcionada por la herramienta |
 
@@ -281,15 +281,15 @@ Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas
 | `end_column` | INTEGER | Sí | Columna de fin |
 | `function_name` | VARCHAR(200) | Sí | Función en la que se encuentra la ubicación |
 | `message` | TEXT | Sí | Mensaje contextual asociado a esta ubicación concreta |
-| `snippet` | TEXT | Sí | Fragmento de codigo fuente capturado durante la ingesta |
-| `snippet_start_line` | INTEGER | Sí | Primera linea incluida en `snippet` |
-| `snippet_end_line` | INTEGER | Sí | Ultima linea incluida en `snippet` |
+| `snippet` | TEXT | Sí | Fragmento de código fuente capturado durante la ingesta |
+| `snippet_start_line` | INTEGER | Sí | Primera línea incluida en `snippet` |
+| `snippet_end_line` | INTEGER | Sí | Última línea incluida en `snippet` |
 
 ---
 
 ### 4.12 `finding_triage`
 
-Decision persistente de revision por proyecto, tipo de hallazgo y fingerprint. Permite que un hallazgo SAST, SCA u otro tipo conserve su clasificacion si reaparece en ejecuciones futuras.
+Decisión persistente de revisión por proyecto, tipo de hallazgo y fingerprint. Permite que un hallazgo SAST, SCA u otro tipo conserve su clasificación si reaparece en ejecuciones futuras.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -298,11 +298,11 @@ Decision persistente de revision por proyecto, tipo de hallazgo y fingerprint. P
 | `finding_type` | VARCHAR(40) | No | Tipo logico del hallazgo: `sast`, `sca`, `secret`, etc. |
 | `fingerprint` | CHAR(64) | No | Identidad estable del hallazgo |
 | `status` | finding_status | No | Estado de triage persistente |
-| `comment` | TEXT | Sí | Comentario de revision |
+| `comment` | TEXT | Sí | Comentario de revisión |
 | `reviewed_by` | VARCHAR(160) | Sí | Usuario o sistema que reviso el hallazgo |
-| `reviewed_at` | TIMESTAMPTZ | Sí | Momento de revision |
+| `reviewed_at` | TIMESTAMPTZ | Sí | Momento de revisión |
 | `created_at` | TIMESTAMPTZ | No | Fecha de creacion |
-| `updated_at` | TIMESTAMPTZ | No | Fecha de ultima actualizacion |
+| `updated_at` | TIMESTAMPTZ | No | Fecha de última actualización |
 
 ---
 
@@ -384,7 +384,7 @@ Crash individual detectado durante una campaña de fuzzing. Cada crash referenci
 
 ### 4.16 `firmware_analysis_result`
 
-Resumen del analisis EMBA sobre el rootfs o firmware del producto. `status` no se duplica: se obtiene directamente de `tool_run`; la duracion se calcula con `finished_at - started_at`. `findings_count` es un campo de conveniencia para el dashboard; el detalle de los hallazgos individuales se encuentra en los `sca_finding` con `detection_phase = 'firmware'`.
+Resumen del análisis EMBA sobre el rootfs o firmware del producto. `status` no se duplica: se obtiene directamente de `tool_run`; la duración se calcula con `finished_at - started_at`. `findings_count` es un campo de conveniencia para el dashboard; el detalle de los hallazgos individuales se encuentra en los `sca_finding` con `detection_phase = 'firmware'`.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -494,7 +494,7 @@ La restricción `UNIQUE(source, vulnerability_id)` garantiza que la misma CVE no
 
 `fuzzing_result.crashes_count` se eliminó. El conteo se obtiene siempre mediante `SELECT COUNT(*) FROM fuzzing_crash WHERE fuzzing_result_id = ?`. Mantener un contador desnormalizado introduciría el riesgo de inconsistencia si un crash se elimina o se añade fuera del flujo normal del ETL.
 
-### 6.5 `firmware_analysis_result` sin duracion ni `status`
+### 6.5 `firmware_analysis_result` sin duración ni `status`
 
 Ambos campos están disponibles en `tool_run` del mismo análisis. Duplicarlos en `firmware_analysis_result` violaría el principio de tener un único punto de verdad para la información de ejecución de una herramienta.
 

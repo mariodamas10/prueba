@@ -81,12 +81,11 @@ function SecretFindingDetail({ finding }: { finding: SecretFindingRead }) {
         <div className={styles.pills}>
           <StatusPill status={finding.status} />
           <span className={styles.tool}>{finding.tool_name}</span>
-          {finding.fingerprint ? <span className={styles.chip}>fingerprint estable</span> : null}
         </div>
 
         <dl className={styles.kvTable}>
           <div>
-            <dt>Descripcion</dt>
+            <dt>Descripción</dt>
             <dd>{finding.description || "-"}</dd>
           </div>
           <div>
@@ -94,7 +93,7 @@ function SecretFindingDetail({ finding }: { finding: SecretFindingRead }) {
             <dd>{finding.file_path}</dd>
           </div>
           <div>
-            <dt>Linea</dt>
+            <dt>Línea</dt>
             <dd>
               L{finding.start_line}
               {finding.end_line ? ` - L${finding.end_line}` : ""}
@@ -112,17 +111,13 @@ function SecretFindingDetail({ finding }: { finding: SecretFindingRead }) {
             <dt>Herramienta</dt>
             <dd>{finding.tool_name}</dd>
           </div>
-          <div>
-            <dt>Fingerprint</dt>
-            <dd>{finding.fingerprint || "-"}</dd>
-          </div>
         </dl>
       </section>
 
       <section className={styles.section}>
-        <span className={styles.eyebrow}>Proteccion del valor</span>
+        <span className={styles.eyebrow}>Protección del valor</span>
         <p>
-          El valor del secreto no se almacena ni se muestra. El detalle conserva la ubicacion y los metadatos
+          El valor del secreto no se almacena ni se muestra. El detalle conserva la ubicación y los metadatos
           necesarios para triage.
         </p>
       </section>

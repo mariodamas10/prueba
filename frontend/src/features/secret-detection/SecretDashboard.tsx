@@ -2,6 +2,7 @@ import { KeyRound, Wrench } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
+import { buildFixedFindingsKpi } from "../../domain/findingMetricsKpis";
 import type { Page, SecretFindingFilters, SecretFindingRead, SecretSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { SecretFilters } from "./SecretFilters";
@@ -38,11 +39,12 @@ export function SecretDashboard({
       <DetailHeader
         icon={KeyRound}
         title="Secretos"
-        subtitle="Deteccion de credenciales expuestas con ubicacion y estado operativo sin persistir el valor del secreto."
+        subtitle="Detección de credenciales expuestas con ubicación y estado operativo sin persistir el valor del secreto."
         tools={["Gitleaks"]}
         kpis={[
           { label: "Secretos", value: formatNumber(totals?.findings || 0) },
           { label: "Activos", value: formatNumber(totals?.active || 0), color: "var(--brand-link)" },
+          buildFixedFindingsKpi(summary?.metrics, "de secretos"),
         ]}
       />
 
@@ -65,7 +67,7 @@ export function SecretDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Deteccion</span>
+                  <span className={styles.eyebrow}>Detección</span>
                   <h2>Detectores principales</h2>
                 </div>
                 <Wrench size={17} aria-hidden="true" />
@@ -86,8 +88,8 @@ export function SecretDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Localizacion</span>
-                  <h2>Archivos con mas secretos</h2>
+                  <span className={styles.eyebrow}>Localización</span>
+                  <h2>Archivos con más secretos</h2>
                 </div>
               </div>
               <BarList items={summary?.top_files || []} />
@@ -97,7 +99,7 @@ export function SecretDashboard({
               <div className={styles.panelHead}>
                 <div>
                   <span className={styles.eyebrow}>Tendencia</span>
-                  <h2>Ejecuciones, 30 dias</h2>
+                  <h2>Ejecuciones, 30 días</h2>
                 </div>
               </div>
               <SecretTrendChart points={summary?.trend || []} />

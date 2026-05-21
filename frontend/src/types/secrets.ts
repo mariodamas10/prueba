@@ -39,6 +39,8 @@ export interface SecretTrendPoint {
   build_number: number | null;
   total: number;
   active: number;
+  new: number;
+  fixed: number;
 }
 
 export interface SecretFindingHistoryItem {
@@ -60,8 +62,18 @@ export interface SecretSummaryTotals {
   active: number;
 }
 
+export interface SecretSummaryMetrics {
+  new: number;
+  persistent: number;
+  fixed: number;
+  reopened: number;
+  reviewed: number;
+  false_positive: number;
+}
+
 export interface SecretSummary {
   totals: SecretSummaryTotals;
+  metrics: SecretSummaryMetrics;
   by_status: SecretSummaryBreakdownItem[];
   by_detector: SecretSummaryBreakdownItem[];
   top_files: SecretSummaryBreakdownItem[];

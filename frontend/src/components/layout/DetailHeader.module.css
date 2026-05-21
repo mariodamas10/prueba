@@ -78,7 +78,6 @@
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -89,8 +88,13 @@
   border-right: 1px solid var(--border);
 }
 
+.kpi:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
 .kpi:last-child {
   border-right: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .kpiLabel,

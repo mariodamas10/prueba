@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "./DetailHeader.module.css";
 
-interface DetailHeaderKpi {
+export interface DetailHeaderKpi {
   key?: string;
   label: ReactNode;
   value: ReactNode;

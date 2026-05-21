@@ -19,7 +19,7 @@ export function SecretFindingHistory({ finding }: SecretFindingHistoryProps) {
     return (
       <section className={styles.historySection}>
         <span className={styles.eyebrow}>Historial</span>
-        <p className={styles.note}>Este hallazgo no tiene fingerprint estable.</p>
+        <p className={styles.note}>Este hallazgo no tiene identidad estable para construir historial.</p>
       </section>
     );
   }
@@ -43,12 +43,12 @@ export function SecretFindingHistory({ finding }: SecretFindingHistoryProps) {
 }
 
 function buildTitle(item: SecretFindingHistoryItem): string {
-  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecucion";
+  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecución";
   return `Presente en ${build} como ${formatFindingStatus(item.status)}`;
 }
 
 function buildMeta(item: SecretFindingHistoryItem): string {
-  const location = item.file_path ? `${item.file_path}${item.start_line ? `:${item.start_line}` : ""}` : "sin ubicacion";
+  const location = item.file_path ? `${item.file_path}${item.start_line ? `:${item.start_line}` : ""}` : "sin ubicación";
   const branch = item.branch || "sin rama";
   return `${branch} - ${item.detector}/${item.rule_id} - ${location}`;
 }

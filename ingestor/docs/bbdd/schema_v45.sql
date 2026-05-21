@@ -337,7 +337,7 @@ COMMENT ON COLUMN vulnerability.vulnerability_id IS 'Identificador externo: CVE-
 COMMENT ON COLUMN vulnerability.source           IS 'Fuente de la vulnerabilidad: nvd, github, osv, grype-internal, etc.';
 COMMENT ON COLUMN vulnerability.epss_score       IS 'EPSS: Exploit Prediction Scoring System. Probabilidad de explotación en los próximos 30 días [0,1].';
 COMMENT ON COLUMN vulnerability.cwe_ids          IS 'Lista de CWE separada por comas (p.ej. CWE-79,CWE-89). TEXT por simplicidad; puede normalizarse en tabla auxiliar si se requieren consultas por CWE.';
-COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posicion relativa de la probabilidad de explotacion frente al resto de vulnerabilidades.';
+COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posición relativa de la probabilidad de explotación frente al resto de vulnerabilidades.';
 COMMENT ON COLUMN vulnerability.data_source_url  IS 'URL canonica de la fuente que describe la vulnerabilidad cuando la herramienta la proporciona.';
 COMMENT ON COLUMN vulnerability.reference_urls   IS 'Lista JSON de URLs de referencia publicadas por la herramienta o feed de vulnerabilidades.';
 COMMENT ON COLUMN vulnerability.risk_score       IS 'Puntuacion de priorizacion proporcionada por la herramienta/feed, por ejemplo risk de Grype. No equivale a CVSS ni EPSS.';
@@ -474,7 +474,7 @@ CREATE TABLE secret_finding (
 
 COMMENT ON TABLE  secret_finding                 IS 'Secreto detectado por Gitleaks u otra herramienta de escaneo. No se almacena el valor del secreto ni su hash para no perpetuar la exposición.';
 COMMENT ON COLUMN secret_finding.detector        IS 'Nombre del detector activado: generic-api-key, private-key, jwt, aws-access-token, etc.';
-COMMENT ON COLUMN secret_finding.fingerprint     IS 'Identidad estable del hallazgo de secreto entre ejecuciones. Se calcula desde el fingerprint nativo de Gitleaks normalizado o desde regla, ruta y linea.';
+COMMENT ON COLUMN secret_finding.fingerprint     IS 'Identidad estable del hallazgo de secreto entre ejecuciones. Se calcula desde el fingerprint nativo de Gitleaks normalizado o desde regla, ruta y línea.';
 COMMENT ON COLUMN secret_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint del secreto.';
 
 -- ============================================================

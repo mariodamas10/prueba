@@ -7,7 +7,9 @@ from sqlalchemy.sql import Select
 
 from app.core.errors import EntityNotFoundError
 from app.db.models import FINDING_STATUSES, AnalysisExecution, FindingTriage, SecretFinding, ToolRun
+from app.repositories.finding_metrics import build_finding_delta_metrics
 from app.repositories.finding_triage_repository import (
+    DEFAULT_TRIAGE_STATUS,
     FINDING_TYPE_SECRET,
     FindingTriageRepository,
 )
@@ -136,12 +138,20 @@ class SecretRepository:
         active = sum(
             count for status, count in status_counts.items() if status not in INACTIVE_SECRET_STATUSES
         )
+        current_fingerprints = self._secret_fingerprints(execution_id)
+        reviewed, false_positive = self._current_triage_counts(execution, current_fingerprints)
 
         return {
             "totals": {
                 "findings": total,
                 "active": active,
             },
+            "metrics": self._metrics(
+                execution=execution,
+                current_fingerprints=current_fingerprints,
+                reviewed=reviewed,
+                false_positive=false_positive,
+            ),
             "by_status": self._breakdown(status_counts),
             "by_detector": self._breakdown(self._counts_by(SecretFinding.detector, execution_id), limit=10),
             "top_files": self.top_files(execution_id),
@@ -185,6 +195,11 @@ class SecretRepository:
             return []
 
         execution_ids = [item.id for item in executions]
+        fingerprints_by_execution = self._secret_fingerprints_by_execution(execution_ids)
+        previous_execution = self._previous_execution(executions[0])
+        previous_fingerprints = (
+            self._secret_fingerprints(previous_execution.id) if previous_execution else set()
+        )
         rows = self.db.execute(
             select(
                 ToolRun.execution_id,
@@ -209,15 +224,41 @@ class SecretRepository:
             if status not in INACTIVE_SECRET_STATUSES:
                 bucket["active"] += value
 
-        return [
-            {
-                "date": item.started_at.date().isoformat(),
-                "execution_id": item.id,
-                "build_number": item.build_number,
-                **counts[item.id],
-            }
-            for item in executions
-        ]
+        points = []
+        for item in executions:
+            current_fingerprints = fingerprints_by_execution[item.id]
+            points.append(
+                {
+                    "date": item.started_at.date().isoformat(),
+                    "execution_id": item.id,
+                    "build_number": item.build_number,
+                    **counts[item.id],
+                    "new": len(current_fingerprints - previous_fingerprints),
+                    "fixed": len(previous_fingerprints - current_fingerprints),
+                }
+            )
+            previous_fingerprints = current_fingerprints
+        return points
+
+    def _metrics(
+        self,
+        *,
+        execution: AnalysisExecution,
+        current_fingerprints: set[str],
+        reviewed: int,
+        false_positive: int,
+    ) -> dict[str, int]:
+        previous_execution = self._previous_execution(execution)
+        previous = self._secret_fingerprints(previous_execution.id) if previous_execution else set()
+        historical = self._historical_secret_fingerprints(execution)
+
+        return build_finding_delta_metrics(
+            current_fingerprints=current_fingerprints,
+            previous_fingerprints=previous,
+            historical_fingerprints=historical,
+            reviewed=reviewed,
+            false_positive=false_positive,
+        )
 
     @staticmethod
     def _build_id_statement(
@@ -279,6 +320,89 @@ class SecretRepository:
             .group_by(column)
         )
         return {str(label): int(total) for label, total in self.db.execute(statement).all()}
+
+    def _previous_execution(self, execution: AnalysisExecution) -> AnalysisExecution | None:
+        filters = [
+            AnalysisExecution.project_id == execution.project_id,
+            AnalysisExecution.started_at < execution.started_at,
+        ]
+        if execution.branch:
+            filters.append(AnalysisExecution.branch == execution.branch)
+        statement = (
+            select(AnalysisExecution)
+            .where(*filters)
+            .order_by(AnalysisExecution.started_at.desc())
+            .limit(1)
+        )
+        return self.db.scalar(statement)
+
+    def _secret_fingerprints(self, execution_id: UUID) -> set[str]:
+        statement = (
+            select(SecretFinding.fingerprint)
+            .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .where(
+                ToolRun.execution_id == execution_id,
+                SecretFinding.fingerprint.is_not(None),
+            )
+        )
+        return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
+
+    def _secret_fingerprints_by_execution(self, execution_ids: list[UUID]) -> dict[UUID, set[str]]:
+        fingerprints_by_execution: dict[UUID, set[str]] = {
+            execution_id: set() for execution_id in execution_ids
+        }
+        if not execution_ids:
+            return fingerprints_by_execution
+
+        statement = (
+            select(ToolRun.execution_id, SecretFinding.fingerprint)
+            .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .where(
+                ToolRun.execution_id.in_(execution_ids),
+                SecretFinding.fingerprint.is_not(None),
+            )
+        )
+        for execution_id, fingerprint in self.db.execute(statement).all():
+            if fingerprint:
+                fingerprints_by_execution.setdefault(execution_id, set()).add(fingerprint)
+        return fingerprints_by_execution
+
+    def _historical_secret_fingerprints(self, execution: AnalysisExecution) -> set[str]:
+        statement = (
+            select(SecretFinding.fingerprint)
+            .join(ToolRun, ToolRun.id == SecretFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .where(
+                AnalysisExecution.project_id == execution.project_id,
+                AnalysisExecution.started_at < execution.started_at,
+                SecretFinding.fingerprint.is_not(None),
+            )
+        )
+        if execution.branch:
+            statement = statement.where(AnalysisExecution.branch == execution.branch)
+        return {fingerprint for fingerprint in self.db.scalars(statement).all() if fingerprint}
+
+    def _current_triage_counts(
+        self,
+        execution: AnalysisExecution,
+        current_fingerprints: set[str],
+    ) -> tuple[int, int]:
+        if not current_fingerprints:
+            return 0, 0
+        statement = select(FindingTriage.status, func.count()).where(
+            FindingTriage.project_id == execution.project_id,
+            FindingTriage.finding_type == FINDING_TYPE_SECRET,
+            FindingTriage.fingerprint.in_(current_fingerprints),
+            FindingTriage.status != DEFAULT_TRIAGE_STATUS,
+        ).group_by(FindingTriage.status)
+        reviewed = 0
+        false_positive = 0
+        for status, total in self.db.execute(statement).all():
+            count = int(total)
+            reviewed += count
+            if status == "false_positive":
+                false_positive = count
+        return reviewed, false_positive
 
     def _status_counts(self, execution: AnalysisExecution) -> dict[str, int]:
         status_expr = func.coalesce(FindingTriage.status, SecretFinding.status)

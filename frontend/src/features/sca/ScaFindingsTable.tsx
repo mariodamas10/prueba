@@ -33,7 +33,7 @@ export function ScaFindingsTable({ page, onFindingClick, onPageChange }: ScaFind
         <div>
           <strong>{formatNumber(page.total)} CVEs detectadas</strong>
           <span>
-            Pagina {page.page} de {totalPages}
+            Página {page.page} de {totalPages}
           </span>
         </div>
         <div className={styles.pagination}>
@@ -79,7 +79,7 @@ export function ScaFindingsTable({ page, onFindingClick, onPageChange }: ScaFind
               </span>
               <span className={styles.componentCell}>
                 <strong>{finding.component.name}</strong>
-                <small>{version === "-" ? "sin version" : version}</small>
+                <small>{version === "-" ? "sin versión" : version}</small>
               </span>
               <span>
                 <SeverityPill severity={finding.reported_severity} />

@@ -4,6 +4,7 @@ import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { InfoTooltip } from "../../components/ui/InfoTooltip";
 import { SeverityPill } from "../../components/ui/SeverityPill";
+import { buildFixedFindingsKpi } from "../../domain/findingMetricsKpis";
 import type { Page, ScaFindingFilters, ScaFindingRead, ScaSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
@@ -65,6 +66,7 @@ export function ScaDashboard({
             value: formatNumber(scaSummary?.totals.active ?? summary.open),
             color: "var(--brand-link)",
           },
+          buildFixedFindingsKpi(scaSummary?.metrics, "SCA"),
           { label: "Runtime", value: formatNumber(summary.runtime) },
           { label: "Con fix", value: formatNumber(summary.fixAvailable), color: "var(--ok)" },
         ]}

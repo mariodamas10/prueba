@@ -153,7 +153,7 @@ export function ManualComponentsPanel({
           <div className={tableStyles.header}>
             <div>
               <strong>{formatNumber(filteredComponents.length)} componentes manuales</strong>
-              <span>Pagina {currentPage} de {totalPages}</span>
+              <span>Página {currentPage} de {totalPages}</span>
             </div>
             <div className={tableStyles.pagination}>
               <button

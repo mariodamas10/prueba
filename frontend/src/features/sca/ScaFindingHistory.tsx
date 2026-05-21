@@ -44,7 +44,7 @@ export function ScaFindingHistory({ finding }: ScaFindingHistoryProps) {
 }
 
 function buildTitle(item: ScaFindingHistoryItem): string {
-  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecucion";
+  const build = item.build_number !== null ? `build #${item.build_number}` : "ejecución";
   return `Presente en ${build} como ${formatFindingStatus(item.status)}`;
 }
 
