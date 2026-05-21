@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import and_, func, literal, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import Select
 
@@ -15,7 +15,6 @@ from app.db.models import (
     Vulnerability,
 )
 from app.repositories.finding_triage_repository import (
-    DEFAULT_TRIAGE_STATUS,
     FINDING_TYPE_SCA,
     FindingTriageRepository,
 )
@@ -171,10 +170,7 @@ class ScaRepository:
         included_in_runtime_artifact: bool | None = None,
         status: str | None = None,
     ) -> Select:
-        triage_status = func.coalesce(
-            FindingTriage.status,
-            literal(DEFAULT_TRIAGE_STATUS, type_=FindingTriage.status.type),
-        )
+        triage_status = func.coalesce(FindingTriage.status, ScaFinding.status)
         filters = [ToolRun.execution_id == execution_id]
         if severity:
             filters.append(ScaFinding.reported_severity == severity)
@@ -269,7 +265,7 @@ class ScaRepository:
             "match_type": finding.match_type,
             "fix_available": finding.fix_available,
             "fix_versions": finding.fix_versions,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "triage_comment": triage.comment if triage else None,
             "reviewed_by": triage.reviewed_by if triage else None,
             "reviewed_at": triage.reviewed_at if triage else None,
@@ -288,7 +284,7 @@ class ScaRepository:
             "branch": execution.branch,
             "commit_sha": execution.commit_sha,
             "started_at": execution.started_at,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "component_name": finding.component.name,
             "component_version": finding.component.version,
             "vulnerability_id": finding.vulnerability.vulnerability_id,

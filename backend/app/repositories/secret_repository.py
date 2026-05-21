@@ -13,7 +13,7 @@ from app.repositories.finding_triage_repository import (
 )
 
 
-INACTIVE_SECRET_STATUSES = {"false_positive", "fixed", "ignored"}
+INACTIVE_SECRET_STATUSES = {"false_positive", "fixed"}
 
 
 class SecretRepository:

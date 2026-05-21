@@ -17,7 +17,7 @@ from app.db.models import (
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SAST
 
 
-INACTIVE_SAST_TREND_STATUSES = {"false_positive", "fixed", "ignored"}
+INACTIVE_SAST_TREND_STATUSES = {"false_positive", "fixed"}
 
 
 class SastAnalyticsRepository:

@@ -106,11 +106,14 @@ def component_dedupe_key(raw: RawComponent) -> str:
 
     name = normalize_name(raw.name or "unknown")
     version = _normalize_value(raw.version)
-    cpe = normalize_cpe(raw.cpe)
 
     if version:
-        return f"name:{name}|version:{version}|cpe:{cpe or 'none'}"
-    return f"name:{name}|cpe:{cpe or 'none'}"
+        return f"name:{name}|version:{version}"
+
+    cpe = normalize_cpe(raw.cpe)
+    if cpe:
+        return f"cpe:{cpe}"
+    return f"name:{name}|version:unknown"
 
 
 def normalize_purl(value: Optional[str]) -> Optional[str]:

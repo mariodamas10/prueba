@@ -33,12 +33,12 @@ CREATE TYPE execution_status AS ENUM (
 
 CREATE TYPE finding_status AS ENUM (
     'new',
+    'unreviewed',
     'confirmed',
     'false_positive',
     'accepted_risk',
     'mitigated',
-    'fixed',
-    'ignored'
+    'fixed'
 );
 
 CREATE TYPE review_status AS ENUM (
@@ -386,14 +386,15 @@ CREATE TABLE sast_finding (
     category          VARCHAR(120),
     cwe_ids           TEXT,
     fingerprint       CHAR(64),
-    fingerprint_algorithm VARCHAR(120)
+    fingerprint_algorithm VARCHAR(120),
+    status            finding_status NOT NULL DEFAULT 'new'
 );
 
 COMMENT ON TABLE  sast_finding                  IS 'Hallazgo de análisis estático (CodeQL, Coverity SAST). Cada hallazgo tiene al menos una ubicación en sast_finding_location.';
 COMMENT ON COLUMN sast_finding.rule_id          IS 'Identificador de la regla en la herramienta: p.ej. cpp/use-after-free en CodeQL.';
 COMMENT ON COLUMN sast_finding.security_severity IS 'Score de seguridad específico del hallazgo (0-10), cuando la herramienta lo proporciona (SARIF securitySeverity).';
 COMMENT ON COLUMN sast_finding.precision        IS 'Precisión declarada por la herramienta: high, medium, low, very-high.';
-COMMENT ON COLUMN sast_finding.fingerprint      IS 'Identidad estable del hallazgo entre ejecuciones. El estado de triage se resuelve en finding_triage por project_id, finding_type y fingerprint.';
+COMMENT ON COLUMN sast_finding.fingerprint      IS 'Identidad estable del hallazgo entre ejecuciones. finding_triage puede sobreescribir el estado base por project_id, finding_type y fingerprint.';
 
 -- ============================================================
 -- sast_finding_location
@@ -590,6 +591,8 @@ CREATE INDEX idx_art_sha256   ON artifact (sha256);
 -- product_component
 CREATE INDEX idx_pc_execution ON product_component (execution_id);
 CREATE INDEX idx_pc_purl      ON product_component (purl);
+CREATE INDEX idx_pc_cpe       ON product_component (cpe);
+CREATE INDEX idx_pc_execution_name_version ON product_component (execution_id, name, version);
 CREATE INDEX idx_pc_role      ON product_component (component_role);
 
 -- component_source_evidence
@@ -612,6 +615,7 @@ CREATE INDEX idx_scaf_fingerprint ON sca_finding (fingerprint);
 -- sast_finding
 CREATE INDEX idx_sastf_tool_run ON sast_finding (tool_run_id);
 CREATE INDEX idx_sastf_rule     ON sast_finding (rule_id);
+CREATE INDEX idx_sastf_status   ON sast_finding (status);
 CREATE INDEX idx_sastf_fingerprint ON sast_finding (fingerprint);
 
 -- sast_finding_location

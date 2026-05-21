@@ -26,6 +26,21 @@ def _find_existing_product_component(
         if row:
             return row[0]
 
+    if cpe:
+        cursor.execute(
+            """
+            SELECT id
+            FROM product_component
+            WHERE execution_id = %s
+              AND cpe = %s
+            LIMIT 1
+            """,
+            (execution_id, cpe),
+        )
+        row = cursor.fetchone()
+        if row:
+            return row[0]
+
     cursor.execute(
         """
         SELECT id
@@ -33,10 +48,9 @@ def _find_existing_product_component(
         WHERE execution_id = %s
           AND name = %s
           AND COALESCE(version, '') = COALESCE(%s, '')
-          AND COALESCE(cpe, '') = COALESCE(%s, '')
         LIMIT 1
         """,
-        (execution_id, name, version, cpe),
+        (execution_id, name, version),
     )
     row = cursor.fetchone()
     if row:

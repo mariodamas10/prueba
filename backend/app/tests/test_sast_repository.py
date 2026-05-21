@@ -20,6 +20,18 @@ def test_sast_id_query_without_location_filter_does_not_use_distinct() -> None:
     assert "ORDER BY sast_finding.severity, sast_finding.rule_id, sast_finding.id" in sql
 
 
+def test_sast_id_query_uses_finding_status_when_no_triage_override() -> None:
+    sql = _compile(
+        SastRepository._build_id_statement(
+            execution_id=EXECUTION_ID,
+            status="unreviewed",
+        )
+    )
+
+    assert "LEFT OUTER JOIN finding_triage" in sql
+    assert "coalesce(finding_triage.status, sast_finding.status)" in sql
+
+
 def test_sast_id_query_with_location_filter_groups_unique_findings() -> None:
     sql = _compile(
         SastRepository._build_id_statement(

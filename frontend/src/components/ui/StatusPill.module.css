@@ -18,6 +18,12 @@
   border-color: rgba(118, 170, 255, .2);
 }
 
+.unreviewed {
+  color: var(--fg-muted);
+  background: rgba(133, 145, 165, .13);
+  border-color: rgba(133, 145, 165, .24);
+}
+
 .confirmed {
   color: var(--ok);
   background: var(--ok-bg);
@@ -49,10 +55,4 @@
   color: var(--ok);
   background: var(--ok-bg);
   border-color: rgba(89, 192, 138, .24);
-}
-
-.ignored {
-  color: var(--fg-faint);
-  background: rgba(95, 106, 125, .14);
-  border-color: rgba(95, 106, 125, .24);
 }

@@ -25,12 +25,12 @@ class SecretFindingRead(OrmModel):
 class SecretFindingTriageUpdate(OrmModel):
     status: Literal[
         "new",
+        "unreviewed",
         "confirmed",
         "false_positive",
         "accepted_risk",
         "mitigated",
         "fixed",
-        "ignored",
     ]
     comment: str | None = None
     reviewed_by: str | None = None

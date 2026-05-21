@@ -51,4 +51,4 @@ def test_sca_id_query_uses_persisted_fingerprint_for_triage_status() -> None:
 
     assert "LEFT OUTER JOIN finding_triage" in sql
     assert "sca_finding.fingerprint" in sql
-    assert "coalesce(finding_triage.status" in sql
+    assert "coalesce(finding_triage.status, sca_finding.status)" in sql

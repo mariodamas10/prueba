@@ -24,12 +24,12 @@ EXECUTION_STATUSES = (
 )
 FINDING_STATUSES = (
     "new",
+    "unreviewed",
     "confirmed",
     "false_positive",
     "accepted_risk",
     "mitigated",
     "fixed",
-    "ignored",
 )
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")
 ARTIFACT_TYPES = (
@@ -354,6 +354,7 @@ class SastFinding(Base):
     cwe_ids: Mapped[str | None] = mapped_column(Text)
     fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
     fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="sast_findings")
     locations: Mapped[list[SastFindingLocation]] = relationship(back_populates="finding")

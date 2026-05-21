@@ -24,6 +24,7 @@ class PersistenceHooks:
     get_or_create_project: Callable
     upsert_vulnerability_bundle: Callable
     create_analysis_execution: Callable
+    demote_previous_execution_new_findings: Callable
     create_tool_run: Callable
     register_artifact: Callable
     upsert_product_component: Callable
@@ -128,6 +129,11 @@ def persist_execution(
         status="success",
         finished_at=datetime.now(timezone.utc),
         notes=None,
+    )
+    hooks.demote_previous_execution_new_findings(
+        cursor,
+        project_id=project_id,
+        current_execution_id=execution_id,
     )
     return execution_id
 

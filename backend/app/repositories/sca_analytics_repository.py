@@ -15,7 +15,7 @@ from app.db.models import (
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SCA
 
 
-INACTIVE_SCA_TREND_STATUSES = {"false_positive", "fixed", "ignored"}
+INACTIVE_SCA_TREND_STATUSES = {"false_positive", "fixed"}
 
 
 class ScaAnalyticsRepository:

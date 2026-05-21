@@ -16,6 +16,7 @@ def insert_sast_finding(
     cwe_ids: Optional[str],
     fingerprint: Optional[str],
     fingerprint_algorithm: Optional[str],
+    status: str = "new",
 ) -> str:
     cursor.execute(
         """
@@ -30,9 +31,10 @@ def insert_sast_finding(
             category,
             cwe_ids,
             fingerprint,
-            fingerprint_algorithm
+            fingerprint_algorithm,
+            status
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -47,6 +49,7 @@ def insert_sast_finding(
             cwe_ids,
             fingerprint,
             fingerprint_algorithm,
+            status,
         ),
     )
     return cursor.fetchone()[0]
