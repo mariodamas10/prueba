@@ -101,7 +101,7 @@ def test_normalize_components_merges_name_version_when_one_source_has_cpe():
             tool_name="manual-manifest",
             artifact_path="manual-manifest.cdx.json",
             evidence_path=None,
-            component_role="sca_validation_fixture",
+            component_role="optional_dependency",
             included_in_product_build=False,
             included_in_runtime_artifact=False,
         ),
@@ -114,5 +114,5 @@ def test_normalize_components_merges_name_version_when_one_source_has_cpe():
     assert component.name == "botan"
     assert component.version == "3.7.1"
     assert component.cpe == "cpe:2.3:a:botan_project:botan:3.7.1:*:*:*:*:*:*:*"
-    assert component.component_role == "sca_validation_fixture"
+    assert component.component_role == "optional_dependency"
     assert component.included_in_product_build is False

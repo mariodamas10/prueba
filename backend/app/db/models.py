@@ -55,7 +55,6 @@ COMPONENT_ROLES = (
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 )
 PLATFORM_TYPES = ("linux_embedded", "bare_metal", "rtos", "firmware_like", "other")

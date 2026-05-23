@@ -134,7 +134,7 @@ export function ManualComponentModal({
             />
           </label>
           <label>
-            <span>Version</span>
+            <span>Versión</span>
             <input
               value={form.version || ""}
               onChange={(event) => setForm({ ...form, version: event.target.value })}
@@ -218,7 +218,7 @@ export function ManualComponentModal({
 
           {manualDuplicate ? (
             <div className={styles.overlapWarning} role="status">
-              <strong>Ya existe en el catalogo manual.</strong>
+              <strong>Ya existe en el catálogo manual.</strong>
               <span>
                 Coincidencia por {formatManualMatchType(manualDuplicate.matchType)}: {manualDuplicate.component.name}
                 {manualDuplicate.component.version ? ` ${manualDuplicate.component.version}` : ""}.

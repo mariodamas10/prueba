@@ -9,9 +9,7 @@ import type {
 } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { useManualComponentActions } from "./hooks/useManualComponentActions";
-import { useManualComponentOverlaps } from "./hooks/useManualComponentOverlaps";
 import { formatComponentRole, formatComponentVersion } from "./lib/sbomSelectors";
-import { ManualComponentOverlapIndicator } from "./ManualComponentOverlapIndicator";
 import { ManualComponentModal } from "./ManualComponentModal";
 import styles from "./ManualComponentsPanel.module.css";
 import tableStyles from "./SbomComponentsTable.module.css";
@@ -49,7 +47,6 @@ export function ManualComponentsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [modalInitialValue, setModalInitialValue] = useState<ManualComponentPayload>(emptyForm);
   const manualActions = useManualComponentActions(project, onChanged);
-  const overlaps = useManualComponentOverlaps(project, components);
   const activeCount = useMemo(() => components.filter((component) => component.enabled).length, [components]);
   const filteredComponents = useMemo(
     () => filterManualComponents(components, filters),
@@ -141,7 +138,7 @@ export function ManualComponentsPanel({
       ) : null}
 
       {!loading && components.length === 0 ? (
-        <EmptyState title="Sin componentes manuales" detail="Aun no hay entradas en el catalogo manual." />
+        <EmptyState title="Sin componentes manuales" detail="Aún no hay entradas en el catálogo manual." />
       ) : null}
 
       {!loading && components.length > 0 && filteredComponents.length === 0 ? (
@@ -173,10 +170,10 @@ export function ManualComponentsPanel({
             </div>
           </div>
 
-          <div className={`${tableStyles.table} ${styles.manualTable}`} role="table" aria-label="Catalogo manual SBOM">
+          <div className={`${tableStyles.table} ${styles.manualTable}`} role="table" aria-label="Catálogo manual SBOM">
             <div className={`${tableStyles.row} ${tableStyles.headRow} ${styles.manualRow}`} role="row">
               <span>Componente</span>
-              <span>Version</span>
+              <span>Versión</span>
               <span>Rol</span>
               <span>PURL</span>
               <span>CPE</span>
@@ -191,7 +188,6 @@ export function ManualComponentsPanel({
               >
                 <span className={tableStyles.component}>
                   <strong>{component.name}</strong>
-                  <ManualComponentOverlapIndicator overlap={overlaps[component.id]} />
                 </span>
                 <span className={tableStyles.mono} title={formatComponentVersion(component.version, 80)}>
                   {formatComponentVersion(component.version)}

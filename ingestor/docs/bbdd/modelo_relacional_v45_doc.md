@@ -37,7 +37,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 | `artifact_type` | `binary`, `sbom`, `sarif`, `json`, `html_report`, `log`, `corpus`, `crash_report`, `text_report`, `firmware_archive`, `emba_report`, `other` | Tipo de evidencia bruta |
 | `detection_phase` | `source`, `sbom`, `vendoring`, `firmware`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |
 | `source_type` | `syft_sbom`, `emba_sbom`, `manual_manifest`, `manual_review`, `external`, `other` | Origen de una evidencia de componente |
-| `component_role` | `product_dependency`, `optional_dependency`, `dev_dependency`, `transitive_dependency`, `runtime_dependency`, `build_tool`, `sca_validation_fixture`, `unknown` | Rol del componente en el producto |
+| `component_role` | `product_dependency`, `optional_dependency`, `dev_dependency`, `transitive_dependency`, `runtime_dependency`, `build_tool`, `unknown` | Rol del componente en el producto |
 | `platform_type` | `linux_embedded`, `bare_metal`, `rtos`, `firmware_like`, `other` | Plataforma destino del proyecto |
 | `bundle_status` | `generated`, `imported`, `active`, `expired`, `rejected`, `archived` | Estado del bundle de vulnerabilidades |
 | `severity_level` | `critical`, `high`, `medium`, `low`, `info`, `negligible`, `unknown` | Severidad de vulnerabilidades y hallazgos |
@@ -150,7 +150,7 @@ Tipos de artefacto representados: fichero SARIF (CodeQL), informe JSON (Grype, O
 
 Componente normalizado del inventario de producto para una ejecución concreta. No es el SBOM bruto: es la conclusión del ETL sobre todas las fuentes disponibles (Syft, EMBA, manual-manifest, revisión manual). Cada componente en esta tabla tiene al menos una evidencia en `component_source_evidence`.
 
-El campo `included_in_product_build` distingue los componentes reales del producto de los fixtures SCA añadidos para validar la detección de vulnerabilidades.
+El campo `included_in_product_build` distingue los componentes que forman parte del build del producto de componentes declarados solo para inventario, análisis o seguimiento.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -160,8 +160,8 @@ El campo `included_in_product_build` distingue los componentes reales del produc
 | `version` | VARCHAR(120) | Sí | Versión. NULL si no pudo determinarse |
 | `purl` | TEXT | Sí | Package URL (PURL) normalizado. Referencia canónica para correlación de vulnerabilidades |
 | `cpe` | TEXT | Sí | CPE 2.3 cuando el PURL no es suficiente (p.ej. cJSON con Grype) |
-| `component_role` | component_role | No | Rol del componente: `product_dependency`, `sca_validation_fixture`, etc. |
-| `included_in_product_build` | BOOLEAN | No | FALSE para fixtures SCA de validación |
+| `component_role` | component_role | No | Rol del componente: `product_dependency`, `optional_dependency`, `runtime_dependency`, etc. |
+| `included_in_product_build` | BOOLEAN | No | TRUE si el componente forma parte del build del producto |
 | `included_in_runtime_artifact` | BOOLEAN | No | FALSE si el componente no se incluye en el artefacto de ejecución final |
 | `confidence` | NUMERIC(5,2) | No | Confianza de la detección en el rango [0.00, 1.00] |
 | `manually_reviewed` | BOOLEAN | No | TRUE si un ingeniero ha revisado manualmente este componente |
@@ -175,7 +175,7 @@ El campo `included_in_product_build` distingue los componentes reales del produc
 Evidencia que justifica la existencia de un `product_component`. Preserva los datos brutos de cada fuente (PURL crudo, CPE crudo, ruta en el SBOM original) sin fusionarlos con el dato normalizado. Permite:
 
 - Auditar la procedencia de cada componente del inventario.
-- Saber si un componente fue detectado automáticamente o declarado manualmente como fixture.
+- Saber si un componente fue detectado automáticamente o declarado manualmente.
 - Detectar discrepancias entre las distintas fuentes (Syft vs EMBA vs manual-manifest).
 
 | Campo | Tipo | Nulable | Descripción |
@@ -222,7 +222,7 @@ Catálogo global de vulnerabilidades normalizadas. Actúa como lookup table comp
 
 Hallazgo de análisis de composición de software: un componente del inventario afectado por una vulnerabilidad conocida, detectado por Grype u OWASP Dependency-Check.
 
-El campo `product_impact` es crítico: vale `FALSE` cuando el componente tiene `component_role = sca_validation_fixture` o `included_in_product_build = FALSE`. Esto evita que los fixtures de validación contaminen las métricas de riesgo del producto real.
+El campo `product_impact` es crítico: vale `FALSE` cuando el componente no forma parte del build ni del artefacto runtime del producto. Esto evita que componentes inventariados solo para seguimiento contaminen las métricas de riesgo del producto real.
 
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
@@ -234,7 +234,7 @@ El campo `product_impact` es crítico: vale `FALSE` cuando el componente tiene `
 | `match_type` | VARCHAR(120) | No | Tipo de coincidencia: `exact`, `cpe`, `purl`, `semantic-version`, etc. |
 | `reported_severity` | severity_level | No | Severidad reportada por la herramienta (puede diferir de `vulnerability.base_severity`) |
 | `detection_phase` | detection_phase | No | Fase en que se detectó: `source`, `sbom`, `vendoring`, `firmware`, `unknown`. |
-| `product_impact` | BOOLEAN | No | FALSE para fixtures SCA y componentes no incluidos en el producto |
+| `product_impact` | BOOLEAN | No | FALSE para componentes no incluidos en el producto |
 | `fix_available` | BOOLEAN | No | TRUE si la herramienta ha identificado una versión que corrige la vulnerabilidad |
 | `fix_versions` | TEXT | Sí | Versiones de corrección, separadas por coma |
 | `fingerprint` | CHAR(64) | Sí | Identidad estable del hallazgo SCA entre ejecuciones |

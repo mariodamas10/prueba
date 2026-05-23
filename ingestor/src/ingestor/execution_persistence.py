@@ -541,8 +541,6 @@ def _persist_firmware_summary(
 
 
 def resolve_product_impact(component: NormalizedComponent) -> bool:
-    if component.component_role == "sca_validation_fixture":
-        return False
     if component.component_role == "optional_dependency" and not (
         component.included_in_product_build or component.included_in_runtime_artifact
     ):

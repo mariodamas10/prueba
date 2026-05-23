@@ -47,7 +47,6 @@ VALID_COMPONENT_ROLES = {
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 }
 

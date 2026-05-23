@@ -87,7 +87,6 @@ CREATE TYPE component_role AS ENUM (
     'transitive_dependency',
     'runtime_dependency',
     'build_tool',
-    'sca_validation_fixture',
     'unknown'
 );
 
@@ -253,8 +252,8 @@ CREATE UNIQUE INDEX uq_product_component_execution_purl
     WHERE purl IS NOT NULL;
 
 COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, manual-manifest, revisión manual). No es el SBOM bruto.';
-COMMENT ON COLUMN product_component.component_role            IS 'sca_validation_fixture: componente añadido solo para demostrar detección; no pertenece al producto real.';
-COMMENT ON COLUMN product_component.included_in_product_build IS 'FALSE para fixtures SCA de validación. Determina junto con component_role si product_impact es aplicable.';
+COMMENT ON COLUMN product_component.component_role            IS 'Rol funcional del componente dentro del producto: dependencia directa, opcional, transitiva, runtime, herramienta de build o desconocido.';
+COMMENT ON COLUMN product_component.included_in_product_build IS 'TRUE si el componente forma parte del build del producto. Determina junto con included_in_runtime_artifact si product_impact es aplicable.';
 COMMENT ON COLUMN product_component.confidence                IS 'Confianza de la detección en el rango [0,1]. Valor 1.0 para componentes revisados manualmente.';
 COMMENT ON COLUMN product_component.purl                      IS 'Package URL (PURL) normalizado. Referencia canónica para correlación de vulnerabilidades.';
 COMMENT ON COLUMN product_component.cpe                       IS 'CPE 2.3 cuando el PURL no es suficiente para la correlación (p.ej. cJSON con Grype).';
@@ -364,7 +363,7 @@ CREATE TABLE sca_finding (
 );
 
 COMMENT ON TABLE  sca_finding                   IS 'Hallazgo SCA: componente del inventario afectado por una vulnerabilidad, detectado por Grype u OWASP DC. La ejecución y el bundle se derivan transitivamente vía tool_run → analysis_execution.';
-COMMENT ON COLUMN sca_finding.product_impact    IS 'FALSE cuando component_role=sca_validation_fixture o included_in_product_build=FALSE. Evita que los fixtures de validación contaminen las métricas de riesgo del producto.';
+COMMENT ON COLUMN sca_finding.product_impact    IS 'TRUE si el componente afectado forma parte del build o del artefacto runtime del producto.';
 COMMENT ON COLUMN sca_finding.reported_severity IS 'Severidad reportada por la herramienta; puede diferir de vulnerability.base_severity por la versión de la BD usada.';
 COMMENT ON COLUMN sca_finding.match_type        IS 'Tipo de coincidencia de la herramienta: exact, cpe, purl, etc.';
 COMMENT ON COLUMN sca_finding.fix_versions      IS 'Versiones que corrigen la vulnerabilidad, tal como las reporta la herramienta. Texto libre separado por comas.';

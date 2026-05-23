@@ -94,7 +94,6 @@ export function formatComponentRole(role: string): string {
     transitive_dependency: "Dependencia transitiva",
     runtime_dependency: "Dependencia runtime",
     build_tool: "Herramienta de build",
-    sca_validation_fixture: "Fixture de validacion SCA",
     unknown: "Desconocido",
   };
   return labels[normalizeToken(role)] || formatToken(role);

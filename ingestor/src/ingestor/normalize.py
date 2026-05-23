@@ -71,10 +71,6 @@ def normalize_components(raw_components: list[RawComponent]) -> NormalizedCompon
         sources = {comp.source_type for comp in group if comp.source_type}
         review_status, confidence = _resolve_review_and_confidence(len(sources))
 
-        if component_role == "sca_validation_fixture":
-            included_in_product_build = False
-            included_in_runtime_artifact = False
-
         normalized[key] = NormalizedComponent(
             key=key,
             name=normalize_name(name),
@@ -156,8 +152,6 @@ def _first_value(values: list[Optional[str]]) -> Optional[str]:
 
 
 def _resolve_included_in_build(group: list[RawComponent], component_role: str) -> bool:
-    if component_role == "sca_validation_fixture":
-        return False
     for comp in group:
         if comp.included_in_product_build is False:
             return False
@@ -172,8 +166,6 @@ def _resolve_included_in_runtime(
     component_role: str,
     default_value: bool,
 ) -> bool:
-    if component_role == "sca_validation_fixture":
-        return False
     for comp in group:
         if comp.included_in_runtime_artifact is False:
             return False

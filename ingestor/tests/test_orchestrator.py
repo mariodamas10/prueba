@@ -61,7 +61,7 @@ def test_two_grype_runs_produce_distinct_run_keys(fixtures_dir):
     assert "grype/manual" in run_keys
 
 
-def test_sca_finding_product_impact_false_for_fixture():
+def test_sca_finding_product_impact_false_when_component_not_in_product():
     from ingestor.orchestrator import _resolve_product_impact
 
     component = NormalizedComponent(
@@ -70,9 +70,9 @@ def test_sca_finding_product_impact_false_for_fixture():
         version="1.7.14",
         purl="pkg:generic/cjson@1.7.14",
         cpe=None,
-        component_role="sca_validation_fixture",
-        included_in_product_build=True,
-        included_in_runtime_artifact=True,
+        component_role="optional_dependency",
+        included_in_product_build=False,
+        included_in_runtime_artifact=False,
         confidence=0.6,
         review_status="needs_review",
         notes=None,
