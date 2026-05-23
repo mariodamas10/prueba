@@ -32,7 +32,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 |---|---|---|
 | `execution_type` | `ci_pipeline`, `offline_reanalysis`, `manual_probe` | Diferencia ejecuciones CI de reanálisis offline |
 | `execution_status` | `queued`, `running`, `success`, `failed`, `unstable`, `skipped`, `canceled`, `timeout` | Estado de `analysis_execution`, `tool_run`, `fuzzing_result` |
-| `finding_status` | `new`, `unreviewed`, `confirmed`, `false_positive`, `accepted_risk`, `mitigated`, `fixed` | Ciclo de vida de cualquier hallazgo |
+| `finding_status` | `new`, `unreviewed`, `confirmed`, `false_positive`, `accepted_risk`, `fixed` | Ciclo de vida de cualquier hallazgo. `fixed` agrupa hallazgos corregidos, mitigados o no observados en ejecuciones posteriores |
 | `review_status` | `auto_accepted`, `needs_review`, `reviewed`, `rejected` | Estado de revisión de `product_component` |
 | `artifact_type` | `binary`, `sbom`, `sarif`, `json`, `html_report`, `log`, `corpus`, `crash_report`, `text_report`, `firmware_archive`, `emba_report`, `other` | Tipo de evidencia bruta |
 | `detection_phase` | `source`, `sbom`, `vendoring`, `firmware`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |

@@ -50,7 +50,6 @@
   line-height: 1.1;
 }
 
-.mitigated,
 .fixed {
   color: var(--ok);
   background: var(--ok-bg);

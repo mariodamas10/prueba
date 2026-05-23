@@ -19,7 +19,7 @@ interface SastFindingDrawerProps {
   onFindingUpdate: (finding: SastFindingRead) => void;
 }
 
-type SastFindingDrawerTab = "detail" | "evidence" | "history" | "mitigation";
+type SastFindingDrawerTab = "detail" | "evidence" | "history";
 
 export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<SastFindingDrawerTab>("detail");
@@ -61,7 +61,6 @@ export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFin
         { id: "detail", label: "Detalle", count: finding.locations.length },
         { id: "evidence", label: "Evidencia" },
         { id: "history", label: "Historial" },
-        { id: "mitigation", label: "Mitigación", disabled: true },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as SastFindingDrawerTab)}

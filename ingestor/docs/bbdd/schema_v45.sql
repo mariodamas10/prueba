@@ -37,7 +37,6 @@ CREATE TYPE finding_status AS ENUM (
     'confirmed',
     'false_positive',
     'accepted_risk',
-    'mitigated',
     'fixed'
 );
 

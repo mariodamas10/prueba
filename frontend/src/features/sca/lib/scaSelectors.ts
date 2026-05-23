@@ -18,7 +18,6 @@ export const scaStatusOptions: Array<{ value: FindingStatus | ""; label: string 
   { value: "unreviewed", label: "No revisado" },
   { value: "confirmed", label: "Confirmado" },
   { value: "accepted_risk", label: "Riesgo aceptado" },
-  { value: "mitigated", label: "Mitigado" },
   { value: "fixed", label: "Corregido" },
   { value: "false_positive", label: "Falso positivo" },
 ];
@@ -30,7 +29,7 @@ export const scaPhaseOptions = [
   { value: "firmware", label: "Firmware" },
 ];
 
-const terminalStatuses: FindingStatus[] = ["fixed", "false_positive", "mitigated"];
+const terminalStatuses: FindingStatus[] = ["fixed", "false_positive"];
 
 export function buildScaSummary(findings: ScaFindingRead[], total: number): ScaSummary {
   const bySeverity = severityOrder.reduce<Record<string, number>>((acc, severity) => {

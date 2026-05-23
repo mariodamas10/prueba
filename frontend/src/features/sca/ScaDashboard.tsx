@@ -57,7 +57,7 @@ export function ScaDashboard({
               <InfoTooltip
                 title="Abiertos"
                 body="Hallazgos SCA presentes en la ejecución actual que siguen siendo relevantes. Excluye falsos positivos y corregidos."
-                meta="Nuevo, No revisado, Confirmado, Riesgo aceptado y Mitigado cuentan como abiertos."
+                meta="Nuevo, No revisado, Confirmado y Riesgo aceptado cuentan como abiertos."
                 placement="bottomStart"
               >
                 <span>Abiertos</span>

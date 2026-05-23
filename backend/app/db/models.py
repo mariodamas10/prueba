@@ -28,7 +28,6 @@ FINDING_STATUSES = (
     "confirmed",
     "false_positive",
     "accepted_risk",
-    "mitigated",
     "fixed",
 )
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")

@@ -8,7 +8,6 @@ export type FindingStatus =
   | "confirmed"
   | "false_positive"
   | "accepted_risk"
-  | "mitigated"
   | "fixed";
 
 export interface SastFindingLocationRead {

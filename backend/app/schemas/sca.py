@@ -49,7 +49,6 @@ class ScaFindingTriageUpdate(OrmModel):
         "confirmed",
         "false_positive",
         "accepted_risk",
-        "mitigated",
         "fixed",
     ]
     comment: str | None = None

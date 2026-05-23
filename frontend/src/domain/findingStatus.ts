@@ -6,7 +6,6 @@ export const findingStatusLabels: Record<FindingStatus, string> = {
   confirmed: "Confirmado",
   false_positive: "Falso positivo",
   accepted_risk: "Riesgo aceptado",
-  mitigated: "Mitigado",
   fixed: "Corregido",
 };
 
