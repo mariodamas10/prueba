@@ -30,6 +30,7 @@ export function buildOverviewCapabilities(
   onNavigateSecrets: () => void,
   onNavigateSbom: () => void,
   onNavigateSca: () => void,
+  onNavigateHardening: () => void,
 ): Array<CapabilityCardProps & { id: string }> {
   return [
     {
@@ -108,6 +109,7 @@ export function buildOverviewCapabilities(
       total: overview.totals.hardening_results,
       counts: { critical: 0, high: 0, medium: 0, low: overview.totals.hardening_results, negligible: 0 },
       meta: ["NX/PIE/RELRO", "firmware"],
+      onOpen: onNavigateHardening,
     },
     {
       id: "monitor",

@@ -22,6 +22,7 @@ interface OverviewPageProps {
   onNavigateSecrets: () => void;
   onNavigateSbom: () => void;
   onNavigateSca: () => void;
+  onNavigateHardening: () => void;
 }
 
 export function OverviewPage({
@@ -30,6 +31,7 @@ export function OverviewPage({
   onNavigateSecrets,
   onNavigateSbom,
   onNavigateSca,
+  onNavigateHardening,
 }: OverviewPageProps) {
   const { data: overview, loading } = useApiQuery(
     (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
@@ -57,6 +59,7 @@ export function OverviewPage({
     onNavigateSecrets,
     onNavigateSbom,
     onNavigateSca,
+    onNavigateHardening,
   );
 
   return (
