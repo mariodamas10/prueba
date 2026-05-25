@@ -34,17 +34,17 @@ export function HardeningResultsTable({ page, onPageChange }: HardeningResultsTa
         </div>
       </div>
 
-      <div className={styles.table} role="table" aria-label="Resultados hardening">
+      <div className={styles.table} role="table" aria-label="Resultados de hardening">
         <div className={`${styles.row} ${styles.headRow}`} role="row">
           <span>Binario</span>
-          <span>Arch</span>
+          <span>Arq.</span>
           <span>NX</span>
           <span>PIE</span>
           <span>RELRO</span>
           <span>Canary</span>
           <span>FORTIFY</span>
-          <span>Stripped</span>
-          <span>Tool</span>
+          <span>Sin símbolos</span>
+          <span>Herramienta</span>
           <span>Estado</span>
         </div>
         {page.items.map((result) => (

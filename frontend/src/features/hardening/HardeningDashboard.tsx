@@ -30,6 +30,15 @@ const controlLabels: Record<string, string> = {
   stripped: "Sin símbolos",
 };
 
+const parameterHelp = [
+  { label: "NX", detail: "Impide ejecutar código en zonas de memoria destinadas a datos." },
+  { label: "PIE", detail: "Permite que ASLR cargue el binario en direcciones distintas en cada ejecución." },
+  { label: "RELRO", detail: "Protege las tablas de reubicación; en modo full endurece la GOT frente a sobrescrituras." },
+  { label: "Canary", detail: "Inserta valores centinela para detectar desbordamientos de pila." },
+  { label: "FORTIFY", detail: "Añade comprobaciones de seguridad en funciones sensibles de libc." },
+  { label: "Stripped", detail: "Indica que el binario no expone símbolos de depuración." },
+];
+
 export function HardeningDashboard({
   filters,
   project,
@@ -46,7 +55,7 @@ export function HardeningDashboard({
       <DetailHeader
         icon={Shield}
         title="Hardening - Endurecimiento de binarios"
-        subtitle="checksec sobre binarios ELF del firmware y artefactos compilados."
+        subtitle="Análisis checksec de los binarios ELF del firmware y de los artefactos compilados."
         tools={summary?.tools?.length ? summary.tools : ["checksec"]}
         kpis={[
           { label: "Score", value: `${score}/100`, color: score >= 85 ? "var(--ok)" : "var(--sev-medium)" },
@@ -110,6 +119,22 @@ export function HardeningDashboard({
               </div>
             </article>
 
+            <article className={styles.sidePanel}>
+              <div className={styles.panelHead}>
+                <div>
+                  <span className={styles.eyebrow}>Parámetros</span>
+                  <h2>Lectura rápida</h2>
+                </div>
+              </div>
+              <dl className={styles.parameterList}>
+                {parameterHelp.map((item) => (
+                  <div key={item.label}>
+                    <dt>{item.label}</dt>
+                    <dd>{item.detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
           </>
         }
       />

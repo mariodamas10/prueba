@@ -93,6 +93,39 @@
   gap: 10px;
 }
 
+.parameterList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.parameterList div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.parameterList div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.parameterList dt {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.parameterList dd {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .controlMeter {
   display: grid;
   gap: 6px;
