@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -10,6 +11,7 @@ from app.db.models import AnalysisExecution, FuzzingCrash, FuzzingResult, ToolRu
 
 EXEC_RATE_DECIMAL_PLACES = 2
 TOP_HARNESS_LIMIT = 5
+TREND_WINDOW_DAYS = 30
 
 
 class FuzzingRepository:
@@ -67,7 +69,8 @@ class FuzzingRepository:
         return [self._to_crash_read_model(crash, harness_name, tool_name) for crash, harness_name, tool_name in rows], total
 
     def get_summary(self, execution_id: UUID) -> dict:
-        if self.db.get(AnalysisExecution, execution_id) is None:
+        execution = self.db.get(AnalysisExecution, execution_id)
+        if execution is None:
             raise EntityNotFoundError("analysis_execution", str(execution_id))
 
         rows = self.db.execute(self._results_statement(execution_id)).all()
@@ -85,7 +88,9 @@ class FuzzingRepository:
             "failed_harnesses": total_harnesses - status_counts.get("success", 0),
             "total_crashes": sum(result["crash_count"] for result in results),
             "total_execs": total_execs,
-            "average_execs_per_sec": round(sum(exec_rates) / len(exec_rates), EXEC_RATE_DECIMAL_PLACES) if exec_rates else None,
+            "average_execs_per_sec": (
+                round(sum(exec_rates) / len(exec_rates), EXEC_RATE_DECIMAL_PLACES) if exec_rates else None
+            ),
             "total_corpus": sum(result["corpus_count"] for result in results),
             "total_coverage_units": sum(result["coverage_units"] or 0 for result in results),
             "peak_rss_mb": max((result["peak_rss_mb"] or 0 for result in results), default=None),
@@ -93,7 +98,37 @@ class FuzzingRepository:
             "tools": sorted({result["tool_name"] for result in results}),
             "status_counts": status_counts,
             "top_harnesses": sorted(results, key=lambda result: result["execs_total"], reverse=True)[:TOP_HARNESS_LIMIT],
+            "trend": self.trend(execution, TREND_WINDOW_DAYS),
         }
+
+    def trend(self, execution: AnalysisExecution | None, days: int = TREND_WINDOW_DAYS) -> list[dict]:
+        if execution is None:
+            return []
+
+        executions = self._trend_executions(execution, days)
+        if not executions:
+            return []
+
+        execution_ids = [item.id for item in executions]
+        coverage_by_execution = self._fuzzing_metrics_by_execution(execution_ids)
+        return [
+            {
+                "date": item.started_at.date().isoformat(),
+                "execution_id": item.id,
+                "build_number": item.build_number,
+                **coverage_by_execution.get(
+                    item.id,
+                    {
+                        "harnesses": 0,
+                        "crashes": 0,
+                        "coverage_units": 0,
+                        "corpus_count": 0,
+                        "execs_total": 0,
+                    },
+                ),
+            }
+            for item in executions
+        ]
 
     @staticmethod
     def _results_statement(execution_id: UUID) -> Select:
@@ -111,6 +146,81 @@ class FuzzingRepository:
             .outerjoin(crash_counts, crash_counts.c.fuzzing_result_id == FuzzingResult.id)
             .where(ToolRun.execution_id == execution_id)
         )
+
+    def _trend_executions(self, execution: AnalysisExecution, days: int) -> list[AnalysisExecution]:
+        window_start = execution.started_at - timedelta(days=days)
+        filters = [
+            AnalysisExecution.project_id == execution.project_id,
+            AnalysisExecution.started_at >= window_start,
+            AnalysisExecution.started_at <= execution.started_at,
+        ]
+        if execution.branch:
+            filters.append(AnalysisExecution.branch == execution.branch)
+        statement = select(AnalysisExecution).where(*filters).order_by(
+            AnalysisExecution.started_at,
+            AnalysisExecution.id,
+        )
+        return list(self.db.scalars(statement).all())
+
+    def _fuzzing_metrics_by_execution(self, execution_ids: list[UUID]) -> dict[UUID, dict]:
+        metrics_by_execution = {
+            execution_id: {
+                "harnesses": 0,
+                "crashes": 0,
+                "coverage_units": 0,
+                "corpus_count": 0,
+                "execs_total": 0,
+            }
+            for execution_id in execution_ids
+        }
+        if not execution_ids:
+            return metrics_by_execution
+
+        crash_counts = (
+            select(
+                FuzzingCrash.fuzzing_result_id.label("fuzzing_result_id"),
+                func.count(FuzzingCrash.id).label("crash_count"),
+            )
+            .group_by(FuzzingCrash.fuzzing_result_id)
+            .subquery()
+        )
+        statement = (
+            select(
+                ToolRun.execution_id,
+                FuzzingResult.id,
+                FuzzingResult.coverage_units,
+                FuzzingResult.corpus_count,
+                FuzzingResult.execs_total,
+                func.coalesce(crash_counts.c.crash_count, 0),
+            )
+            .join(ToolRun, ToolRun.id == FuzzingResult.tool_run_id)
+            .outerjoin(crash_counts, crash_counts.c.fuzzing_result_id == FuzzingResult.id)
+            .where(ToolRun.execution_id.in_(execution_ids))
+        )
+        for (
+            execution_id,
+            _result_id,
+            coverage_units,
+            corpus_count,
+            execs_total,
+            crash_count,
+        ) in self.db.execute(statement).all():
+            metrics = metrics_by_execution.setdefault(
+                execution_id,
+                {
+                    "harnesses": 0,
+                    "crashes": 0,
+                    "coverage_units": 0,
+                    "corpus_count": 0,
+                    "execs_total": 0,
+                },
+            )
+            metrics["harnesses"] += 1
+            metrics["crashes"] += int(crash_count)
+            metrics["coverage_units"] += coverage_units or 0
+            metrics["corpus_count"] += corpus_count
+            metrics["execs_total"] += execs_total
+        return metrics_by_execution
 
     @staticmethod
     def _to_result_read_model(result: FuzzingResult, tool_name: str, crash_count: int) -> dict:

@@ -67,4 +67,5 @@ export type {
   FuzzingFilters,
   FuzzingResultRead,
   FuzzingSummary,
+  FuzzingTrendPoint,
 } from "./fuzzing";

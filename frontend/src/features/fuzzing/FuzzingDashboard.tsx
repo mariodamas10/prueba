@@ -5,6 +5,7 @@ import { DetailLayout } from "../../components/layout/DetailLayout";
 import type { FuzzingFilters, FuzzingResultRead, FuzzingSummary, Page } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { FuzzingCampaignsTable } from "./FuzzingCampaignsTable";
+import { FuzzingCoverageTrendChart } from "./FuzzingCoverageTrendChart";
 import {
   campaignHealth,
   campaignHealthLabel,
@@ -26,6 +27,7 @@ interface FuzzingDashboardProps {
   resultsPage: Page<FuzzingResultRead> | null;
   summary: FuzzingSummary | null;
   onFiltersChange: (filters: FuzzingFilters) => void;
+  onResultClick: (result: FuzzingResultRead) => void;
 }
 
 export function FuzzingDashboard({
@@ -34,6 +36,7 @@ export function FuzzingDashboard({
   resultsPage,
   summary,
   onFiltersChange,
+  onResultClick,
 }: FuzzingDashboardProps) {
   const completion = completionPercent(summary);
   const sync = syncPercent(summary);
@@ -71,6 +74,7 @@ export function FuzzingDashboard({
               <FuzzingCampaignsTable
                 page={resultsPage}
                 onPageChange={(page) => onFiltersChange({ ...filters, page })}
+                onResultClick={onResultClick}
               />
             )}
           </div>
@@ -119,6 +123,16 @@ export function FuzzingDashboard({
                   percent={Math.min(MAX_PROGRESS_PERCENT, (summary?.peak_rss_mb ?? 0) / RSS_MB_PER_PROGRESS_POINT)}
                 />
               </div>
+            </article>
+
+            <article className={styles.sidePanel}>
+              <div className={styles.panelHead}>
+                <div>
+                  <span className={styles.eyebrow}>Tendencia</span>
+                  <h2>Cobertura, 30 días</h2>
+                </div>
+              </div>
+              <FuzzingCoverageTrendChart points={summary?.trend || []} />
             </article>
 
             <article className={styles.sidePanel}>

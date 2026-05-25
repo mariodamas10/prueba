@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useApiQuery } from "../../../hooks/useApiQuery";
-import { getFuzzingSummary, listFuzzingResults } from "../../../services/devsecopsApi";
+import { getFuzzingSummary, listFuzzingCrashes, listFuzzingResults } from "../../../services/devsecopsApi";
 import type { FuzzingFilters, ProjectExecutionRead } from "../../../types/api";
+
+const CRASH_PAGE_SIZE = 200;
 
 export function useFuzzingData(execution: ProjectExecutionRead | null, filters: FuzzingFilters) {
   const filterDeps = useMemo(
@@ -21,5 +23,14 @@ export function useFuzzingData(execution: ProjectExecutionRead | null, filters: 
     { enabled: Boolean(execution), keepPreviousData: true },
   );
 
-  return { summary, results };
+  const crashes = useApiQuery(
+    (signal) =>
+      execution
+        ? listFuzzingCrashes(execution.id, { page: 1, page_size: CRASH_PAGE_SIZE }, { signal })
+        : Promise.resolve(null),
+    [execution?.id],
+    { enabled: Boolean(execution), keepPreviousData: true },
+  );
+
+  return { summary, results, crashes };
 }

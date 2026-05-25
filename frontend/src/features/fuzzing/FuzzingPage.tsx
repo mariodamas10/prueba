@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { FuzzingFilters, ProjectExecutionRead } from "../../types/api";
+import type { FuzzingFilters, FuzzingResultRead, ProjectExecutionRead } from "../../types/api";
 import { FuzzingDashboard } from "./FuzzingDashboard";
+import { FuzzingResultDrawer } from "./FuzzingResultDrawer";
 import { useFuzzingData } from "./hooks/useFuzzingData";
 
 interface FuzzingPageProps {
@@ -17,19 +18,33 @@ const initialFilters: FuzzingFilters = {
 
 export function FuzzingPage({ execution }: FuzzingPageProps) {
   const [filters, setFilters] = useState<FuzzingFilters>(initialFilters);
-  const { summary, results } = useFuzzingData(execution, filters);
+  const [selectedResult, setSelectedResult] = useState<FuzzingResultRead | null>(null);
+  const { summary, results, crashes } = useFuzzingData(execution, filters);
 
   useEffect(() => {
     setFilters(initialFilters);
+    setSelectedResult(null);
   }, [execution?.id]);
 
+  const selectedCrashes = (crashes.data?.items || []).filter(
+    (crash) => crash.fuzzing_result_id === selectedResult?.id,
+  );
+
   return (
-    <FuzzingDashboard
-      filters={filters}
-      resultsLoading={results.loading}
-      resultsPage={results.data}
-      summary={summary.data}
-      onFiltersChange={setFilters}
-    />
+    <>
+      <FuzzingDashboard
+        filters={filters}
+        resultsLoading={results.loading}
+        resultsPage={results.data}
+        summary={summary.data}
+        onFiltersChange={setFilters}
+        onResultClick={setSelectedResult}
+      />
+      <FuzzingResultDrawer
+        crashes={selectedCrashes}
+        result={selectedResult}
+        onClose={() => setSelectedResult(null)}
+      />
+    </>
   );
 }

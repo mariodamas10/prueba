@@ -8,6 +8,7 @@ import {
   fallbackHardeningPage,
   fallbackHardeningSummary,
   fallbackFuzzingPage,
+  fallbackFuzzingCrashPage,
   fallbackFuzzingSummary,
   fallbackScaPage,
   fallbackSecretPage,
@@ -38,6 +39,7 @@ import type {
   HardeningResultRead,
   HardeningSummary,
   FuzzingFilters,
+  FuzzingCrashRead,
   FuzzingResultRead,
   FuzzingSummary,
   SecretFindingFilters,
@@ -395,6 +397,24 @@ export function listFuzzingResults(
       ...fallbackFuzzingPage,
       page: filters.page || fallbackFuzzingPage.page,
       page_size: filters.page_size || fallbackFuzzingPage.page_size,
+    },
+  );
+}
+
+export function listFuzzingCrashes(
+  executionId: string,
+  filters: Pick<FuzzingFilters, "page" | "page_size">,
+  options: RequestOptions = {},
+): Promise<Page<FuzzingCrashRead>> {
+  return withOptionalFallback(
+    apiGet<Page<FuzzingCrashRead>, Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams>(
+      `/executions/${executionId}/fuzzing/crashes`,
+      { params: filters as Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackFuzzingCrashPage,
+      page: filters.page || fallbackFuzzingCrashPage.page,
+      page_size: filters.page_size || fallbackFuzzingCrashPage.page_size,
     },
   );
 }

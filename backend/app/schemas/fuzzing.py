@@ -30,6 +30,17 @@ class FuzzingCrashRead(OrmModel):
     status: str
 
 
+class FuzzingTrendPoint(OrmModel):
+    date: str
+    execution_id: UUID
+    build_number: int | None
+    harnesses: int
+    crashes: int
+    coverage_units: int
+    corpus_count: int
+    execs_total: int
+
+
 class FuzzingSummary(OrmModel):
     total_harnesses: int
     successful_harnesses: int
@@ -44,3 +55,4 @@ class FuzzingSummary(OrmModel):
     tools: list[str]
     status_counts: dict[str, int]
     top_harnesses: list[FuzzingResultRead]
+    trend: list[FuzzingTrendPoint]

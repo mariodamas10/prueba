@@ -27,6 +27,17 @@ export interface FuzzingCrashRead {
   status: string;
 }
 
+export interface FuzzingTrendPoint {
+  date: string;
+  execution_id: UUID;
+  build_number: number | null;
+  harnesses: number;
+  crashes: number;
+  coverage_units: number;
+  corpus_count: number;
+  execs_total: number;
+}
+
 export interface FuzzingSummary {
   total_harnesses: number;
   successful_harnesses: number;
@@ -41,6 +52,7 @@ export interface FuzzingSummary {
   tools: string[];
   status_counts: Record<string, number>;
   top_harnesses: FuzzingResultRead[];
+  trend: FuzzingTrendPoint[];
 }
 
 export interface FuzzingFilters {

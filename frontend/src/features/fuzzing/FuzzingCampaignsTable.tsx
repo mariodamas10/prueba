@@ -7,10 +7,11 @@ import styles from "./FuzzingCampaignsTable.module.css";
 
 interface FuzzingCampaignsTableProps {
   page: Page<FuzzingResultRead>;
+  onResultClick: (result: FuzzingResultRead) => void;
   onPageChange: (page: number) => void;
 }
 
-export function FuzzingCampaignsTable({ page, onPageChange }: FuzzingCampaignsTableProps) {
+export function FuzzingCampaignsTable({ page, onPageChange, onResultClick }: FuzzingCampaignsTableProps) {
   const totalPages = Math.max(1, Math.ceil(page.total / page.page_size));
 
   if (page.items.length === 0) {
@@ -47,7 +48,13 @@ export function FuzzingCampaignsTable({ page, onPageChange }: FuzzingCampaignsTa
           <span>Persistencia</span>
         </div>
         {page.items.map((result) => (
-          <article className={styles.row} key={result.id} role="row">
+          <button
+            className={`${styles.row} ${styles.bodyRow}`}
+            key={result.id}
+            onClick={() => onResultClick(result)}
+            role="row"
+            type="button"
+          >
             <span className={styles.harness}>
               <strong>{result.harness_name}</strong>
               <small>{result.tool_name}</small>
@@ -62,13 +69,15 @@ export function FuzzingCampaignsTable({ page, onPageChange }: FuzzingCampaignsTa
             <span className={styles.mono}>{formatExecRate(result.execs_per_sec)}</span>
             <span className={styles.mono}>{formatNumber(result.corpus_count)}</span>
             <span className={styles.mono}>{formatNumber(result.coverage_units)}</span>
-            <span className={styles.mono}>{result.peak_rss_mb === null ? "-" : `${formatNumber(result.peak_rss_mb)} MB`}</span>
+            <span className={styles.mono}>
+              {result.peak_rss_mb === null ? "-" : `${formatNumber(result.peak_rss_mb)} MB`}
+            </span>
             <span>
               <b className={result.persistent_synced ? styles.syncOk : styles.syncWarn}>
                 {result.persistent_synced ? "sync" : "pendiente"}
               </b>
             </span>
-          </article>
+          </button>
         ))}
       </div>
     </section>

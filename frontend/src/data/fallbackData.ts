@@ -15,6 +15,7 @@ import type {
   HardeningResultRead,
   HardeningSummary,
   FuzzingResultRead,
+  FuzzingCrashRead,
   FuzzingSummary,
 } from "../types/api";
 
@@ -155,6 +156,18 @@ export const fallbackFuzzingSummary: FuzzingSummary = {
   persistent_synced: 2,
   tools: ["libFuzzer"],
   status_counts: { success: 2 },
+  trend: [
+    {
+      date: "2026-05-01",
+      execution_id: fallbackExecution.id,
+      build_number: fallbackExecution.build_number,
+      harnesses: 2,
+      crashes: 0,
+      coverage_units: 3_723,
+      corpus_count: 671,
+      execs_total: 21_362_451,
+    },
+  ],
   top_harnesses: [
     {
       id: "fuzzing-libfuzzer-fuzz-packet-parser",
@@ -192,6 +205,13 @@ export const fallbackFuzzingPage: Page<FuzzingResultRead> = {
   page_size: 10,
   total: fallbackFuzzingSummary.top_harnesses.length,
   items: fallbackFuzzingSummary.top_harnesses,
+};
+
+export const fallbackFuzzingCrashPage: Page<FuzzingCrashRead> = {
+  page: 1,
+  page_size: 200,
+  total: 0,
+  items: [],
 };
 
 export const fallbackSastSummary: SastSummary = {
