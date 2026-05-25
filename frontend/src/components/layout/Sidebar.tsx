@@ -1,5 +1,4 @@
 import {
-  Code2,
   FileWarning,
   KeyRound,
   LayoutDashboard,
@@ -13,7 +12,7 @@ import {
 import type { AppRoute } from "../../routes";
 import styles from "./Sidebar.module.css";
 
-type SidebarRoute = AppRoute | "ide" | "secrets" | "fuzzing" | "hardening" | "monitor" | "audit";
+type SidebarRoute = AppRoute | "secrets" | "fuzzing" | "hardening" | "monitor" | "audit";
 
 const navItems: Array<{
   route: SidebarRoute;
@@ -23,7 +22,6 @@ const navItems: Array<{
   enabled: boolean;
 }> = [
   { route: "overview", label: "Overview", icon: LayoutDashboard, group: "Proyecto", enabled: true },
-  { route: "ide", label: "IDE / pre-commit", icon: Code2, group: "Capacidades", enabled: false },
   { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: true },
   { route: "sast", label: "SAST", icon: ScanLine, group: "Capacidades", enabled: true },
   { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },

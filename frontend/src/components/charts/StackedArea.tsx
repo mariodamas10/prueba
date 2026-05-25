@@ -9,10 +9,11 @@ interface StackedAreaSeries {
 interface StackedAreaProps {
   series: StackedAreaSeries[];
   labels: string[];
+  ariaLabel?: string;
   height?: number;
 }
 
-export function StackedArea({ series, labels, height = 190 }: StackedAreaProps) {
+export function StackedArea({ series, labels, ariaLabel = "Tendencia", height = 190 }: StackedAreaProps) {
   const width = 640;
   const length = Math.max(...series.map((item) => item.values.length), 1);
   const totals = Array.from({ length }, (_, index) =>
@@ -41,7 +42,7 @@ export function StackedArea({ series, labels, height = 190 }: StackedAreaProps) 
 
   return (
     <div className={styles.stacked}>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tendencia por severidad">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
         {paths.map((path) => (
           <polygon fill={path.color} key={path.key} points={path.points} />
         ))}

@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SeverityBar } from "../../components/charts/SeverityBar";
 import { formatNumber } from "../../utils/format";
 import styles from "./CapabilityCard.module.css";
@@ -9,15 +10,34 @@ export interface CapabilityCardProps {
   icon: LucideIcon;
   tools: string[];
   total: number;
-  counts: Record<string, number>;
+  valueLabel?: string;
+  counts?: Record<string, number>;
   meta: string[];
+  actionLabel?: string;
   highlighted?: boolean;
   onOpen?: () => void;
 }
 
-export function CapabilityCard({ title, subtitle, icon: Icon, tools, total, counts, meta, highlighted, onOpen }: CapabilityCardProps) {
+export function CapabilityCard({
+  title,
+  subtitle,
+  icon: Icon,
+  tools,
+  total,
+  valueLabel = "hallazgos",
+  counts,
+  meta,
+  actionLabel,
+  highlighted,
+  onOpen,
+}: CapabilityCardProps) {
   return (
-    <button className={highlighted ? `${styles.capCard} ${styles.hot}` : styles.capCard} onClick={onOpen} type="button">
+    <button
+      className={highlighted ? `${styles.capCard} ${styles.hot}` : styles.capCard}
+      disabled={!onOpen}
+      onClick={onOpen}
+      type="button"
+    >
       <div className={styles.capHead}>
         <div className={styles.capIcon}>
           <Icon size={17} aria-hidden="true" />
@@ -34,14 +54,18 @@ export function CapabilityCard({ title, subtitle, icon: Icon, tools, total, coun
       </div>
       <div className={styles.capMetric}>
         <strong>{formatNumber(total)}</strong>
-        <span>hallazgos</span>
+        <span>{valueLabel}</span>
       </div>
-      <SeverityBar counts={counts} />
+      {counts ? <SeverityBar counts={counts} /> : null}
       <div className={styles.capMeta}>
         {meta.map((item) => (
           <span key={item}>{item}</span>
         ))}
       </div>
+      <span className={styles.capAction}>
+        {actionLabel || `Ver ${title}`}
+        <ArrowRight size={14} aria-hidden="true" />
+      </span>
     </button>
   );
 }
