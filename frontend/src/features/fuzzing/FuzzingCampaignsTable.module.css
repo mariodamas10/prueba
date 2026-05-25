@@ -1,0 +1,153 @@
+.panel {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header strong,
+.header span {
+  display: block;
+}
+
+.header span {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.pagination {
+  display: flex;
+  gap: 6px;
+}
+
+.pagination button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.table {
+  display: grid;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 86px 86px 118px 100px 82px 90px 80px 100px;
+  gap: 12px;
+  align-items: center;
+  min-width: 980px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bodyRow {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+}
+
+.bodyRow:hover {
+  background: var(--surface-2);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.headRow {
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.harness {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.harness strong,
+.harness small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.harness small {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.mono {
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.statusBadge,
+.syncOk,
+.syncWarn,
+.crashBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.statusBadge {
+  color: var(--fg-2);
+  background: var(--surface-2);
+}
+
+.success,
+.syncOk,
+.crashOk {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.failed,
+.crashCritical {
+  color: var(--sev-critical);
+  background: var(--sev-critical-bg);
+}
+
+.timeout,
+.unstable,
+.syncWarn,
+.crashWarn {
+  color: var(--sev-medium);
+  background: rgba(232, 196, 84, .13);
+}
+
+.crashBadge {
+  gap: 5px;
+}

@@ -7,6 +7,9 @@ import {
   fallbackComponentInventorySummary,
   fallbackHardeningPage,
   fallbackHardeningSummary,
+  fallbackFuzzingPage,
+  fallbackFuzzingCrashPage,
+  fallbackFuzzingSummary,
   fallbackScaPage,
   fallbackSecretPage,
   fallbackSecretSummary,
@@ -35,6 +38,10 @@ import type {
   HardeningFilters,
   HardeningResultRead,
   HardeningSummary,
+  FuzzingFilters,
+  FuzzingCrashRead,
+  FuzzingResultRead,
+  FuzzingSummary,
   SecretFindingFilters,
   SecretFindingHistoryItem,
   SecretFindingRead,
@@ -365,6 +372,49 @@ export function listHardeningResults(
       ...fallbackHardeningPage,
       page: filters.page || fallbackHardeningPage.page,
       page_size: filters.page_size || fallbackHardeningPage.page_size,
+    },
+  );
+}
+
+export function getFuzzingSummary(executionId: string, options: RequestOptions = {}): Promise<FuzzingSummary> {
+  return withOptionalFallback(
+    apiGet<FuzzingSummary>(`/executions/${executionId}/fuzzing/summary`, { signal: options.signal }),
+    fallbackFuzzingSummary,
+  );
+}
+
+export function listFuzzingResults(
+  executionId: string,
+  filters: FuzzingFilters,
+  options: RequestOptions = {},
+): Promise<Page<FuzzingResultRead>> {
+  return withOptionalFallback(
+    apiGet<Page<FuzzingResultRead>, FuzzingFilters & ApiQueryParams>(
+      `/executions/${executionId}/fuzzing/results`,
+      { params: filters as FuzzingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackFuzzingPage,
+      page: filters.page || fallbackFuzzingPage.page,
+      page_size: filters.page_size || fallbackFuzzingPage.page_size,
+    },
+  );
+}
+
+export function listFuzzingCrashes(
+  executionId: string,
+  filters: Pick<FuzzingFilters, "page" | "page_size">,
+  options: RequestOptions = {},
+): Promise<Page<FuzzingCrashRead>> {
+  return withOptionalFallback(
+    apiGet<Page<FuzzingCrashRead>, Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams>(
+      `/executions/${executionId}/fuzzing/crashes`,
+      { params: filters as Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackFuzzingCrashPage,
+      page: filters.page || fallbackFuzzingCrashPage.page,
+      page_size: filters.page_size || fallbackFuzzingCrashPage.page_size,
     },
   );
 }

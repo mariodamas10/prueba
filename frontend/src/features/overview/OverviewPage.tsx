@@ -22,6 +22,7 @@ interface OverviewPageProps {
   onNavigateSecrets: () => void;
   onNavigateSbom: () => void;
   onNavigateSca: () => void;
+  onNavigateFuzzing: () => void;
   onNavigateHardening: () => void;
 }
 
@@ -31,6 +32,7 @@ export function OverviewPage({
   onNavigateSecrets,
   onNavigateSbom,
   onNavigateSca,
+  onNavigateFuzzing,
   onNavigateHardening,
 }: OverviewPageProps) {
   const { data: overview, loading } = useApiQuery(
@@ -59,6 +61,7 @@ export function OverviewPage({
     onNavigateSecrets,
     onNavigateSbom,
     onNavigateSca,
+    onNavigateFuzzing,
     onNavigateHardening,
   );
 

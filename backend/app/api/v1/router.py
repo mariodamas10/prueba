@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import components, executions, hardening, health, overview, projects, sast, sca, secrets
+from app.api.v1.endpoints import components, executions, fuzzing, hardening, health, overview, projects, sast, sca, secrets
 
 
 api_router = APIRouter()
@@ -13,3 +13,4 @@ api_router.include_router(sca.router, tags=["sca"])
 api_router.include_router(secrets.router, tags=["secrets"])
 api_router.include_router(components.router, tags=["components"])
 api_router.include_router(hardening.router, tags=["hardening"])
+api_router.include_router(fuzzing.router, tags=["fuzzing"])

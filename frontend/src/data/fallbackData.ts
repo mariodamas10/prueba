@@ -14,6 +14,9 @@ import type {
   ScaFindingRead,
   HardeningResultRead,
   HardeningSummary,
+  FuzzingResultRead,
+  FuzzingCrashRead,
+  FuzzingSummary,
 } from "../types/api";
 
 export const fallbackProject: ProjectRead = {
@@ -138,6 +141,77 @@ export const fallbackHardeningPage: Page<HardeningResultRead> = {
       passed: true,
     },
   ],
+};
+
+export const fallbackFuzzingSummary: FuzzingSummary = {
+  total_harnesses: 2,
+  successful_harnesses: 2,
+  failed_harnesses: 0,
+  total_crashes: 0,
+  total_execs: 21_362_451,
+  average_execs_per_sec: 175_102,
+  total_corpus: 671,
+  total_coverage_units: 3_723,
+  peak_rss_mb: 540,
+  persistent_synced: 2,
+  tools: ["libFuzzer"],
+  status_counts: { success: 2 },
+  trend: [
+    {
+      date: "2026-05-01",
+      execution_id: fallbackExecution.id,
+      build_number: fallbackExecution.build_number,
+      harnesses: 2,
+      crashes: 0,
+      coverage_units: 3_723,
+      corpus_count: 671,
+      execs_total: 21_362_451,
+    },
+  ],
+  top_harnesses: [
+    {
+      id: "fuzzing-libfuzzer-fuzz-packet-parser",
+      tool_name: "libFuzzer",
+      harness_name: "fuzz_packet_parser",
+      corpus_count: 635,
+      persistent_corpus_used: true,
+      persistent_synced: true,
+      execs_total: 8_832_571,
+      execs_per_sec: 144_796,
+      coverage_units: 3_628,
+      peak_rss_mb: 540,
+      status: "success",
+      crash_count: 0,
+    },
+    {
+      id: "fuzzing-libfuzzer-fuzz-bridge-remap",
+      tool_name: "libFuzzer",
+      harness_name: "fuzz_bridge_remap",
+      corpus_count: 36,
+      persistent_corpus_used: true,
+      persistent_synced: true,
+      execs_total: 12_529_880,
+      execs_per_sec: 205_407,
+      coverage_units: 95,
+      peak_rss_mb: 503,
+      status: "success",
+      crash_count: 0,
+    },
+  ],
+};
+
+export const fallbackFuzzingPage: Page<FuzzingResultRead> = {
+  page: 1,
+  page_size: 10,
+  total: fallbackFuzzingSummary.top_harnesses.length,
+  items: fallbackFuzzingSummary.top_harnesses,
+};
+
+export const fallbackFuzzingCrashPage: Page<FuzzingCrashRead> = {
+  page: 1,
+  page_size: 200,
+  total: 0,
+  items: [],
 };
 
 export const fallbackSastSummary: SastSummary = {

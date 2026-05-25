@@ -30,6 +30,7 @@ export function buildOverviewCapabilities(
   onNavigateSecrets: () => void,
   onNavigateSbom: () => void,
   onNavigateSca: () => void,
+  onNavigateFuzzing: () => void,
   onNavigateHardening: () => void,
 ): Array<CapabilityCardProps & { id: string }> {
   return [
@@ -99,6 +100,7 @@ export function buildOverviewCapabilities(
       total: overview.totals.fuzzing_results,
       counts: { critical: overview.totals.fuzzing_crashes, high: 0, medium: overview.totals.fuzzing_results, low: 0, negligible: 0 },
       meta: [`${overview.totals.fuzzing_crashes} crashes`, "harnesses activos"],
+      onOpen: onNavigateFuzzing,
     },
     {
       id: "hardening",
