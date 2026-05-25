@@ -46,6 +46,7 @@ export function SbomPage({ execution, project, onScaFindingClick }: SbomPageProp
         manualContent={
           <ManualComponentsPanel
             components={manualComponents.data || []}
+            filters={filters}
             loading={manualComponents.loading}
             project={project}
             onChanged={() => {
@@ -53,12 +54,16 @@ export function SbomPage({ execution, project, onScaFindingClick }: SbomPageProp
               components.reload();
               summary.reload();
             }}
+            onFiltersChange={setFilters}
           />
         }
         summary={summary.data}
         onComponentClick={setSelectedComponent}
         onFiltersChange={setFilters}
-        onInventoryModeChange={setInventoryMode}
+        onInventoryModeChange={(mode) => {
+          setInventoryMode(mode);
+          setFilters({ page: 1, page_size: filters.page_size });
+        }}
       />
       <SbomComponentDrawer
         component={selectedComponent}

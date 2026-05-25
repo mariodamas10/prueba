@@ -1,22 +1,26 @@
-import { CheckCircle2, Pencil, Plus, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
+import { EmptyState } from "../../components/ui/EmptyState";
 import type {
+  ComponentFilters,
   ManualComponentPayload,
   ManualComponentRead,
   ProjectRead,
 } from "../../types/api";
+import { formatNumber } from "../../utils/format";
 import { useManualComponentActions } from "./hooks/useManualComponentActions";
-import { useManualComponentOverlaps } from "./hooks/useManualComponentOverlaps";
 import { formatComponentRole, formatComponentVersion } from "./lib/sbomSelectors";
-import { ManualComponentOverlapIndicator } from "./ManualComponentOverlapIndicator";
 import { ManualComponentModal } from "./ManualComponentModal";
 import styles from "./ManualComponentsPanel.module.css";
+import tableStyles from "./SbomComponentsTable.module.css";
 
 interface ManualComponentsPanelProps {
   components: ManualComponentRead[];
+  filters: ComponentFilters;
   loading: boolean;
   project: ProjectRead | null;
   onChanged: () => void;
+  onFiltersChange: (filters: ComponentFilters) => void;
 }
 
 const emptyForm: ManualComponentPayload = {
@@ -33,16 +37,25 @@ const emptyForm: ManualComponentPayload = {
 
 export function ManualComponentsPanel({
   components,
+  filters,
   loading,
   project,
   onChanged,
+  onFiltersChange,
 }: ManualComponentsPanelProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [modalInitialValue, setModalInitialValue] = useState<ManualComponentPayload>(emptyForm);
   const manualActions = useManualComponentActions(project, onChanged);
-  const overlaps = useManualComponentOverlaps(project, components);
   const activeCount = useMemo(() => components.filter((component) => component.enabled).length, [components]);
+  const filteredComponents = useMemo(
+    () => filterManualComponents(components, filters),
+    [components, filters],
+  );
+  const pageSize = filters.page_size || 10;
+  const totalPages = Math.max(1, Math.ceil(filteredComponents.length / pageSize));
+  const currentPage = Math.min(filters.page || 1, totalPages);
+  const visibleComponents = filteredComponents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const startCreate = () => {
     setEditingId(null);
@@ -113,6 +126,8 @@ export function ManualComponentsPanel({
 
       {formOpen ? (
         <ManualComponentModal
+          existingComponents={components}
+          excludeComponentId={editingId}
           initialValue={modalInitialValue}
           mode={editingId ? "edit" : "create"}
           saving={manualActions.saving}
@@ -122,36 +137,125 @@ export function ManualComponentsPanel({
         />
       ) : null}
 
-      <div className={styles.list}>
-        {components.length === 0 && !loading ? <p className={styles.note}>Sin componentes manuales.</p> : null}
-        {components.map((component) => (
-          <article className={!component.enabled ? styles.disabledItem : ""} key={component.id}>
+      {!loading && components.length === 0 ? (
+        <EmptyState title="Sin componentes manuales" detail="Aún no hay entradas en el catálogo manual." />
+      ) : null}
+
+      {!loading && components.length > 0 && filteredComponents.length === 0 ? (
+        <EmptyState title="Sin componentes" detail="No hay componentes manuales para los filtros seleccionados." />
+      ) : null}
+
+      {filteredComponents.length > 0 ? (
+        <section className={tableStyles.panel}>
+          <div className={tableStyles.header}>
             <div>
-              <strong>{component.name}</strong>
-              <span>{formatComponentVersion(component.version, 24)} - {formatComponentRole(component.component_role)}</span>
+              <strong>{formatNumber(filteredComponents.length)} componentes manuales</strong>
+              <span>Página {currentPage} de {totalPages}</span>
             </div>
-            <div className={styles.rowActions}>
-              <ManualComponentOverlapIndicator overlap={overlaps[component.id]} />
+            <div className={tableStyles.pagination}>
               <button
                 type="button"
-                className={component.enabled ? styles.disableButton : styles.enableButton}
-                onClick={() => toggleEnabled(component)}
-                title={component.enabled ? "Desactivar" : "Activar"}
+                disabled={currentPage <= 1}
+                onClick={() => onFiltersChange({ ...filters, page: currentPage - 1 })}
               >
-                {component.enabled ? <XCircle size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => startEdit(component)} title="Editar">
-                <Pencil size={13} aria-hidden="true" />
-              </button>
-              <button type="button" onClick={() => remove(component)} title="Eliminar">
-                <Trash2 size={13} aria-hidden="true" />
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() => onFiltersChange({ ...filters, page: currentPage + 1 })}
+              >
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
-          </article>
-        ))}
-      </div>
+          </div>
+
+          <div className={`${tableStyles.table} ${styles.manualTable}`} role="table" aria-label="Catálogo manual SBOM">
+            <div className={`${tableStyles.row} ${tableStyles.headRow} ${styles.manualRow}`} role="row">
+              <span>Componente</span>
+              <span>Versión</span>
+              <span>Rol</span>
+              <span>PURL</span>
+              <span>CPE</span>
+              <span>Estado</span>
+              <span>Acciones</span>
+            </div>
+            {visibleComponents.map((component) => (
+              <article
+                className={`${tableStyles.row} ${styles.manualRow} ${!component.enabled ? styles.disabledItem : ""}`}
+                key={component.id}
+                role="row"
+              >
+                <span className={tableStyles.component}>
+                  <strong>{component.name}</strong>
+                </span>
+                <span className={tableStyles.mono} title={formatComponentVersion(component.version, 80)}>
+                  {formatComponentVersion(component.version)}
+                </span>
+                <span>
+                  <b className={tableStyles.chip}>{formatComponentRole(component.component_role)}</b>
+                </span>
+                <span className={tableStyles.identifier} title={component.purl || "-"}>
+                  {component.purl || "-"}
+                </span>
+                <span className={tableStyles.identifier} title={component.cpe || "-"}>
+                  {component.cpe || "-"}
+                </span>
+                <span className={component.enabled ? styles.enabledLabel : tableStyles.muted}>
+                  {component.enabled ? "Activo" : "Inactivo"}
+                </span>
+                <span className={styles.rowActions}>
+                  <button
+                    type="button"
+                    className={component.enabled ? styles.disableButton : styles.enableButton}
+                    onClick={() => toggleEnabled(component)}
+                    title={component.enabled ? "Desactivar" : "Activar"}
+                  >
+                    {component.enabled ? <XCircle size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+                  </button>
+                  <button type="button" onClick={() => startEdit(component)} title="Editar">
+                    <Pencil size={13} aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => remove(component)} title="Eliminar">
+                    <Trash2 size={13} aria-hidden="true" />
+                  </button>
+                </span>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </article>
   );
+}
+
+function filterManualComponents(
+  components: ManualComponentRead[],
+  filters: ComponentFilters,
+): ManualComponentRead[] {
+  const name = normalizeFilter(filters.name);
+  const identifier = normalizeFilter(filters.purl);
+  const role = filters.component_role || "";
+
+  return components.filter((component) => {
+    if (name && !`${component.name} ${component.version || ""}`.toLowerCase().includes(name)) {
+      return false;
+    }
+    if (
+      identifier &&
+      !`${component.purl || ""} ${component.cpe || ""}`.toLowerCase().includes(identifier)
+    ) {
+      return false;
+    }
+    if (role && component.component_role !== role) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function normalizeFilter(value: string | null | undefined): string {
+  return (value || "").trim().toLowerCase();
 }
 
 function normalizePayload(form: ManualComponentPayload): ManualComponentPayload {

@@ -1,7 +1,11 @@
-import { Filter, RotateCcw, Search } from "lucide-react";
+import {
+  FilterClearButton,
+  FilterField,
+  FilterPanel,
+  FilterSearchField,
+} from "../../components/filters/FilterPanel";
 import type { FindingStatus, SastFindingFilters } from "../../types/api";
 import { findingStatusOptions, sastToolOptions } from "./lib/sastDomain";
-import styles from "./SastFilters.module.css";
 
 interface SastFiltersProps {
   filters: SastFindingFilters;
@@ -13,14 +17,8 @@ export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
   const patch = (partial: SastFindingFilters) => onChange({ ...filters, ...partial, page: 1 });
 
   return (
-    <section className={styles.panel}>
-      <div className={styles.title}>
-        <Filter size={16} aria-hidden="true" />
-        <strong>Filtros SAST</strong>
-      </div>
-
-      <label className={styles.field}>
-        <span>Herramienta</span>
+    <FilterPanel title="Filtros SAST">
+      <FilterField label="Herramienta">
         <select value={filters.tool_name || ""} onChange={(event) => patch({ tool_name: event.target.value })}>
           {sastToolOptions.map((tool) => (
             <option key={tool.value || "all"} value={tool.value}>
@@ -28,10 +26,9 @@ export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
             </option>
           ))}
         </select>
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>Estado</span>
+      <FilterField label="Estado">
         <select
           value={filters.status || ""}
           onChange={(event) => patch({ status: event.target.value as FindingStatus | "" })}
@@ -42,38 +39,28 @@ export function SastFilters({ filters, onChange, onReset }: SastFiltersProps) {
             </option>
           ))}
         </select>
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>Regla</span>
+      <FilterField label="Regla">
         <input
           value={filters.rule_id || ""}
           onChange={(event) => patch({ rule_id: event.target.value })}
           placeholder="cpp/fixme-comment"
         />
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>CWE</span>
+      <FilterField label="CWE">
         <input value={filters.cwe || ""} onChange={(event) => patch({ cwe: event.target.value })} placeholder="CWE-787" />
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>Ruta</span>
-        <div className={styles.searchBox}>
-          <Search size={15} aria-hidden="true" />
-          <input
-            value={filters.file_path || ""}
-            onChange={(event) => patch({ file_path: event.target.value })}
-            placeholder="lib/packet_mosq.c"
-          />
-        </div>
-      </label>
+      <FilterSearchField
+        label="Ruta"
+        value={filters.file_path || ""}
+        onChange={(value) => patch({ file_path: value })}
+        placeholder="lib/packet_mosq.c"
+      />
 
-      <button className={styles.clearButton} type="button" onClick={onReset}>
-        <RotateCcw size={15} aria-hidden="true" />
-        Limpiar
-      </button>
-    </section>
+      <FilterClearButton onClick={onReset} />
+    </FilterPanel>
   );
 }

@@ -161,6 +161,7 @@ function executionOptionLabel(execution: ProjectExecutionRead): string {
 function routeLabel(route: AppRoute): string {
   const labels: Record<AppRoute, string> = {
     overview: "Overview",
+    secrets: "Secretos",
     sast: "SAST",
     sbom: "SBOM",
     sca: "SCA - CVEs",

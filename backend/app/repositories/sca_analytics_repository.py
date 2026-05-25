@@ -12,10 +12,11 @@ from app.db.models import (
     ScaFinding,
     ToolRun,
 )
+from app.repositories.finding_metrics import build_finding_delta_metrics
 from app.repositories.finding_triage_repository import DEFAULT_TRIAGE_STATUS, FINDING_TYPE_SCA
 
 
-INACTIVE_SCA_TREND_STATUSES = {"false_positive", "fixed", "ignored"}
+INACTIVE_SCA_TREND_STATUSES = {"false_positive", "fixed"}
 
 
 class ScaAnalyticsRepository:
@@ -130,14 +131,13 @@ class ScaAnalyticsRepository:
         previous = self._sca_fingerprints(previous_execution.id) if previous_execution else set()
         historical = self._historical_sca_fingerprints(execution)
 
-        return {
-            "new": len(current_fingerprints - previous),
-            "persistent": len(current_fingerprints & previous),
-            "fixed": len(previous - current_fingerprints),
-            "reopened": len((current_fingerprints - previous) & historical),
-            "reviewed": reviewed,
-            "false_positive": false_positive,
-        }
+        return build_finding_delta_metrics(
+            current_fingerprints=current_fingerprints,
+            previous_fingerprints=previous,
+            historical_fingerprints=historical,
+            reviewed=reviewed,
+            false_positive=false_positive,
+        )
 
     def _active_count(self, execution: AnalysisExecution) -> int:
         findings = self._sca_findings_by_execution([execution.id]).get(execution.id, [])

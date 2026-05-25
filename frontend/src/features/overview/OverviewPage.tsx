@@ -19,11 +19,18 @@ import styles from "./OverviewPage.module.css";
 interface OverviewPageProps {
   execution: ProjectExecutionRead | null;
   onNavigateSast: () => void;
+  onNavigateSecrets: () => void;
   onNavigateSbom: () => void;
   onNavigateSca: () => void;
 }
 
-export function OverviewPage({ execution, onNavigateSast, onNavigateSbom, onNavigateSca }: OverviewPageProps) {
+export function OverviewPage({
+  execution,
+  onNavigateSast,
+  onNavigateSecrets,
+  onNavigateSbom,
+  onNavigateSca,
+}: OverviewPageProps) {
   const { data: overview, loading } = useApiQuery(
     (signal) => (execution ? getExecutionOverview(execution.id, { signal }) : Promise.resolve(null)),
     [execution?.id],
@@ -44,7 +51,13 @@ export function OverviewPage({ execution, onNavigateSast, onNavigateSbom, onNavi
   const persistent = Math.max(0, totalFindings - critical - high);
 
   const trend = buildTrend(overview);
-  const capabilities = buildOverviewCapabilities(overview, onNavigateSast, onNavigateSbom, onNavigateSca);
+  const capabilities = buildOverviewCapabilities(
+    overview,
+    onNavigateSast,
+    onNavigateSecrets,
+    onNavigateSbom,
+    onNavigateSca,
+  );
 
   return (
     <div className={styles.page}>
@@ -65,7 +78,7 @@ export function OverviewPage({ execution, onNavigateSast, onNavigateSbom, onNavi
         <MetricCard label="Críticos" value={critical} icon={AlertOctagon} tone="critical" />
         <MetricCard label="Altos" value={high} icon={FileWarning} tone="warning" />
         <MetricCard label="Persistentes" value={persistent} icon={Bell} />
-        <MetricCard label="Resueltos ultima ejec." value={38} icon={CheckCircle2} tone="success" />
+        <MetricCard label="Resueltos última ejec." value={38} icon={CheckCircle2} tone="success" />
         <MetricCard label="Alertas CVE monitor" value={7} icon={Radar} tone="warning" />
       </section>
 
@@ -122,7 +135,7 @@ export function OverviewPage({ execution, onNavigateSast, onNavigateSbom, onNavi
             </div>
             <div className={styles.feed}>
               <FeedItem title="SAST requiere triage" meta={`${overview.totals.sast_findings} hallazgos abiertos`} tone="warn" />
-              <FeedItem title="SCA con CVEs criticos" meta={`${overview.sca_by_severity.critical || 0} vulnerabilidades criticas`} tone="critical" />
+              <FeedItem title="SCA con CVEs críticos" meta={`${overview.sca_by_severity.critical || 0} vulnerabilidades críticas`} tone="critical" />
               <FeedItem title="Secretos detectados" meta={`${overview.totals.secret_findings} entradas pendientes`} tone="warn" />
             </div>
           </article>

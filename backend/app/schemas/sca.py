@@ -45,12 +45,11 @@ class ScaFindingRead(OrmModel):
 class ScaFindingTriageUpdate(OrmModel):
     status: Literal[
         "new",
+        "unreviewed",
         "confirmed",
         "false_positive",
         "accepted_risk",
-        "mitigated",
         "fixed",
-        "ignored",
     ]
     comment: str | None = None
     reviewed_by: str | None = None

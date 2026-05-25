@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from hashlib import sha256
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -24,6 +24,7 @@ class PersistenceHooks:
     get_or_create_project: Callable
     upsert_vulnerability_bundle: Callable
     create_analysis_execution: Callable
+    demote_previous_execution_new_findings: Callable
     create_tool_run: Callable
     register_artifact: Callable
     upsert_product_component: Callable
@@ -128,6 +129,11 @@ def persist_execution(
         status="success",
         finished_at=datetime.now(timezone.utc),
         notes=None,
+    )
+    hooks.demote_previous_execution_new_findings(
+        cursor,
+        project_id=project_id,
+        current_execution_id=execution_id,
     )
     return execution_id
 
@@ -429,7 +435,8 @@ def _persist_secret_findings(
             file_path=finding.file_path,
             start_line=finding.start_line,
             end_line=finding.end_line,
-            redaction_state=finding.redaction_state,
+            fingerprint=finding.fingerprint,
+            fingerprint_algorithm=finding.fingerprint_algorithm,
         )
 
 
@@ -534,8 +541,6 @@ def _persist_firmware_summary(
 
 
 def resolve_product_impact(component: NormalizedComponent) -> bool:
-    if component.component_role == "sca_validation_fixture":
-        return False
     if component.component_role == "optional_dependency" and not (
         component.included_in_product_build or component.included_in_runtime_artifact
     ):

@@ -8,7 +8,6 @@ export type ComponentRole =
   | "transitive_dependency"
   | "runtime_dependency"
   | "build_tool"
-  | "sca_validation_fixture"
   | "unknown";
 
 export type ReviewStatus = "auto_accepted" | "needs_review" | "reviewed" | "rejected";

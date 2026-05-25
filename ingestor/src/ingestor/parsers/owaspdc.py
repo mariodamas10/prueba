@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
+from ..component_identifiers import first_cpe, first_purl
 from ..filesystem import read_json
 from ..models import NormalizedScaFinding, NormalizedVulnerability, RawComponent
 from ..severity import map_severity
@@ -27,14 +28,13 @@ def parse_owasp_dependency_check(
         if not isinstance(dep, dict):
             continue
         raw_id = f"{tool_name}:{dep_index}"
-        purl = _extract_purl(dep)
         name = dep.get("fileName") or dep.get("filePath") or dep.get("description")
         component = RawComponent(
             raw_id=raw_id,
             name=name,
             version=None,
-            purl=purl,
-            cpe=_first_cpe(dep.get("cpe")),
+            purl=_extract_purl(dep),
+            cpe=first_cpe(dep.get("cpe")),
             bom_ref=None,
             source_type="external",
             tool_name=tool_name,
@@ -97,8 +97,7 @@ def _extract_purl(dep: dict[str, Any]) -> Optional[str]:
         package = packages[0]
         if isinstance(package, dict):
             purl = package.get("id") or package.get("purl")
-            if isinstance(purl, str):
-                return purl
+            return first_purl(purl)
     return None
 
 
@@ -123,7 +122,6 @@ def _extract_cvss_score(vuln: dict[str, Any]) -> Optional[float]:
         if isinstance(score, (int, float)):
             return float(score)
     return None
-
 
 def _extract_reference_url(value: Any) -> Optional[str]:
     urls = _extract_reference_urls(value)
@@ -159,14 +157,4 @@ def _normalize_cwe(value: Any) -> Optional[str]:
         items = [_normalize_cwe(item) for item in value]
         items = [item for item in items if item]
         return ",".join(sorted(set(items))) if items else None
-    return None
-
-
-def _first_cpe(value: Any) -> Optional[str]:
-    if isinstance(value, list):
-        for entry in value:
-            if isinstance(entry, str) and entry.strip():
-                return entry.strip()
-    if isinstance(value, str) and value.strip():
-        return value.strip()
     return None

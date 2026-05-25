@@ -7,7 +7,6 @@ export const componentRoleOptions: Array<{ value: ComponentRole; label: string }
   { value: "transitive_dependency", label: "Transitiva" },
   { value: "runtime_dependency", label: "Runtime" },
   { value: "build_tool", label: "Build tool" },
-  { value: "sca_validation_fixture", label: "Fixture SCA" },
   { value: "unknown", label: "Desconocida" },
 ];
 

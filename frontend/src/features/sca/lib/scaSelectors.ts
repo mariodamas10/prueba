@@ -15,12 +15,11 @@ export interface ScaSummary {
 export const scaStatusOptions: Array<{ value: FindingStatus | ""; label: string }> = [
   { value: "", label: "Todos" },
   { value: "new", label: "Nuevo" },
+  { value: "unreviewed", label: "No revisado" },
   { value: "confirmed", label: "Confirmado" },
   { value: "accepted_risk", label: "Riesgo aceptado" },
-  { value: "mitigated", label: "Mitigado" },
   { value: "fixed", label: "Corregido" },
   { value: "false_positive", label: "Falso positivo" },
-  { value: "ignored", label: "Ignorado" },
 ];
 
 export const scaPhaseOptions = [
@@ -30,7 +29,7 @@ export const scaPhaseOptions = [
   { value: "firmware", label: "Firmware" },
 ];
 
-const terminalStatuses: FindingStatus[] = ["fixed", "false_positive", "ignored", "mitigated"];
+const terminalStatuses: FindingStatus[] = ["fixed", "false_positive"];
 
 export function buildScaSummary(findings: ScaFindingRead[], total: number): ScaSummary {
   const bySeverity = severityOrder.reduce<Record<string, number>>((acc, severity) => {
@@ -59,6 +58,7 @@ export function buildScaSummary(findings: ScaFindingRead[], total: number): ScaS
 }
 
 export function formatDetectionPhase(phase: string | null | undefined): string {
+  if (normalizeToken(phase || "unknown") === "sbom") return "SBOM";
   return formatToken(phase || "unknown");
 }
 
@@ -93,7 +93,6 @@ export function formatComponentRole(role: string): string {
     transitive_dependency: "Dependencia transitiva",
     runtime_dependency: "Dependencia runtime",
     build_tool: "Herramienta de build",
-    sca_validation_fixture: "Fixture de validacion SCA",
     unknown: "Desconocido",
   };
   return labels[normalizeToken(role)] || formatToken(role);

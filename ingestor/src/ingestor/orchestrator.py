@@ -49,6 +49,7 @@ from .loaders.compliance_loader import insert_compliance_finding
 from .loaders.execution_loader import (
     create_analysis_execution,
     create_tool_run,
+    demote_previous_execution_new_findings,
     get_or_create_project,
     update_analysis_execution_status,
 )
@@ -71,6 +72,7 @@ def _persistence_hooks() -> PersistenceHooks:
         get_or_create_project=get_or_create_project,
         upsert_vulnerability_bundle=upsert_vulnerability_bundle,
         create_analysis_execution=create_analysis_execution,
+        demote_previous_execution_new_findings=demote_previous_execution_new_findings,
         create_tool_run=create_tool_run,
         register_artifact=register_artifact,
         upsert_product_component=upsert_product_component,

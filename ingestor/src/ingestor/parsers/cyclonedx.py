@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+from ..component_identifiers import first_cpe, first_purl
 from ..filesystem import read_json
 from ..models import RawComponent
 
@@ -67,8 +68,8 @@ def parse_cyclonedx_components(
                 raw_id=raw_id,
                 name=comp.get("name"),
                 version=comp.get("version"),
-                purl=comp.get("purl"),
-                cpe=_first_cpe(comp.get("cpe")),
+                purl=first_purl(comp.get("purl")),
+                cpe=first_cpe(comp.get("cpe")),
                 bom_ref=bom_ref,
                 source_type=source_type,
                 tool_name=tool_name,
@@ -81,16 +82,6 @@ def parse_cyclonedx_components(
             )
         )
     return components
-
-
-def _first_cpe(value: Any):
-    if isinstance(value, list):
-        for entry in value:
-            if isinstance(entry, str) and entry.strip():
-                return entry.strip()
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return None
 
 
 def _get_cdx_property_value(component: dict[str, Any], names: list[str]) -> Optional[str]:
@@ -120,8 +111,6 @@ def _normalize_role(value: Optional[str]) -> Optional[str]:
         return normalized
     if normalized in {"optional_dependency", "optional"}:
         return "optional_dependency"
-    if normalized in {"sca_validation_fixture", "test_fixture", "fixture"}:
-        return "sca_validation_fixture"
     if normalized in {"bundled_dependency", "vendored_dependency", "vendor_dependency"}:
         return "product_dependency"
     return "unknown"

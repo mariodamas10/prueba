@@ -24,12 +24,11 @@ EXECUTION_STATUSES = (
 )
 FINDING_STATUSES = (
     "new",
+    "unreviewed",
     "confirmed",
     "false_positive",
     "accepted_risk",
-    "mitigated",
     "fixed",
-    "ignored",
 )
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")
 ARTIFACT_TYPES = (
@@ -55,7 +54,6 @@ COMPONENT_ROLES = (
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 )
 PLATFORM_TYPES = ("linux_embedded", "bare_metal", "rtos", "firmware_like", "other")
@@ -168,6 +166,7 @@ class ToolRun(Base):
     artifacts: Mapped[list[Artifact]] = relationship(back_populates="tool_run")
     sast_findings: Mapped[list[SastFinding]] = relationship(back_populates="tool_run")
     sca_findings: Mapped[list[ScaFinding]] = relationship(back_populates="tool_run")
+    secret_findings: Mapped[list[SecretFinding]] = relationship(back_populates="tool_run")
 
 
 class Artifact(Base):
@@ -353,6 +352,7 @@ class SastFinding(Base):
     cwe_ids: Mapped[str | None] = mapped_column(Text)
     fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
     fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="sast_findings")
     locations: Mapped[list[SastFindingLocation]] = relationship(back_populates="finding")
@@ -442,8 +442,11 @@ class SecretFinding(Base):
     file_path: Mapped[str] = mapped_column(Text, nullable=False)
     start_line: Mapped[int] = mapped_column(Integer, nullable=False)
     end_line: Mapped[int | None] = mapped_column(Integer)
-    redaction_state: Mapped[str] = mapped_column(String(80), nullable=False)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
+
+    tool_run: Mapped[ToolRun] = relationship(back_populates="secret_findings")
 
 
 class FuzzingResult(Base):

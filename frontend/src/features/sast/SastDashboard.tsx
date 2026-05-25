@@ -3,6 +3,7 @@ import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { SeverityPill } from "../../components/ui/SeverityPill";
+import { buildFixedFindingsKpi } from "../../domain/findingMetricsKpis";
 import type { Page, SastFindingFilters, SastFindingRead, SastSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
@@ -49,6 +50,7 @@ export function SastDashboard({
           { label: "Críticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },
           { label: "Altos", value: severityCounts.high || 0, color: "var(--sev-high)" },
           { label: "Nuevos vs anterior", value: `+${sastMetrics?.new || 0}`, color: "var(--sev-medium)" },
+          buildFixedFindingsKpi(sastMetrics, "SAST"),
           { label: "Persistentes", value: formatNumber(sastMetrics?.persistent || 0) },
         ]}
       />

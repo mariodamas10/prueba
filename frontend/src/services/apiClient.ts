@@ -22,7 +22,7 @@ function errorMessageForStatus(status: number, operation: "consultar" | "actuali
     return "No tienes permisos para realizar esta acción.";
   }
   if (status === 404) {
-    return "El recurso solicitado ya no esta disponible.";
+    return "El recurso solicitado ya no está disponible.";
   }
   if (status === 409) {
     return "No se pudo guardar el cambio porque los datos han cambiado.";
@@ -30,7 +30,7 @@ function errorMessageForStatus(status: number, operation: "consultar" | "actuali
   if (status >= 500) {
     return "El servidor no pudo procesar la solicitud. Inténtalo de nuevo más tarde.";
   }
-  return `No se pudo ${operation} la informacion.`;
+  return `No se pudo ${operation} la información.`;
 }
 
 export function appendQueryParams<P extends ApiQueryParams>(url: URL, params?: P): URL {

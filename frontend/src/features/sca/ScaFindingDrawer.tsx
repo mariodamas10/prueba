@@ -107,7 +107,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
           <InfoTooltip
             title="EPSS"
             highlight="EPSS Exploit Prediction Scoring System"
-            body="Estima la probabilidad de explotacion activa de una vulnerabilidad en los proximos dias."
+            body="Estima la probabilidad de explotación activa de una vulnerabilidad en los próximos días."
             meta="Se muestra como porcentaje; el percentil compara la CVE frente al resto del catálogo."
             placement="bottomStart"
             tone="warn"
@@ -130,7 +130,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
           </span>
           {finding.fix_available ? <span className={styles.fixChip}>fix disponible</span> : null}
         </div>
-        <p>{finding.vulnerability.description || finding.evidence || "Sin descripcion almacenada."}</p>
+        <p>{finding.vulnerability.description || finding.evidence || "Sin descripción almacenada."}</p>
       </section>
 
       <section className={styles.section}>

@@ -6,6 +6,8 @@ import {
   fallbackComponentInventoryPage,
   fallbackComponentInventorySummary,
   fallbackScaPage,
+  fallbackSecretPage,
+  fallbackSecretSummary,
   fallbackProject,
   fallbackSastPage,
   fallbackSastSummary,
@@ -28,6 +30,10 @@ import type {
   ScaFindingHistoryItem,
   ScaFindingRead,
   ScaSummary,
+  SecretFindingFilters,
+  SecretFindingHistoryItem,
+  SecretFindingRead,
+  SecretSummary,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -253,6 +259,53 @@ export function listScaFindings(
       page: filters.page || fallbackScaPage.page,
       page_size: filters.page_size || fallbackScaPage.page_size,
     },
+  );
+}
+
+export function getSecretSummary(executionId: string, options: RequestOptions = {}): Promise<SecretSummary> {
+  return withOptionalFallback(
+    apiGet<SecretSummary>(`/executions/${executionId}/secrets/summary`, { signal: options.signal }),
+    fallbackSecretSummary,
+  );
+}
+
+export function listSecretFindings(
+  executionId: string,
+  filters: SecretFindingFilters,
+  options: RequestOptions = {},
+): Promise<Page<SecretFindingRead>> {
+  return withOptionalFallback(
+    apiGet<Page<SecretFindingRead>, SecretFindingFilters & ApiQueryParams>(
+      `/executions/${executionId}/findings/secrets`,
+      { params: filters as SecretFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackSecretPage,
+      page: filters.page || fallbackSecretPage.page,
+      page_size: filters.page_size || fallbackSecretPage.page_size,
+    },
+  );
+}
+
+export function updateSecretFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<SecretFindingRead> {
+  return apiPatch<SecretFindingRead>(`/executions/findings/secrets/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getSecretFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<SecretFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<SecretFindingHistoryItem[]>(`/executions/findings/secrets/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
   );
 }
 

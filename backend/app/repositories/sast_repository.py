@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import and_, func, literal, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql import Select
 
@@ -14,7 +14,6 @@ from app.db.models import (
     ToolRun,
 )
 from app.repositories.finding_triage_repository import (
-    DEFAULT_TRIAGE_STATUS,
     FINDING_TYPE_SAST,
     FindingTriageRepository,
 )
@@ -151,10 +150,7 @@ class SastRepository:
         file_path: str | None = None,
         status: str | None = None,
     ) -> Select:
-        triage_status = func.coalesce(
-            FindingTriage.status,
-            literal(DEFAULT_TRIAGE_STATUS, type_=FindingTriage.status.type),
-        )
+        triage_status = func.coalesce(FindingTriage.status, SastFinding.status)
         filters = [ToolRun.execution_id == execution_id]
         if severity:
             filters.append(SastFinding.severity == severity)
@@ -242,7 +238,7 @@ class SastRepository:
             "cwe_ids": finding.cwe_ids,
             "fingerprint": finding.fingerprint,
             "fingerprint_algorithm": finding.fingerprint_algorithm,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "triage_comment": triage.comment if triage else None,
             "reviewed_by": triage.reviewed_by if triage else None,
             "reviewed_at": triage.reviewed_at if triage else None,
@@ -275,7 +271,7 @@ class SastRepository:
             "branch": execution.branch,
             "commit_sha": execution.commit_sha,
             "started_at": execution.started_at,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "file_path": primary_location.file_path if primary_location else None,
             "start_line": primary_location.start_line if primary_location else None,
         }

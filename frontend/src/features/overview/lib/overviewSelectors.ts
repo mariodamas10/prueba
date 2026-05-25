@@ -27,6 +27,7 @@ export function buildTrend(overview: ExecutionOverview) {
 export function buildOverviewCapabilities(
   overview: ExecutionOverview,
   onNavigateSast: () => void,
+  onNavigateSecrets: () => void,
   onNavigateSbom: () => void,
   onNavigateSca: () => void,
 ): Array<CapabilityCardProps & { id: string }> {
@@ -39,7 +40,7 @@ export function buildOverviewCapabilities(
       tools: ["CodeQL", "Coverity"],
       total: overview.totals.sast_findings,
       counts: overview.sast_by_severity,
-      meta: [`${overview.sast_by_severity.critical || 0} criticos`, `${overview.sast_by_severity.high || 0} altos`],
+      meta: [`${overview.sast_by_severity.critical || 0} críticos`, `${overview.sast_by_severity.high || 0} altos`],
       highlighted: (overview.sast_by_severity.critical || 0) > 0,
       onOpen: onNavigateSast,
     },
@@ -52,6 +53,8 @@ export function buildOverviewCapabilities(
       total: overview.totals.secret_findings,
       counts: { critical: 0, high: overview.totals.secret_findings, medium: 0, low: 0, negligible: 0 },
       meta: ["pipeline", "pre-commit"],
+      highlighted: overview.totals.secret_findings > 0,
+      onOpen: onNavigateSecrets,
     },
     {
       id: "sca",
@@ -79,17 +82,17 @@ export function buildOverviewCapabilities(
     {
       id: "sanitizers",
       title: "Sanitizers",
-      subtitle: "Errores dinamicos",
+      subtitle: "Errores dinámicos",
       icon: Bug,
       tools: ["ASan", "UBSan"],
       total: 0,
       counts: { critical: 0, high: 0, medium: 0, low: 0, negligible: 0 },
-      meta: ["sin endpoint aun", "preparado"],
+      meta: ["sin endpoint aún", "preparado"],
     },
     {
       id: "fuzzing",
       title: "Fuzzing",
-      subtitle: "Pruebas por mutacion",
+      subtitle: "Pruebas por mutación",
       icon: Zap,
       tools: ["libFuzzer"],
       total: overview.totals.fuzzing_results,

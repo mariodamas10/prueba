@@ -4,12 +4,11 @@ export type Severity = "critical" | "high" | "medium" | "low" | "info" | "neglig
 
 export type FindingStatus =
   | "new"
+  | "unreviewed"
   | "confirmed"
   | "false_positive"
   | "accepted_risk"
-  | "mitigated"
-  | "fixed"
-  | "ignored";
+  | "fixed";
 
 export interface SastFindingLocationRead {
   id: UUID;

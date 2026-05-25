@@ -1,7 +1,11 @@
-import { Filter, RotateCcw, Search } from "lucide-react";
+import {
+  FilterClearButton,
+  FilterField,
+  FilterPanel,
+  FilterSearchField,
+} from "../../components/filters/FilterPanel";
 import type { FindingStatus, ScaFindingFilters, Severity } from "../../types/api";
 import { scaPhaseOptions, scaStatusOptions } from "./lib/scaSelectors";
-import styles from "./ScaFilters.module.css";
 
 interface ScaFiltersProps {
   filters: ScaFindingFilters;
@@ -13,14 +17,8 @@ export function ScaFilters({ filters, onChange, onReset }: ScaFiltersProps) {
   const patch = (partial: ScaFindingFilters) => onChange({ ...filters, ...partial, page: 1 });
 
   return (
-    <section className={styles.panel}>
-      <div className={styles.title}>
-        <Filter size={16} aria-hidden="true" />
-        <strong>Filtros SCA</strong>
-      </div>
-
-      <label className={styles.field}>
-        <span>Estado</span>
+    <FilterPanel title="Filtros SCA">
+      <FilterField label="Estado">
         <select
           value={filters.status || ""}
           onChange={(event) => patch({ status: event.target.value as FindingStatus | "" })}
@@ -31,10 +29,9 @@ export function ScaFilters({ filters, onChange, onReset }: ScaFiltersProps) {
             </option>
           ))}
         </select>
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>Fase</span>
+      <FilterField label="Fase">
         <select value={filters.detection_phase || ""} onChange={(event) => patch({ detection_phase: event.target.value })}>
           {scaPhaseOptions.map((phase) => (
             <option key={phase.value || "all"} value={phase.value}>
@@ -42,44 +39,34 @@ export function ScaFilters({ filters, onChange, onReset }: ScaFiltersProps) {
             </option>
           ))}
         </select>
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>Impacto</span>
+      <FilterField label="Impacto">
         <select value={impactValue(filters)} onChange={(event) => patch(impactFilter(event.target.value))}>
           <option value="">Todos</option>
           <option value="product">Producto</option>
           <option value="no-product">Sin impacto</option>
           <option value="build">Build</option>
         </select>
-      </label>
+      </FilterField>
 
-      <label className={styles.field}>
-        <span>CVE</span>
-        <div className={styles.searchBox}>
-          <Search size={15} aria-hidden="true" />
-          <input
-            value={filters.vulnerability_id || ""}
-            onChange={(event) => patch({ vulnerability_id: event.target.value })}
-            placeholder="CVE-2024"
-          />
-        </div>
-      </label>
+      <FilterSearchField
+        label="CVE"
+        value={filters.vulnerability_id || ""}
+        onChange={(value) => patch({ vulnerability_id: value })}
+        placeholder="CVE-2024"
+      />
 
-      <label className={styles.field}>
-        <span>Componente</span>
+      <FilterField label="Componente">
         <input
           value={filters.component || ""}
           onChange={(event) => patch({ component: event.target.value })}
           placeholder="openssl"
         />
-      </label>
+      </FilterField>
 
-      <button className={styles.clearButton} type="button" onClick={onReset}>
-        <RotateCcw size={15} aria-hidden="true" />
-        Limpiar
-      </button>
-    </section>
+      <FilterClearButton onClick={onReset} />
+    </FilterPanel>
   );
 }
 

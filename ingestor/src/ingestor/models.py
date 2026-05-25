@@ -47,7 +47,6 @@ VALID_COMPONENT_ROLES = {
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 }
 
@@ -141,7 +140,8 @@ class NormalizedSecretFinding:
     file_path: str
     start_line: int
     end_line: Optional[int]
-    redaction_state: str
+    fingerprint: Optional[str] = None
+    fingerprint_algorithm: Optional[str] = None
     run_key: str = ""
 
 

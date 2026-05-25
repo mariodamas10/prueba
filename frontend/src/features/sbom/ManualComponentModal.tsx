@@ -1,10 +1,21 @@
 import { Save, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { ComponentRole, ManualComponentOverlap, ManualComponentPayload } from "../../types/api";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type {
+  ComponentRole,
+  ManualComponentOverlap,
+  ManualComponentPayload,
+  ManualComponentRead,
+} from "../../types/api";
 import { componentRoleOptions } from "./lib/sbomDomain";
+import {
+  findManualComponentDuplicate,
+  type ManualComponentDuplicate,
+} from "./lib/manualComponentIdentity";
 import styles from "./ManualComponentModal.module.css";
 
 interface ManualComponentModalProps {
+  existingComponents?: ManualComponentRead[];
+  excludeComponentId?: string | null;
   initialValue: ManualComponentPayload;
   mode: "create" | "edit";
   saving: boolean;
@@ -14,6 +25,8 @@ interface ManualComponentModalProps {
 }
 
 export function ManualComponentModal({
+  existingComponents = [],
+  excludeComponentId = null,
   initialValue,
   mode,
   saving,
@@ -26,6 +39,10 @@ export function ManualComponentModal({
   const [checkingOverlap, setCheckingOverlap] = useState(false);
   const titleId = useId();
   const modalRef = useRef<HTMLElement | null>(null);
+  const manualDuplicate = useMemo(
+    () => findManualComponentDuplicate(form, existingComponents, excludeComponentId),
+    [excludeComponentId, existingComponents, form],
+  );
 
   useEffect(() => {
     setForm(initialValue);
@@ -117,7 +134,7 @@ export function ManualComponentModal({
             />
           </label>
           <label>
-            <span>Version</span>
+            <span>Versión</span>
             <input
               value={form.version || ""}
               onChange={(event) => setForm({ ...form, version: event.target.value })}
@@ -187,14 +204,25 @@ export function ManualComponentModal({
           </div>
 
           {checkingOverlap ? (
-            <p className={styles.overlapNote}>Comprobando inventario automático...</p>
+            <p className={styles.overlapNote}>Comprobando inventario de la última ejecución...</p>
           ) : overlap?.exists ? (
             <div className={styles.overlapWarning} role="status">
-              <strong>Ya existe en el inventario automático de la última ejecución.</strong>
+              <strong>Ya existe en el inventario de la última ejecución.</strong>
               <span>
                 Coincidencia por {formatMatchType(overlap.match_type)}: {overlap.name}
                 {overlap.version ? ` ${overlap.version}` : ""}. Puedes mantenerlo manualmente si quieres
                 forzar su monitorización futura.
+              </span>
+            </div>
+          ) : null}
+
+          {manualDuplicate ? (
+            <div className={styles.overlapWarning} role="status">
+              <strong>Ya existe en el catálogo manual.</strong>
+              <span>
+                Coincidencia por {formatManualMatchType(manualDuplicate.matchType)}: {manualDuplicate.component.name}
+                {manualDuplicate.component.version ? ` ${manualDuplicate.component.version}` : ""}.
+                Edita el componente existente para evitar duplicados en el manifiesto manual.
               </span>
             </div>
           ) : null}
@@ -208,7 +236,7 @@ export function ManualComponentModal({
           <button
             type="button"
             className={styles.primaryButton}
-            disabled={saving || !form.name.trim()}
+            disabled={saving || !form.name.trim() || Boolean(manualDuplicate)}
             onClick={() => onSave(form)}
           >
             <Save size={14} aria-hidden="true" />
@@ -225,6 +253,12 @@ function formatMatchType(matchType: ManualComponentOverlap["match_type"]): strin
   if (matchType === "cpe") return "CPE";
   if (matchType === "name_version") return "nombre y versión";
   return "identidad";
+}
+
+function formatManualMatchType(matchType: ManualComponentDuplicate["matchType"]): string {
+  if (matchType === "purl") return "pURL";
+  if (matchType === "cpe") return "CPE";
+  return "nombre y versión";
 }
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {

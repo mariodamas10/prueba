@@ -12,7 +12,8 @@ def insert_secret_finding(
     file_path: str,
     start_line: int,
     end_line: Optional[int],
-    redaction_state: str,
+    fingerprint: Optional[str],
+    fingerprint_algorithm: Optional[str],
     status: str = "new",
 ) -> str:
     cursor.execute(
@@ -25,10 +26,11 @@ def insert_secret_finding(
             file_path,
             start_line,
             end_line,
-            redaction_state,
+            fingerprint,
+            fingerprint_algorithm,
             status
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -39,7 +41,8 @@ def insert_secret_finding(
             file_path,
             start_line,
             end_line,
-            redaction_state,
+            fingerprint,
+            fingerprint_algorithm,
             status,
         ),
     )

@@ -33,12 +33,11 @@ CREATE TYPE execution_status AS ENUM (
 
 CREATE TYPE finding_status AS ENUM (
     'new',
+    'unreviewed',
     'confirmed',
     'false_positive',
     'accepted_risk',
-    'mitigated',
-    'fixed',
-    'ignored'
+    'fixed'
 );
 
 CREATE TYPE review_status AS ENUM (
@@ -87,7 +86,6 @@ CREATE TYPE component_role AS ENUM (
     'transitive_dependency',
     'runtime_dependency',
     'build_tool',
-    'sca_validation_fixture',
     'unknown'
 );
 
@@ -253,8 +251,8 @@ CREATE UNIQUE INDEX uq_product_component_execution_purl
     WHERE purl IS NOT NULL;
 
 COMMENT ON TABLE  product_component                           IS 'Inventario normalizado de componentes por ejecución. Es la conclusión del ETL sobre todas las fuentes (Syft, EMBA, manual-manifest, revisión manual). No es el SBOM bruto.';
-COMMENT ON COLUMN product_component.component_role            IS 'sca_validation_fixture: componente añadido solo para demostrar detección; no pertenece al producto real.';
-COMMENT ON COLUMN product_component.included_in_product_build IS 'FALSE para fixtures SCA de validación. Determina junto con component_role si product_impact es aplicable.';
+COMMENT ON COLUMN product_component.component_role            IS 'Rol funcional del componente dentro del producto: dependencia directa, opcional, transitiva, runtime, herramienta de build o desconocido.';
+COMMENT ON COLUMN product_component.included_in_product_build IS 'TRUE si el componente forma parte del build del producto. Determina junto con included_in_runtime_artifact si product_impact es aplicable.';
 COMMENT ON COLUMN product_component.confidence                IS 'Confianza de la detección en el rango [0,1]. Valor 1.0 para componentes revisados manualmente.';
 COMMENT ON COLUMN product_component.purl                      IS 'Package URL (PURL) normalizado. Referencia canónica para correlación de vulnerabilidades.';
 COMMENT ON COLUMN product_component.cpe                       IS 'CPE 2.3 cuando el PURL no es suficiente para la correlación (p.ej. cJSON con Grype).';
@@ -337,7 +335,7 @@ COMMENT ON COLUMN vulnerability.vulnerability_id IS 'Identificador externo: CVE-
 COMMENT ON COLUMN vulnerability.source           IS 'Fuente de la vulnerabilidad: nvd, github, osv, grype-internal, etc.';
 COMMENT ON COLUMN vulnerability.epss_score       IS 'EPSS: Exploit Prediction Scoring System. Probabilidad de explotación en los próximos 30 días [0,1].';
 COMMENT ON COLUMN vulnerability.cwe_ids          IS 'Lista de CWE separada por comas (p.ej. CWE-79,CWE-89). TEXT por simplicidad; puede normalizarse en tabla auxiliar si se requieren consultas por CWE.';
-COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posicion relativa de la probabilidad de explotacion frente al resto de vulnerabilidades.';
+COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posición relativa de la probabilidad de explotación frente al resto de vulnerabilidades.';
 COMMENT ON COLUMN vulnerability.data_source_url  IS 'URL canonica de la fuente que describe la vulnerabilidad cuando la herramienta la proporciona.';
 COMMENT ON COLUMN vulnerability.reference_urls   IS 'Lista JSON de URLs de referencia publicadas por la herramienta o feed de vulnerabilidades.';
 COMMENT ON COLUMN vulnerability.risk_score       IS 'Puntuacion de priorizacion proporcionada por la herramienta/feed, por ejemplo risk de Grype. No equivale a CVSS ni EPSS.';
@@ -364,7 +362,7 @@ CREATE TABLE sca_finding (
 );
 
 COMMENT ON TABLE  sca_finding                   IS 'Hallazgo SCA: componente del inventario afectado por una vulnerabilidad, detectado por Grype u OWASP DC. La ejecución y el bundle se derivan transitivamente vía tool_run → analysis_execution.';
-COMMENT ON COLUMN sca_finding.product_impact    IS 'FALSE cuando component_role=sca_validation_fixture o included_in_product_build=FALSE. Evita que los fixtures de validación contaminen las métricas de riesgo del producto.';
+COMMENT ON COLUMN sca_finding.product_impact    IS 'TRUE si el componente afectado forma parte del build o del artefacto runtime del producto.';
 COMMENT ON COLUMN sca_finding.reported_severity IS 'Severidad reportada por la herramienta; puede diferir de vulnerability.base_severity por la versión de la BD usada.';
 COMMENT ON COLUMN sca_finding.match_type        IS 'Tipo de coincidencia de la herramienta: exact, cpe, purl, etc.';
 COMMENT ON COLUMN sca_finding.fix_versions      IS 'Versiones que corrigen la vulnerabilidad, tal como las reporta la herramienta. Texto libre separado por comas.';
@@ -386,14 +384,15 @@ CREATE TABLE sast_finding (
     category          VARCHAR(120),
     cwe_ids           TEXT,
     fingerprint       CHAR(64),
-    fingerprint_algorithm VARCHAR(120)
+    fingerprint_algorithm VARCHAR(120),
+    status            finding_status NOT NULL DEFAULT 'new'
 );
 
 COMMENT ON TABLE  sast_finding                  IS 'Hallazgo de análisis estático (CodeQL, Coverity SAST). Cada hallazgo tiene al menos una ubicación en sast_finding_location.';
 COMMENT ON COLUMN sast_finding.rule_id          IS 'Identificador de la regla en la herramienta: p.ej. cpp/use-after-free en CodeQL.';
 COMMENT ON COLUMN sast_finding.security_severity IS 'Score de seguridad específico del hallazgo (0-10), cuando la herramienta lo proporciona (SARIF securitySeverity).';
 COMMENT ON COLUMN sast_finding.precision        IS 'Precisión declarada por la herramienta: high, medium, low, very-high.';
-COMMENT ON COLUMN sast_finding.fingerprint      IS 'Identidad estable del hallazgo entre ejecuciones. El estado de triage se resuelve en finding_triage por project_id, finding_type y fingerprint.';
+COMMENT ON COLUMN sast_finding.fingerprint      IS 'Identidad estable del hallazgo entre ejecuciones. finding_triage puede sobreescribir el estado base por project_id, finding_type y fingerprint.';
 
 -- ============================================================
 -- sast_finding_location
@@ -466,13 +465,15 @@ CREATE TABLE secret_finding (
     file_path        TEXT           NOT NULL,
     start_line       INTEGER        NOT NULL,
     end_line         INTEGER,
-    redaction_state  VARCHAR(80)    NOT NULL,
+    fingerprint      CHAR(64),
+    fingerprint_algorithm VARCHAR(120),
     status           finding_status NOT NULL DEFAULT 'new'
 );
 
 COMMENT ON TABLE  secret_finding                 IS 'Secreto detectado por Gitleaks u otra herramienta de escaneo. No se almacena el valor del secreto ni su hash para no perpetuar la exposición.';
 COMMENT ON COLUMN secret_finding.detector        IS 'Nombre del detector activado: generic-api-key, private-key, jwt, aws-access-token, etc.';
-COMMENT ON COLUMN secret_finding.redaction_state IS 'Estado de redacción del secreto en el repositorio: pending, redacted, not_applicable.';
+COMMENT ON COLUMN secret_finding.fingerprint     IS 'Identidad estable del hallazgo de secreto entre ejecuciones. Se calcula desde el fingerprint nativo de Gitleaks normalizado o desde regla, ruta y línea.';
+COMMENT ON COLUMN secret_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint del secreto.';
 
 -- ============================================================
 -- fuzzing_result
@@ -588,6 +589,8 @@ CREATE INDEX idx_art_sha256   ON artifact (sha256);
 -- product_component
 CREATE INDEX idx_pc_execution ON product_component (execution_id);
 CREATE INDEX idx_pc_purl      ON product_component (purl);
+CREATE INDEX idx_pc_cpe       ON product_component (cpe);
+CREATE INDEX idx_pc_execution_name_version ON product_component (execution_id, name, version);
 CREATE INDEX idx_pc_role      ON product_component (component_role);
 
 -- component_source_evidence
@@ -610,6 +613,7 @@ CREATE INDEX idx_scaf_fingerprint ON sca_finding (fingerprint);
 -- sast_finding
 CREATE INDEX idx_sastf_tool_run ON sast_finding (tool_run_id);
 CREATE INDEX idx_sastf_rule     ON sast_finding (rule_id);
+CREATE INDEX idx_sastf_status   ON sast_finding (status);
 CREATE INDEX idx_sastf_fingerprint ON sast_finding (fingerprint);
 
 -- sast_finding_location
@@ -626,6 +630,7 @@ CREATE INDEX idx_cf_status    ON compliance_finding (status);
 -- secret_finding
 CREATE INDEX idx_sf_tool_run ON secret_finding (tool_run_id);
 CREATE INDEX idx_sf_status   ON secret_finding (status);
+CREATE INDEX idx_sf_fingerprint ON secret_finding (fingerprint);
 
 -- fuzzing_result
 CREATE INDEX idx_fr_tool_run ON fuzzing_result (tool_run_id);

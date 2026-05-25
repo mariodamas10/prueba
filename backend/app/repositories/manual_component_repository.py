@@ -11,7 +11,6 @@ from app.core.errors import EntityNotFoundError
 from app.db.models import (
     COMPONENT_ROLES,
     AnalysisExecution,
-    ComponentSourceEvidence,
     ManualComponent,
     ProductComponent,
     Project,
@@ -100,7 +99,7 @@ class ManualComponentRepository:
             raise EntityNotFoundError("project", project_name)
         return self.export_cyclonedx(project.id, project_name=project.name)
 
-    def find_latest_automatic_overlap(self, project_id: UUID, payload: dict) -> dict:
+    def find_latest_execution_overlap(self, project_id: UUID, payload: dict) -> dict:
         self._ensure_project(project_id)
         data = self._normalize_payload(payload, partial=False)
         execution_id = self.db.scalar(
@@ -116,13 +115,8 @@ class ManualComponentRepository:
         for match_type, condition in checks:
             component = self.db.scalar(
                 select(ProductComponent)
-                .join(
-                    ComponentSourceEvidence,
-                    ComponentSourceEvidence.product_component_id == ProductComponent.id,
-                )
                 .where(
                     ProductComponent.execution_id == execution_id,
-                    ComponentSourceEvidence.source_type.in_(("syft_sbom", "emba_sbom")),
                     condition,
                 )
                 .order_by(ProductComponent.name, ProductComponent.version)
@@ -140,6 +134,9 @@ class ManualComponentRepository:
                     "cpe": component.cpe,
                 }
         return {"exists": False, "execution_id": execution_id}
+
+    def find_latest_automatic_overlap(self, project_id: UUID, payload: dict) -> dict:
+        return self.find_latest_execution_overlap(project_id, payload)
 
     def _ensure_project(self, project_id: UUID) -> Project:
         project = self.db.get(Project, project_id)

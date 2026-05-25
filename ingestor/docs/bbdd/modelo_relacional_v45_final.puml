@@ -194,6 +194,7 @@ entity "sast_finding" as SASTF {
     cwe_ids           : TEXT
     fingerprint       : CHAR(64)
     fingerprint_algorithm : VARCHAR(120)
+  * status            : FindingStatus
 }
 
 entity "compliance_finding" as CF {
@@ -220,7 +221,8 @@ entity "secret_finding" as SF {
   * file_path       : TEXT
   * start_line      : INTEGER
     end_line        : INTEGER
-  * redaction_state : VARCHAR(80)
+    fingerprint     : CHAR(64)
+    fingerprint_algorithm : VARCHAR(120)
   * status          : FindingStatus
 }
 

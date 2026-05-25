@@ -7,6 +7,7 @@ import type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ComponentRole,
   Page,
   ReviewStatus,
 } from "../../types/api";
@@ -39,6 +40,16 @@ const reviewStatusOptions: Array<{ value: ReviewStatus; label: string }> = [
   { value: "rejected", label: "Rechazado" },
 ];
 
+const manualRoleOptions: Array<{ value: ComponentRole; label: string }> = [
+  { value: "product_dependency", label: "Producto" },
+  { value: "optional_dependency", label: "Opcional" },
+  { value: "dev_dependency", label: "Desarrollo" },
+  { value: "transitive_dependency", label: "Transitiva" },
+  { value: "runtime_dependency", label: "Runtime" },
+  { value: "build_tool", label: "Build tool" },
+  { value: "unknown", label: "Desconocido" },
+];
+
 export function SbomDashboard({
   componentsLoading,
   componentsPage,
@@ -58,6 +69,7 @@ export function SbomDashboard({
   const hasFilters = Boolean(
     filters.name ||
       filters.purl ||
+      filters.component_role ||
       filters.review_status ||
       filters.included_in_runtime_artifact !== undefined,
   );
@@ -105,41 +117,53 @@ export function SbomDashboard({
                 <label className={styles.filterField}>
                   <span>Componente</span>
                   <input
-                    disabled={isManualMode}
                     placeholder="Nombre"
                     value={filters.name || ""}
                     onChange={(event) => updateFilters({ ...filters, name: event.target.value })}
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>PURL</span>
+                  <span>{isManualMode ? "PURL / CPE" : "PURL"}</span>
                   <input
-                    disabled={isManualMode}
-                    placeholder="pkg:..."
+                    placeholder={isManualMode ? "pkg:... o cpe:..." : "pkg:..."}
                     value={filters.purl || ""}
                     onChange={(event) => updateFilters({ ...filters, purl: event.target.value })}
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>Revisión</span>
-                  <select
-                    disabled={isManualMode}
-                    value={filters.review_status || ""}
-                    onChange={(event) => updateFilters({
-                      ...filters,
-                      review_status: event.target.value as ReviewStatus | "",
-                    })}
-                  >
-                    <option value="">Todos</option>
-                    {reviewStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
+                  <span>{isManualMode ? "Rol" : "Revision"}</span>
+                  {isManualMode ? (
+                    <select
+                      value={filters.component_role || ""}
+                      onChange={(event) => updateFilters({
+                        ...filters,
+                        component_role: event.target.value as ComponentRole | "",
+                      })}
+                    >
+                      <option value="">Todos</option>
+                      {manualRoleOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <select
+                      value={filters.review_status || ""}
+                      onChange={(event) => updateFilters({
+                        ...filters,
+                        review_status: event.target.value as ReviewStatus | "",
+                      })}
+                    >
+                      <option value="">Todos</option>
+                      {reviewStatusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <button
                   className={styles.iconButton}
                   type="button"
-                  disabled={isManualMode || !hasFilters}
+                  disabled={!hasFilters}
                   onClick={() => onFiltersChange({ page: 1, page_size: filters.page_size })}
                 >
                   <RotateCcw size={14} aria-hidden="true" />

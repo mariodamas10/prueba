@@ -17,7 +17,6 @@ class ManualComponentBase(OrmModel):
         "transitive_dependency",
         "runtime_dependency",
         "build_tool",
-        "sca_validation_fixture",
         "unknown",
     ] = "product_dependency"
     included_in_product_build: bool = True
@@ -42,7 +41,6 @@ class ManualComponentUpdate(OrmModel):
         "transitive_dependency",
         "runtime_dependency",
         "build_tool",
-        "sca_validation_fixture",
         "unknown",
     ] | None = None
     included_in_product_build: bool | None = None
