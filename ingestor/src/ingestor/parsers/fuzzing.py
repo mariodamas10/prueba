@@ -99,6 +99,9 @@ def _parse_metadata(path: Path) -> dict[str, Optional[float | bool]]:
             metrics["peak_rss_mb"] = int(value)
         if key in {"persistent_synced", "persistent_corpus_used"}:
             metrics[key] = _parse_bool(value)
+        if key == "persistent_entries_merged":
+            merged_entries = int(value)
+            metrics["persistent_corpus_used"] = bool(metrics.get("persistent_corpus_used")) or merged_entries > 0
     return metrics
 
 
