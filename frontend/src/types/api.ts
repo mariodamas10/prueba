@@ -62,3 +62,9 @@ export type {
   HardeningResultRead,
   HardeningSummary,
 } from "./hardening";
+export type {
+  FuzzingCrashRead,
+  FuzzingFilters,
+  FuzzingResultRead,
+  FuzzingSummary,
+} from "./fuzzing";

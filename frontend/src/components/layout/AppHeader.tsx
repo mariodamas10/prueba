@@ -165,6 +165,7 @@ function routeLabel(route: AppRoute): string {
     sast: "SAST",
     sbom: "SBOM",
     sca: "SCA - CVEs",
+    fuzzing: "Fuzzing",
     hardening: "Hardening",
   };
   return labels[route];
