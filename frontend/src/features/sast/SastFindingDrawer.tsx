@@ -10,7 +10,7 @@ import type { FindingStatus, SastFindingRead } from "../../types/api";
 import { compactPath } from "../../utils/format";
 import { SastFindingEvidence } from "./SastFindingEvidence";
 import { SastFindingHistory } from "./SastFindingHistory";
-import { formatLineRange } from "./lib/sastSelectors";
+import { formatLineRange, formatSastPrecision } from "./lib/sastSelectors";
 import styles from "./SastFindingDrawer.module.css";
 
 interface SastFindingDrawerProps {
@@ -123,7 +123,7 @@ function SastFindingDetail({
           </div>
           <div>
             <dt>Precisión</dt>
-            <dd>{finding.precision || "-"}</dd>
+            <dd>{formatSastPrecision(finding.precision)}</dd>
           </div>
           <div>
             <dt>Categoria</dt>

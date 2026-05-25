@@ -51,6 +51,10 @@ def parse_coverity_sast(
             or issue.get("cweId")
             or issue.get("cweIds")
             or issue.get("cweCategory")
+            or props.get("cwe")
+            or props.get("cweId")
+            or props.get("cweIds")
+            or props.get("cweCategory")
         )
 
         locations: list[NormalizedSastLocation] = []
@@ -91,7 +95,7 @@ def parse_coverity_sast(
                 severity=severity,
                 security_severity=None,
                 precision=None,
-                category=_first_value(issue, ["category", "type"]),
+                category=_first_value(props, ["category"]) or _first_value(issue, ["category", "type"]),
                 cwe_ids=cwe_ids,
                 fingerprint=fingerprint,
                 fingerprint_algorithm=fingerprint_algorithm,

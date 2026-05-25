@@ -1,4 +1,4 @@
-import { Check, Shield, TriangleAlert } from "lucide-react";
+import { Shield } from "lucide-react";
 import type { CSSProperties } from "react";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
@@ -6,7 +6,6 @@ import type { HardeningFilters, HardeningResultRead, HardeningSummary, Page, Pro
 import { formatNumber } from "../../utils/format";
 import { HardeningResultsTable } from "./HardeningResultsTable";
 import {
-  buildRecommendations,
   controlRatio,
   formatPlatform,
   scoreTone,
@@ -39,9 +38,7 @@ export function HardeningDashboard({
   summary,
   onFiltersChange,
 }: HardeningDashboardProps) {
-  const rows = resultsPage?.items || [];
   const score = summary?.score ?? 0;
-  const recommendations = buildRecommendations(rows);
   const scoreClass = scoreTone(score) === "ok" ? styles.scoreOk : styles.scoreWarn;
 
   return (
@@ -113,25 +110,6 @@ export function HardeningDashboard({
               </div>
             </article>
 
-            <article className={styles.sidePanel}>
-              <div className={styles.panelHead}>
-                <div>
-                  <span className={styles.eyebrow}>Recomendaciones</span>
-                  <h2>Acciones sugeridas</h2>
-                </div>
-              </div>
-              <div className={styles.recommendations}>
-                {recommendations.map((item) => (
-                  <div
-                    className={`${styles.recommendation} ${item.tone === "ok" ? styles.recommendationOk : styles.recommendationWarn}`}
-                    key={item.text}
-                  >
-                    {item.tone === "ok" ? <Check size={14} aria-hidden="true" /> : <TriangleAlert size={14} aria-hidden="true" />}
-                    <span>{item.text}</span>
-                  </div>
-                ))}
-              </div>
-            </article>
           </>
         }
       />
