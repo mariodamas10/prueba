@@ -56,3 +56,9 @@ export type {
   SecretSummaryTotals,
   SecretTrendPoint,
 } from "./secrets";
+export type {
+  HardeningControlSummary,
+  HardeningFilters,
+  HardeningResultRead,
+  HardeningSummary,
+} from "./hardening";

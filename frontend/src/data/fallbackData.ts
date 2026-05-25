@@ -12,6 +12,8 @@ import type {
   SastFindingRead,
   SastSummary,
   ScaFindingRead,
+  HardeningResultRead,
+  HardeningSummary,
 } from "../types/api";
 
 export const fallbackProject: ProjectRead = {
@@ -98,6 +100,44 @@ export const fallbackOverview: ExecutionOverview = {
     low: 16,
     negligible: 0,
   },
+};
+
+export const fallbackHardeningSummary: HardeningSummary = {
+  total_binaries: 1,
+  passed: 1,
+  failed: 0,
+  score: 100,
+  controls: {
+    nx: { passing: 1, total: 1, percent: 100 },
+    pie: { passing: 1, total: 1, percent: 100 },
+    relro_full: { passing: 1, total: 1, percent: 100 },
+    canary: { passing: 1, total: 1, percent: 100 },
+    fortify_source: { passing: 1, total: 1, percent: 100 },
+    stripped: { passing: 0, total: 1, percent: 0 },
+  },
+  tools: ["checksec"],
+  architectures: ["unknown"],
+};
+
+export const fallbackHardeningPage: Page<HardeningResultRead> = {
+  page: 1,
+  page_size: 10,
+  total: 1,
+  items: [
+    {
+      id: "hardening-checksec-mosquitto",
+      tool_name: "checksec",
+      binary_path: "build/src/mosquitto",
+      arch: "unknown",
+      nx: true,
+      pie: true,
+      relro: "full",
+      canary: true,
+      fortify_source: true,
+      stripped: false,
+      passed: true,
+    },
+  ],
 };
 
 export const fallbackSastSummary: SastSummary = {

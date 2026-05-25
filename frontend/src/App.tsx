@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
+import { HardeningPage } from "./features/hardening/HardeningPage";
 import { OverviewPage } from "./features/overview/OverviewPage";
 import { ScaPage } from "./features/sca/ScaPage";
 import { SecretPage } from "./features/secret-detection/SecretPage";
@@ -36,6 +37,7 @@ export function App() {
           onNavigateSecrets={() => navigate("secrets")}
           onNavigateSbom={() => navigate("sbom")}
           onNavigateSca={() => navigate("sca")}
+          onNavigateHardening={() => navigate("hardening")}
         />
       ) : null}
       {route === "sast" ? (
@@ -60,6 +62,9 @@ export function App() {
           pendingFindingId={pendingScaFindingId}
           onPendingFindingHandled={() => setPendingScaFindingId(null)}
         />
+      ) : null}
+      {route === "hardening" ? (
+        <HardeningPage execution={activeExecution} project={activeProject} />
       ) : null}
     </AppShell>
   );

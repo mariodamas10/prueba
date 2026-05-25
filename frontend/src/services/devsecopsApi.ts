@@ -5,6 +5,8 @@ import {
   fallbackComponentsPage,
   fallbackComponentInventoryPage,
   fallbackComponentInventorySummary,
+  fallbackHardeningPage,
+  fallbackHardeningSummary,
   fallbackScaPage,
   fallbackSecretPage,
   fallbackSecretSummary,
@@ -30,6 +32,9 @@ import type {
   ScaFindingHistoryItem,
   ScaFindingRead,
   ScaSummary,
+  HardeningFilters,
+  HardeningResultRead,
+  HardeningSummary,
   SecretFindingFilters,
   SecretFindingHistoryItem,
   SecretFindingRead,
@@ -336,5 +341,30 @@ export function getScaFindingHistory(
       signal: options.signal,
     }),
     [],
+  );
+}
+
+export function getHardeningSummary(executionId: string, options: RequestOptions = {}): Promise<HardeningSummary> {
+  return withOptionalFallback(
+    apiGet<HardeningSummary>(`/executions/${executionId}/hardening/summary`, { signal: options.signal }),
+    fallbackHardeningSummary,
+  );
+}
+
+export function listHardeningResults(
+  executionId: string,
+  filters: HardeningFilters,
+  options: RequestOptions = {},
+): Promise<Page<HardeningResultRead>> {
+  return withOptionalFallback(
+    apiGet<Page<HardeningResultRead>, HardeningFilters & ApiQueryParams>(
+      `/executions/${executionId}/hardening/results`,
+      { params: filters as HardeningFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackHardeningPage,
+      page: filters.page || fallbackHardeningPage.page,
+      page_size: filters.page_size || fallbackHardeningPage.page_size,
+    },
   );
 }

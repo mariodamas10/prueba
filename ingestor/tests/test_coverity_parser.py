@@ -49,6 +49,31 @@ def test_coverity_sast_parser_creates_location_from_main_event(tmp_path):
     assert findings[0].locations[1].message == "Calling function without checking return value."
 
 
+def test_coverity_sast_parser_reads_checker_properties_metadata(tmp_path):
+    payload = {
+        "issues": [
+            {
+                "checkerName": "CHECKED_RETURN",
+                "checkerProperties": {
+                    "category": "Error handling issues",
+                    "cweCategory": "252",
+                    "impact": "Medium",
+                    "subcategoryShortDescription": "Unchecked return value from library",
+                },
+                "mainEventFilePathname": "/workspace/project/src/main.c",
+                "mainEventLineNumber": 7,
+            }
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path)
+
+    assert findings[0].cwe_ids == "CWE-252"
+    assert findings[0].category == "Error handling issues"
+
+
 def test_coverity_sast_parser_trims_configured_source_root(tmp_path):
     payload = {
         "issues": [

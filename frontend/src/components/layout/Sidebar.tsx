@@ -29,7 +29,7 @@ const navItems: Array<{
   { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },
   { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: true },
   { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: false },
-  { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: false },
+  { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: true },
   { route: "monitor", label: "Monitor CVE", icon: Radar, group: "Capacidades", enabled: false },
   { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: false },
 ];
