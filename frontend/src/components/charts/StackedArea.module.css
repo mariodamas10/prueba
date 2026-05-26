@@ -15,6 +15,49 @@
   stroke-width: 2;
 }
 
+.point:focus {
+  outline: none;
+  stroke-width: 3;
+}
+
+.tooltip {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35));
+}
+
+.tooltipBox,
+.tooltipArrow {
+  fill: color-mix(in srgb, var(--surface-3) 94%, black);
+  stroke: color-mix(in srgb, var(--sev-critical) 55%, var(--border));
+  stroke-width: .8;
+}
+
+.tooltipGuide {
+  stroke: color-mix(in srgb, var(--sev-critical) 70%, transparent);
+  stroke-dasharray: 2 2;
+  stroke-width: .9;
+}
+
+.tooltipTitle,
+.tooltipMeta {
+  fill: var(--fg-muted);
+  font-size: 8px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.tooltipValue {
+  fill: var(--sev-critical);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.tooltipMeta {
+  fill: var(--fg-2);
+  font-size: 7px;
+  font-weight: 500;
+  text-transform: none;
+}
+
 .labels {
   display: flex;
   justify-content: space-between;

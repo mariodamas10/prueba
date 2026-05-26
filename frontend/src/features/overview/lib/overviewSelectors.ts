@@ -382,10 +382,14 @@ function addBuild(builds: Set<string>, buildNumber: number | null): Set<string> 
 function formatExecutionTooltip(
   date: string,
   point: { total: number; critical: number; high: number; builds: Set<string> },
-): string {
+): { title: string; value: string; meta: string } {
   const buildLabel = Array.from(point.builds).join(", ");
   const label = date === "Actual" ? "Ejecución actual" : `Ejecución ${formatTrendLabel(date)}`;
   const mediumLow = Math.max(0, point.total - point.critical - point.high);
 
-  return `${label}${buildLabel ? ` · ${buildLabel}` : ""}\n${point.total} hallazgos\n${point.critical} críticos · ${point.high} altos · ${mediumLow} medios/bajos`;
+  return {
+    title: buildLabel ? `${label} · ${buildLabel}` : label,
+    value: `${point.total} hallazgos`,
+    meta: `${point.critical} críticos · ${point.high} altos · ${mediumLow} medios/bajos`,
+  };
 }

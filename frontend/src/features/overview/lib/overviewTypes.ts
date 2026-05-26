@@ -54,7 +54,7 @@ export interface OverviewRiskItem {
 
 export interface OverviewTrend {
   labels: string[];
-  pointTooltips: string[];
+  pointTooltips: Array<{ title: string; value: string; meta?: string }>;
   series: Array<{ key: string; values: number[]; color: string }>;
 }
 
