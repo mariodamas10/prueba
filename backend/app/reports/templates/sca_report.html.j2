@@ -254,11 +254,11 @@
               </thead>
               <tbody>
                 {% for finding in group.findings %}
-                {% set ref_url = finding.vulnerability | reference_url %}
+                {% set nist_url = finding.vulnerability | nist_url %}
                 <tr>
                   <td class="mono">
-                    {% if ref_url %}
-                    <a href="{{ ref_url }}">{{ finding.vulnerability.vulnerability_id }}</a>
+                    {% if nist_url %}
+                    <a href="{{ nist_url }}">{{ finding.vulnerability.vulnerability_id }}</a>
                     {% else %}
                     {{ finding.vulnerability.vulnerability_id }}
                     {% endif %}
@@ -266,8 +266,20 @@
                   <td><span class="pill severity-{{ finding.reported_severity }}">{{ finding.reported_severity | severity }}</span></td>
                   <td>{{ finding.vulnerability.cvss_score | score }}</td>
                   <td>{{ finding.vulnerability.epss_score | percent }}</td>
-                  <td>{{ finding | fix }}</td>
-                  <td>{{ finding.status | status }}</td>
+                  <td>
+                    {% if finding.fix_available %}
+                    <span class="pill pill-fix">{{ finding | fix }}</span>
+                    {% else %}
+                    {{ finding | fix }}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if finding.status == "new" %}
+                    {{ finding.status | status }}
+                    {% else %}
+                    <span class="pill status-{{ finding.status }}">{{ finding.status | status }}</span>
+                    {% endif %}
+                  </td>
                 </tr>
                 {% endfor %}
               </tbody>

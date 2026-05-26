@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 21mm 14mm 18mm;
+  margin: 26mm 14mm 18mm;
 
   @top-left {
     background-image: url("cipherbit-logo-small.png");
@@ -102,7 +102,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   margin: 0 0 4mm;
-  font-size: 8.7pt;
+  font-size: 9.7pt;
 }
 
 caption {
@@ -137,6 +137,7 @@ th {
 
 td {
   background: white;
+  text-align: center;
 }
 
 .cover {
@@ -164,7 +165,7 @@ td {
 
 .cover-content {
   position: absolute;
-  bottom: 10mm;
+  bottom: 20mm;
   left: 24mm;
   right: 28mm;
   z-index: 1;
@@ -380,7 +381,7 @@ main {
 }
 
 .findings-table {
-  font-size: 7.8pt;
+  font-size: 8.8pt;
 }
 
 .findings-table th:nth-child(3),
@@ -389,6 +390,10 @@ main {
 .findings-table td:nth-child(4) {
   text-align: right;
   width: 19mm;
+}
+
+.findings-table td:nth-child(2) {
+  text-align: center;
 }
 
 .mono {
@@ -450,4 +455,25 @@ a {
 .severity-negligible,
 .severity-unknown {
   background: var(--low);
+}
+
+.pill-fix {
+  background: var(--low);
+}
+
+.status-unreviewed {
+  background: #6b7280;
+}
+
+.status-confirmed {
+  background: var(--high);
+}
+
+.status-false_positive,
+.status-fixed {
+  background: var(--low);
+}
+
+.status-accepted_risk {
+  background: var(--medium);
 }

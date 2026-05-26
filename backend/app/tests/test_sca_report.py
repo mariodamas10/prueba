@@ -1,4 +1,4 @@
-from app.reports.sca_report import first_reference_url, group_sca_findings
+from app.reports.sca_report import group_sca_findings, nist_vulnerability_url
 
 
 def _finding(component: str, version: str, cve: str, severity: str) -> dict:
@@ -25,19 +25,11 @@ def test_sca_report_groups_findings_by_component_and_version() -> None:
     assert groups[0]["highest_severity"] == "critical"
 
 
-def test_sca_report_uses_first_vulnerability_reference_url() -> None:
-    assert first_reference_url(
-        {
-            "reference_urls": ["https://example.test/first", "https://example.test/second"],
-            "data_source_url": "https://example.test/fallback",
-        }
-    ) == "https://example.test/first"
+def test_sca_report_uses_nist_vulnerability_url() -> None:
+    assert nist_vulnerability_url({"vulnerability_id": "CVE-2024-0001"}) == (
+        "https://nvd.nist.gov/vuln/detail/CVE-2024-0001"
+    )
 
 
-def test_sca_report_reference_url_falls_back_to_data_source_url() -> None:
-    assert first_reference_url(
-        {
-            "reference_urls": None,
-            "data_source_url": "https://example.test/source",
-        }
-    ) == "https://example.test/source"
+def test_sca_report_nist_vulnerability_url_handles_missing_id() -> None:
+    assert nist_vulnerability_url({"vulnerability_id": None}) is None
