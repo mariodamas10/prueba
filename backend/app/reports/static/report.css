@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 42mm 14mm 18mm;
+  margin: 38mm 14mm 18mm;
 
   @top-left {
     content: element(page-logo);
@@ -13,6 +13,7 @@
     content: "CONFIDENCIAL";
     font-size: 8.5pt;
     letter-spacing: .03em;
+    padding-right: 2mm;
     padding-top: 10mm;
     text-align: right;
     vertical-align: top;
@@ -165,7 +166,7 @@ td {
 
 .cover-content {
   position: absolute;
-  bottom: 20mm;
+  bottom: 28mm;
   left: 24mm;
   right: 28mm;
   z-index: 1;
@@ -231,7 +232,7 @@ main {
 
 .page-logo {
   position: running(page-logo);
-  margin-left: -5mm;
+  margin-left: -3mm;
   padding-top: 7mm;
 }
 
