@@ -52,6 +52,12 @@ export interface OverviewRiskItem {
   color: string;
 }
 
+export interface OverviewTrend {
+  labels: string[];
+  pointTooltips: string[];
+  series: Array<{ key: string; values: number[]; color: string }>;
+}
+
 export interface OverviewCapability {
   title: string;
   subtitle: string;

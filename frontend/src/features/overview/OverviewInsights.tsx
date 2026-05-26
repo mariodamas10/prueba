@@ -1,16 +1,13 @@
 import type { CSSProperties } from "react";
 import { StackedArea } from "../../components/charts/StackedArea";
 import { formatNumber } from "../../utils/format";
-import type { OverviewRiskItem, OverviewTechniqueItem } from "./lib/overviewTypes";
+import type { OverviewRiskItem, OverviewTechniqueItem, OverviewTrend } from "./lib/overviewTypes";
 import styles from "./OverviewPage.module.css";
 
 interface OverviewInsightsProps {
   distribution: OverviewTechniqueItem[];
   riskSources: OverviewRiskItem[];
-  severityTrend: {
-    labels: string[];
-    series: Array<{ key: string; values: number[]; color: string }>;
-  };
+  severityTrend: OverviewTrend;
 }
 
 export function OverviewInsights({ distribution, riskSources, severityTrend }: OverviewInsightsProps) {
@@ -36,6 +33,7 @@ export function OverviewInsights({ distribution, riskSources, severityTrend }: O
         <StackedArea
           ariaLabel="Evolución de hallazgos por severidad"
           labels={severityTrend.labels}
+          pointTooltips={severityTrend.pointTooltips}
           series={severityTrend.series}
         />
       </article>

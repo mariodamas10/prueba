@@ -11,9 +11,16 @@ interface StackedAreaProps {
   labels: string[];
   ariaLabel?: string;
   height?: number;
+  pointTooltips?: string[];
 }
 
-export function StackedArea({ series, labels, ariaLabel = "Tendencia", height = 190 }: StackedAreaProps) {
+export function StackedArea({
+  series,
+  labels,
+  ariaLabel = "Tendencia",
+  height = 190,
+  pointTooltips,
+}: StackedAreaProps) {
   const width = 640;
   const length = Math.max(...series.map((item) => item.values.length), 1);
   const totals = Array.from({ length }, (_, index) =>
@@ -39,12 +46,22 @@ export function StackedArea({ series, labels, ariaLabel = "Tendencia", height = 
     previous = top;
     return { key: item.key, color: item.color, points: `${topPoints} ${bottomPoints}` };
   });
+  const points = totals.map((total, index) => ({
+    x: index * step,
+    y: height - 24 - (total / max) * (height - 42),
+    tooltip: pointTooltips?.[index] || `${labels[index] || "Ejecución"}: ${total}`,
+  }));
 
   return (
     <div className={styles.stacked}>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
         {paths.map((path) => (
           <polygon fill={path.color} key={path.key} points={path.points} />
+        ))}
+        {points.map((point, index) => (
+          <circle className={styles.point} cx={point.x} cy={point.y} key={`${point.x}-${index}`} r="4">
+            <title>{point.tooltip}</title>
+          </circle>
         ))}
       </svg>
       <div className={styles.labels}>

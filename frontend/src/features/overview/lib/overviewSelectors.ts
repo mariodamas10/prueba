@@ -6,6 +6,7 @@ import type {
   OverviewRiskItem,
   OverviewTechniqueItem,
   OverviewTotals,
+  OverviewTrend,
 } from "./overviewTypes";
 
 const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, negligible: 0 };
@@ -18,6 +19,7 @@ const techniqueColors = {
   hardening: "#9D85D5",
   sbom: "#D0AE63",
 };
+const riskBarColor = "#F06E66";
 
 export function mergeSeverity(data: OverviewData): Record<string, number> {
   const sastCounts = data.sast?.by_severity || data.overview.sast_by_severity || EMPTY_SEVERITY;
@@ -234,7 +236,7 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
       title: `${finding.component.name}${finding.component.version ? ` ${finding.component.version}` : ""}`,
       meta: `${finding.vulnerability.vulnerability_id} · ${severityLabel(finding.reported_severity)}`,
       value: riskValueFromCvss(finding.vulnerability.cvss_score, finding.reported_severity),
-      color: techniqueColors.sca,
+      color: riskBarColor,
     }));
 
   const crashItems = data.fuzzingCrashes.map((crash) => ({
@@ -243,7 +245,7 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
     title: crash.harness_name,
     meta: `${crash.crash_type}${crash.sanitizer ? ` · ${crash.sanitizer}` : ""}`,
     value: 100,
-    color: techniqueColors.fuzzing,
+    color: riskBarColor,
   }));
 
   const sastItems = data.sastCritical
@@ -254,7 +256,7 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
       title: finding.rule_name || finding.rule_id,
       meta: finding.cwe_ids || finding.tool_name,
       value: riskValueFromCvss(finding.security_severity, finding.severity),
-      color: techniqueColors.sast,
+      color: riskBarColor,
     }));
 
   const hardeningItem =
@@ -266,7 +268,7 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
             title: "Binarios sin endurecimiento completo",
             meta: `${data.hardening?.failed ?? 0} no conformes`,
             value: Math.max(45, 100 - Math.round(data.hardening?.score ?? 0)),
-            color: techniqueColors.hardening,
+            color: riskBarColor,
           },
         ]
       : [];
@@ -276,8 +278,8 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
     .slice(0, 6);
 }
 
-export function buildSeverityTrend(data: OverviewData) {
-  const pointsByDate = new Map<string, { total: number; critical: number; high: number }>();
+export function buildSeverityTrend(data: OverviewData): OverviewTrend {
+  const pointsByDate = new Map<string, { total: number; critical: number; high: number; builds: Set<string> }>();
 
   for (const point of data.sast?.trend || []) {
     const current = pointsByDate.get(point.date) || emptySeverityPoint();
@@ -285,6 +287,7 @@ export function buildSeverityTrend(data: OverviewData) {
       total: current.total + point.total,
       critical: current.critical + point.critical,
       high: current.high + point.high,
+      builds: addBuild(current.builds, point.build_number),
     });
   }
   for (const point of data.sca?.trend || []) {
@@ -293,6 +296,7 @@ export function buildSeverityTrend(data: OverviewData) {
       total: current.total + point.total,
       critical: current.critical + point.critical,
       high: current.high + point.high,
+      builds: addBuild(current.builds, point.build_number),
     });
   }
 
@@ -302,6 +306,7 @@ export function buildSeverityTrend(data: OverviewData) {
       total: severity.critical + severity.high + severity.medium + severity.low,
       critical: severity.critical,
       high: severity.high,
+      builds: new Set(["actual"]),
     });
   }
 
@@ -319,6 +324,7 @@ export function buildSeverityTrend(data: OverviewData) {
 
   return {
     labels: entries.map(([date]) => formatTrendLabel(date)),
+    pointTooltips: entries.map(([date, point]) => formatExecutionTooltip(date, point)),
     series: [
       { key: "critical", color: "rgba(240,110,102,.62)", values: entries.map(([, point]) => point.critical) },
       { key: "high", color: "rgba(242,160,66,.52)", values: entries.map(([, point]) => point.high) },
@@ -337,7 +343,7 @@ function sumMetrics(data: OverviewData, metric: "new" | "persistent" | "fixed"):
 }
 
 function emptySeverityPoint() {
-  return { total: 0, critical: 0, high: 0 };
+  return { total: 0, critical: 0, high: 0, builds: new Set<string>() };
 }
 
 function formatTrendLabel(value: string): string {
@@ -365,4 +371,21 @@ function severityLabel(severity: string): string {
   if (severity === "medium") return "medio";
   if (severity === "low") return "bajo";
   return severity || "sin severidad";
+}
+
+function addBuild(builds: Set<string>, buildNumber: number | null): Set<string> {
+  const next = new Set(builds);
+  next.add(buildNumber !== null ? `build ${buildNumber}` : "ejecución sin build");
+  return next;
+}
+
+function formatExecutionTooltip(
+  date: string,
+  point: { total: number; critical: number; high: number; builds: Set<string> },
+): string {
+  const buildLabel = Array.from(point.builds).join(", ");
+  const label = date === "Actual" ? "Ejecución actual" : `Ejecución ${formatTrendLabel(date)}`;
+  const mediumLow = Math.max(0, point.total - point.critical - point.high);
+
+  return `${label}${buildLabel ? ` · ${buildLabel}` : ""}\n${point.total} hallazgos\n${point.critical} críticos · ${point.high} altos · ${mediumLow} medios/bajos`;
 }
