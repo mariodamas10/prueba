@@ -1,0 +1,420 @@
+@page {
+  size: A4;
+  margin: 21mm 14mm 18mm;
+
+  @top-left {
+    color: #00557c;
+    content: "CipherBit - Informe SCA";
+    font-size: 8.5pt;
+    font-weight: 700;
+  }
+
+  @top-right {
+    color: #57606a;
+    content: "Confidencial";
+    font-size: 8.5pt;
+    text-transform: uppercase;
+  }
+
+  @bottom-left {
+    color: #57606a;
+    content: "Ref: " string(report-ref);
+    font-size: 8pt;
+  }
+
+  @bottom-center {
+    color: #57606a;
+    content: "CipherBit";
+    font-size: 8pt;
+  }
+
+  @bottom-right {
+    color: #57606a;
+    content: "Pagina " counter(page) " de " counter(pages);
+    font-size: 8pt;
+  }
+}
+
+@page cover {
+  margin: 0;
+
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-left { content: none; }
+  @bottom-center { content: none; }
+  @bottom-right { content: none; }
+}
+
+:root {
+  --brand: #00557c;
+  --brand-2: #0088b8;
+  --ink: #17202a;
+  --muted: #5c6773;
+  --line: #d8e0e7;
+  --soft: #f4f8fb;
+  --critical: #a41524;
+  --high: #d64516;
+  --medium: #b7791f;
+  --low: #1f7a4d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color: var(--ink);
+  font-family: "DejaVu Sans", Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.42;
+}
+
+body {
+  margin: 0;
+}
+
+h2,
+h3 {
+  color: var(--brand);
+  line-height: 1.15;
+}
+
+h2 {
+  margin: 0 0 9mm;
+  font-size: 18pt;
+  string-set: report-ref attr(data-reference);
+}
+
+h3 {
+  margin: 0;
+  font-size: 13pt;
+}
+
+section {
+  break-after: auto;
+  margin-bottom: 9mm;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 7mm;
+  font-size: 8.7pt;
+}
+
+caption {
+  margin-bottom: 2mm;
+  color: var(--brand);
+  font-size: 10pt;
+  font-weight: 700;
+  text-align: left;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+th {
+  color: var(--brand);
+  background: #eaf4f8;
+  font-weight: 700;
+  text-align: left;
+}
+
+td {
+  background: white;
+}
+
+.cover {
+  position: relative;
+  page: cover;
+  height: 297mm;
+  overflow: hidden;
+}
+
+.cover-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  z-index: 0;
+}
+
+.cover-logo {
+  position: absolute;
+  right: 26mm;
+  bottom: 28mm;
+  width: 52mm;
+  z-index: 1;
+}
+
+.cover-content {
+  position: absolute;
+  top: 112mm;
+  left: 24mm;
+  right: 28mm;
+  z-index: 1;
+}
+
+.classification {
+  display: inline-block;
+  margin: 0 0 7mm;
+  padding: 3px 9px;
+  color: white;
+  background: var(--brand);
+  border-radius: 2px;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.cover h1 {
+  max-width: 130mm;
+  margin: 0;
+  color: var(--brand);
+  font-size: 30pt;
+  font-weight: 800;
+  line-height: 1.06;
+}
+
+.subtitle {
+  max-width: 126mm;
+  margin: 5mm 0 12mm;
+  color: var(--muted);
+  font-size: 13pt;
+}
+
+.cover-meta {
+  display: grid;
+  grid-template-columns: 36mm 1fr;
+  gap: 3mm 8mm;
+  max-width: 126mm;
+  margin: 0;
+}
+
+.cover-meta div {
+  display: contents;
+}
+
+.cover-meta dt {
+  color: var(--muted);
+  font-size: 8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cover-meta dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+main {
+  string-set: report-ref attr(data-reference);
+}
+
+.toc-page {
+  break-after: page;
+}
+
+.toc-page h2 {
+  margin-top: 0;
+}
+
+.toc {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc li {
+  padding: 3.5px 0;
+  border-bottom: 1px solid #edf2f5;
+}
+
+.toc a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.toc a::after {
+  content: leader(".") target-counter(attr(href), page);
+}
+
+.metadata-table th {
+  width: 22%;
+}
+
+.metadata-table td {
+  width: 28%;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3mm;
+  margin-bottom: 7mm;
+}
+
+.metric-grid article {
+  padding: 4mm;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+}
+
+.metric-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.metric-grid strong {
+  display: block;
+  margin-top: 2mm;
+  color: var(--ink);
+  font-size: 18pt;
+}
+
+.metric-grid strong.severity-critical,
+.metric-grid strong.severity-high {
+  background: transparent;
+}
+
+.metric-grid strong.severity-critical {
+  color: var(--critical);
+}
+
+.metric-grid strong.severity-high {
+  color: var(--high);
+}
+
+.summary-tables {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+}
+
+.component-section {
+  break-before: page;
+}
+
+.component-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8mm;
+  margin-bottom: 4mm;
+  padding: 4mm;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.component-version {
+  margin: 1.5mm 0 0;
+  color: var(--muted);
+}
+
+.component-header dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4mm;
+  margin: 0;
+}
+
+.component-header dt {
+  color: var(--muted);
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.component-header dd {
+  margin: 1mm 0 0;
+  font-weight: 700;
+}
+
+.findings-table {
+  font-size: 7.8pt;
+}
+
+.findings-table th:nth-child(1),
+.findings-table td:nth-child(1) {
+  width: 17mm;
+}
+
+.findings-table th:nth-child(4),
+.findings-table td:nth-child(4),
+.findings-table th:nth-child(5),
+.findings-table td:nth-child(5) {
+  text-align: right;
+  width: 19mm;
+}
+
+.mono {
+  font-family: "DejaVu Sans Mono", monospace;
+  font-size: .93em;
+}
+
+.breakable {
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: 5mm;
+  color: var(--muted);
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.eyebrow {
+  margin: 0 0 1mm;
+  color: var(--muted);
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.pill {
+  display: inline-block;
+  min-width: 18mm;
+  padding: 2px 5px;
+  color: white;
+  border-radius: 2px;
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-align: center;
+}
+
+.severity-critical {
+  background: var(--critical);
+}
+
+.severity-high {
+  background: var(--high);
+}
+
+.severity-medium {
+  background: var(--medium);
+}
+
+.severity-low,
+.severity-info,
+.severity-negligible,
+.severity-unknown {
+  background: var(--low);
+}

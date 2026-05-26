@@ -16,11 +16,12 @@ interface DetailHeaderProps {
   title: string;
   subtitle: string;
   tools: string[];
+  actions?: ReactNode;
   kpis: DetailHeaderKpi[];
   onBack?: () => void;
 }
 
-export function DetailHeader({ icon: Icon, title, subtitle, tools, kpis, onBack }: DetailHeaderProps) {
+export function DetailHeader({ actions, icon: Icon, title, subtitle, tools, kpis, onBack }: DetailHeaderProps) {
   return (
     <section className={styles.head}>
       <div className={styles.title}>
@@ -38,11 +39,16 @@ export function DetailHeader({ icon: Icon, title, subtitle, tools, kpis, onBack 
         </div>
       </div>
 
-      {tools.length > 0 ? (
-        <div className={styles.tools}>
-          {tools.map((tool) => (
-            <span className={styles.tool} key={tool}>{tool}</span>
-          ))}
+      {tools.length > 0 || actions ? (
+        <div className={styles.aside}>
+          {tools.length > 0 ? (
+            <div className={styles.tools}>
+              {tools.map((tool) => (
+                <span className={styles.tool} key={tool}>{tool}</span>
+              ))}
+            </div>
+          ) : null}
+          {actions ? <div className={styles.actions}>{actions}</div> : null}
         </div>
       ) : null}
 

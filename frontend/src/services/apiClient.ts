@@ -116,3 +116,18 @@ export async function apiDelete(path: string, options: { signal?: AbortSignal } 
     throw new ApiError(response.status, "actualizar", path);
   }
 }
+
+export async function apiDownload(path: string, options: { signal?: AbortSignal } = {}): Promise<Blob> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/pdf" },
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "consultar", path);
+  }
+
+  return response.blob();
+}

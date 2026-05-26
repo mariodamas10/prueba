@@ -51,7 +51,7 @@ import type {
   SastFindingRead,
   SastSummary,
 } from "../types/api";
-import { apiDelete, apiGet, apiPatch, apiPost, type ApiQueryParams } from "./apiClient";
+import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, type ApiQueryParams } from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -349,6 +349,10 @@ export function getScaFindingHistory(
     }),
     [],
   );
+}
+
+export function downloadScaReport(executionId: string, options: RequestOptions = {}): Promise<Blob> {
+  return apiDownload(`/executions/${executionId}/reports/sca.pdf`, { signal: options.signal });
 }
 
 export function getHardeningSummary(executionId: string, options: RequestOptions = {}): Promise<HardeningSummary> {
