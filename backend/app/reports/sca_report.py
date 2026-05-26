@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.repositories.component_repository import ComponentRepository
 from app.repositories.execution_repository import ExecutionRepository
 from app.repositories.sca_repository import ScaRepository
 
@@ -56,6 +57,11 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
     execution = ExecutionRepository(db).get_execution_detail(execution_id)
     findings = ScaRepository(db).list_all_findings(execution_id)
     groups = group_sca_findings(findings)
+    components, _ = ComponentRepository(db).list_components(
+        execution_id=execution_id,
+        page=1,
+        page_size=100_000,
+    )
     severity_counts = Counter(item["reported_severity"] for item in findings)
     status_counts = Counter(item["status"] for item in findings)
     fix_available = sum(1 for item in findings if item["fix_available"])
@@ -86,6 +92,9 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
         },
         "severity_counts": ordered_count_items(severity_counts, SEVERITY_ORDER, SEVERITY_LABELS),
         "status_counts": ordered_count_items(status_counts, {}, STATUS_LABELS),
+        "component_summary_rows": build_component_summary_rows(groups),
+        "components_without_findings": components_without_findings(components, groups),
+        "severity_legend": severity_legend(),
         "component_groups": groups,
         "toc": build_toc(groups),
     }
@@ -166,6 +175,81 @@ def first_present(findings: list[dict[str, Any]], key: str) -> Any:
         if value:
             return value
     return None
+
+
+def build_component_summary_rows(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = []
+    for group in groups:
+        severity_counts = {
+            item["key"]: item["value"]
+            for item in group["severity_counts"]
+        }
+        rows.append(
+            {
+                "name": group["name"],
+                "version": group["version"],
+                "critical": severity_counts.get("critical", 0),
+                "high": severity_counts.get("high", 0),
+                "medium": severity_counts.get("medium", 0),
+                "low": severity_counts.get("low", 0),
+                "total": group["total"],
+            }
+        )
+    return rows
+
+
+def components_without_findings(components: list[Any], groups: list[dict[str, Any]]) -> list[dict[str, str]]:
+    affected = {(group["name"], normalize_version(group["version"])) for group in groups}
+    clean_components = []
+    for component in components:
+        version = component.version or "Sin versión"
+        if (component.name, normalize_version(version)) not in affected:
+            clean_components.append({"name": component.name, "version": version})
+    return clean_components
+
+
+def normalize_version(version: str | None) -> str:
+    return version or "Sin versión"
+
+
+def severity_legend() -> list[dict[str, str]]:
+    return [
+        {
+            "range": "0-9",
+            "potential": "Basic",
+            "severity": "critical",
+            "label": "Crítica",
+            "timeframe": "60 días naturales",
+        },
+        {
+            "range": "10-13",
+            "potential": "Enhanced-Basic",
+            "severity": "high",
+            "label": "Alta",
+            "timeframe": "90 días naturales",
+        },
+        {
+            "range": "14-19",
+            "potential": "Moderate",
+            "severity": "medium",
+            "label": "Media",
+            "timeframe": "Acuerdo mutuo o plazo del titular del certificado",
+        },
+        {
+            "range": "20-24",
+            "potential": "High",
+            "severity": "low",
+            "label": "Baja",
+            "timeframe": "Plazo del titular del certificado",
+        },
+        {
+            "range": ">=25",
+            "potential": "Beyond High",
+            "severity": "na",
+            "label": "N.A.",
+            "timeframe": "No aplica",
+        },
+    ]
 
 
 def finding_sort_key(finding: dict[str, Any]) -> tuple[int, str]:

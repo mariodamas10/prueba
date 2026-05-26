@@ -1,4 +1,11 @@
-from app.reports.sca_report import group_sca_findings, nist_vulnerability_url
+from types import SimpleNamespace
+
+from app.reports.sca_report import (
+    build_component_summary_rows,
+    components_without_findings,
+    group_sca_findings,
+    nist_vulnerability_url,
+)
 
 
 def _finding(component: str, version: str, cve: str, severity: str) -> dict:
@@ -33,3 +40,36 @@ def test_sca_report_uses_nist_vulnerability_url() -> None:
 
 def test_sca_report_nist_vulnerability_url_handles_missing_id() -> None:
     assert nist_vulnerability_url({"vulnerability_id": None}) is None
+
+
+def test_sca_report_builds_component_summary_rows() -> None:
+    groups = group_sca_findings(
+        [
+            _finding("openssl", "3.0.1", "CVE-2024-0001", "high"),
+            _finding("openssl", "3.0.1", "CVE-2024-0002", "critical"),
+        ]
+    )
+
+    assert build_component_summary_rows(groups) == [
+        {
+            "name": "openssl",
+            "version": "3.0.1",
+            "critical": 1,
+            "high": 1,
+            "medium": 0,
+            "low": 0,
+            "total": 2,
+        }
+    ]
+
+
+def test_sca_report_lists_components_without_findings() -> None:
+    groups = group_sca_findings([_finding("openssl", "3.0.1", "CVE-2024-0001", "high")])
+    components = [
+        SimpleNamespace(name="openssl", version="3.0.1"),
+        SimpleNamespace(name="zlib", version="1.2.11"),
+    ]
+
+    assert components_without_findings(components, groups) == [
+        {"name": "zlib", "version": "1.2.11"}
+    ]

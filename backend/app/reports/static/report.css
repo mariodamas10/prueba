@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 26mm 14mm 18mm;
+  margin: 30mm 14mm 18mm;
 
   @top-left {
     background-image: url("cipherbit-logo-small.png");
@@ -55,10 +55,11 @@
   --muted: #5c6773;
   --line: #d8e0e7;
   --soft: #f4f8fb;
-  --critical: #a41524;
-  --high: #d64516;
-  --medium: #b7791f;
-  --low: #1f7a4d;
+  --critical: #d40000;
+  --high: #ff120d;
+  --medium: #ffc000;
+  --low: #92d050;
+  --na: #16a9d8;
 }
 
 * {
@@ -324,6 +325,36 @@ main {
   gap: 5mm;
 }
 
+.summary-section {
+  margin-top: 5mm;
+}
+
+.summary-section h3 {
+  margin-bottom: 2.5mm;
+  font-size: 12pt;
+}
+
+.legend-table,
+.component-summary-table {
+  font-size: 8.7pt;
+}
+
+.legend-table th,
+.legend-table td {
+  padding: 3px 5px;
+}
+
+.component-summary-table th:nth-child(n+3),
+.component-summary-table td:nth-child(n+3) {
+  text-align: center;
+  width: 18mm;
+}
+
+.clean-components {
+  margin: 2mm 0 0;
+  font-size: 9.5pt;
+}
+
 .component-section {
   break-before: page;
 }
@@ -451,10 +482,14 @@ a {
 }
 
 .severity-low,
-.severity-info,
+.severity-info {
+  background: var(--low);
+}
+
+.severity-na,
 .severity-negligible,
 .severity-unknown {
-  background: var(--low);
+  background: var(--na);
 }
 
 .pill-fix {

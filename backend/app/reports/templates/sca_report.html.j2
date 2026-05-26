@@ -206,6 +206,68 @@
             </tbody>
           </table>
         </div>
+
+        <div class="summary-section">
+          <h3>Guía de severidad y plazo máximo de análisis de impacto</h3>
+          <table class="legend-table">
+            <thead>
+              <tr>
+                <th>Attack potential values</th>
+                <th>Attack potential</th>
+                <th>Severity rating for remediation</th>
+                <th>Plazo máximo orientativo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in severity_legend %}
+              <tr>
+                <td>{{ item.range }}</td>
+                <td>{{ item.potential }}</td>
+                <td><span class="pill severity-{{ item.severity }}">{{ item.label }}</span></td>
+                <td>{{ item.timeframe }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="summary-section">
+          <h3>CVEs por librería</h3>
+          <table class="component-summary-table">
+            <thead>
+              <tr>
+                <th>Librería</th>
+                <th>Versión</th>
+                <th>Críticas</th>
+                <th>Altas</th>
+                <th>Medias</th>
+                <th>Bajas</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in component_summary_rows %}
+              <tr>
+                <td>{{ row.name }}</td>
+                <td>{{ row.version }}</td>
+                <td>{{ row.critical }}</td>
+                <td>{{ row.high }}</td>
+                <td>{{ row.medium }}</td>
+                <td>{{ row.low }}</td>
+                <td>{{ row.total }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if components_without_findings %}
+          <p class="clean-components">
+            No se han identificado CVEs en:
+            {% for component in components_without_findings %}
+            <strong>{{ component.name }} {{ component.version }}</strong>{% if not loop.last %}, {% endif %}
+            {% endfor %}.
+          </p>
+          {% endif %}
+        </div>
       </section>
 
       <section id="findings">
