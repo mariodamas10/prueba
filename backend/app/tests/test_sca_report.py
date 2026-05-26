@@ -73,3 +73,11 @@ def test_sca_report_lists_components_without_findings() -> None:
     assert components_without_findings(components, groups) == [
         {"name": "zlib", "version": "1.2.11"}
     ]
+
+
+def test_sca_report_displays_unknown_component_version_as_missing() -> None:
+    components = [SimpleNamespace(name="zlib", version="unknown")]
+
+    assert components_without_findings(components, []) == [
+        {"name": "zlib", "version": "(sin versión)"}
+    ]

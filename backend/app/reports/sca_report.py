@@ -202,14 +202,20 @@ def components_without_findings(components: list[Any], groups: list[dict[str, An
     affected = {(group["name"], normalize_version(group["version"])) for group in groups}
     clean_components = []
     for component in components:
-        version = component.version or "Sin versión"
+        version = display_component_version(component.version)
         if (component.name, normalize_version(version)) not in affected:
             clean_components.append({"name": component.name, "version": version})
     return clean_components
 
 
 def normalize_version(version: str | None) -> str:
-    return version or "Sin versión"
+    return display_component_version(version)
+
+
+def display_component_version(version: str | None) -> str:
+    if version is None or str(version).strip() == "" or str(version).lower() == "unknown":
+        return "(sin versión)"
+    return str(version)
 
 
 def severity_legend() -> list[dict[str, str]]:

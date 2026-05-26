@@ -1,14 +1,15 @@
 @page {
   size: A4;
-  margin: 30mm 14mm 18mm;
+  margin: 42mm 14mm 18mm;
 
   @top-left {
     background-image: url("cipherbit-logo-small.png");
-    background-position: left center;
+    background-position: left 13mm;
     background-repeat: no-repeat;
-    background-size: 29mm auto;
+    background-size: 27mm auto;
     content: "";
     height: 10mm;
+    vertical-align: top;
     width: 34mm;
   }
 
@@ -16,7 +17,9 @@
     color: #57606a;
     content: "Confidencial";
     font-size: 8.5pt;
+    padding-top: 13mm;
     text-transform: uppercase;
+    vertical-align: top;
   }
 
   @bottom-left {
@@ -68,7 +71,7 @@
 
 html {
   color: var(--ink);
-  font-family: "Times New Roman", Times, serif;
+  font-family: "Montserrat", "DejaVu Sans", Arial, sans-serif;
   font-size: 10pt;
   line-height: 1.42;
 }
@@ -428,7 +431,7 @@ main {
 }
 
 .mono {
-  font-family: "Times New Roman", Times, serif;
+  font-family: "Montserrat", "DejaVu Sans", Arial, sans-serif;
   font-size: .93em;
 }
 
