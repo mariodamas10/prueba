@@ -1,4 +1,4 @@
-import { FileCode2, ScanLine } from "lucide-react";
+import { Download, FileCode2, ScanLine } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
@@ -13,9 +13,12 @@ import { SastTrendChart } from "./SastTrendChart";
 import styles from "./SastPage.module.css";
 
 interface SastDashboardProps {
+  exportDisabled?: boolean;
+  exportLoading?: boolean;
   filters: SastFindingFilters;
   findingsLoading: boolean;
   findingsPage: Page<SastFindingRead> | null;
+  onExportReport?: () => void;
   onFindingClick: (finding: SastFindingRead) => void;
   onFiltersChange: (filters: SastFindingFilters) => void;
   onFiltersReset: () => void;
@@ -24,9 +27,12 @@ interface SastDashboardProps {
 }
 
 export function SastDashboard({
+  exportDisabled = false,
+  exportLoading = false,
   filters,
   findingsLoading,
   findingsPage,
+  onExportReport,
   onFindingClick,
   onFiltersChange,
   onFiltersReset,
@@ -45,6 +51,19 @@ export function SastDashboard({
         title="SAST"
         subtitle="Análisis estático de código C/C++ con trazabilidad a regla, CWE, archivo y estado de triage."
         tools={[]}
+        actions={
+          onExportReport ? (
+            <button
+              className={styles.reportButton}
+              disabled={exportDisabled || exportLoading}
+              onClick={onExportReport}
+              type="button"
+            >
+              <Download size={15} aria-hidden="true" />
+              {exportLoading ? "Generando" : "Exportar PDF"}
+            </button>
+          ) : null
+        }
         kpis={[
           { label: "Hallazgos", value: formatNumber(totalSastFindings) },
           { label: "Críticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },

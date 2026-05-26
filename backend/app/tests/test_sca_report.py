@@ -6,6 +6,8 @@ from app.reports.sca_report import (
     build_component_summary_rows,
     components_without_findings,
     group_sca_findings,
+)
+from app.reports.common import (
     nist_vulnerability_url,
 )
 

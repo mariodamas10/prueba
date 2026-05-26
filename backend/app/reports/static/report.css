@@ -1,6 +1,6 @@
 @page {
   size: A4;
-  margin: 38mm 14mm 18mm;
+  margin: 35mm 14mm 18mm;
 
   @top-left {
     content: element(page-logo);
@@ -13,7 +13,7 @@
     content: "CONFIDENCIAL";
     font-size: 8.5pt;
     letter-spacing: .03em;
-    padding-right: 2mm;
+    padding-right: 4mm;
     padding-top: 10mm;
     text-align: right;
     vertical-align: top;
@@ -232,7 +232,7 @@ main {
 
 .page-logo {
   position: running(page-logo);
-  margin-left: -3mm;
+  margin-left: -1mm;
   padding-top: 7mm;
 }
 
@@ -438,6 +438,43 @@ main {
 
 .findings-table td:nth-child(2) {
   text-align: center;
+}
+
+.sast-findings-section {
+  break-before: page;
+}
+
+.sast-findings-table {
+  font-size: 7.6pt;
+}
+
+.sast-findings-table th,
+.sast-findings-table td {
+  padding: 3px 4px;
+}
+
+.sast-findings-table th:nth-child(1),
+.sast-findings-table td:nth-child(1) {
+  width: 24mm;
+}
+
+.sast-findings-table th:nth-child(2),
+.sast-findings-table td:nth-child(2) {
+  text-align: center;
+  width: 30mm;
+}
+
+.sast-findings-table th:nth-child(4),
+.sast-findings-table td:nth-child(4),
+.sast-findings-table th:nth-child(8),
+.sast-findings-table td:nth-child(8) {
+  text-align: center;
+  width: 12mm;
+}
+
+.sast-findings-table th:nth-child(7),
+.sast-findings-table td:nth-child(7) {
+  width: 34mm;
 }
 
 .mono {
