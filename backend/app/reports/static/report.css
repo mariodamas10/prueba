@@ -2,8 +2,20 @@
   size: A4;
   margin: 42mm 14mm 18mm;
 
-  @top-center {
-    content: element(page-header);
+  @top-left {
+    content: element(page-logo);
+    vertical-align: top;
+    width: 34mm;
+  }
+
+  @top-right {
+    color: #57606a;
+    content: "CONFIDENCIAL";
+    font-size: 8.5pt;
+    letter-spacing: .03em;
+    padding-top: 10mm;
+    text-align: right;
+    vertical-align: top;
   }
 
   @bottom-left {
@@ -30,7 +42,6 @@
 
   @top-left { content: none; }
   @top-right { content: none; }
-  @top-center { content: none; }
   @bottom-left { content: none; }
   @bottom-center { content: none; }
   @bottom-right { content: none; }
@@ -218,27 +229,16 @@ main {
   string-set: report-ref attr(data-reference);
 }
 
-.page-header {
-  position: running(page-header);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 181mm;
-  height: 16mm;
-  padding-top: 6mm;
+.page-logo {
+  position: running(page-logo);
+  margin-left: -5mm;
+  padding-top: 7mm;
 }
 
-.page-header img {
+.page-logo img {
   display: block;
   width: 22mm;
   height: auto;
-}
-
-.page-header span {
-  color: #57606a;
-  font-size: 8.5pt;
-  letter-spacing: .03em;
-  text-transform: uppercase;
 }
 
 .toc-page {
