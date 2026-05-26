@@ -87,6 +87,23 @@
   font-size: 24px;
 }
 
+.progressTrack {
+  height: 7px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  background: var(--sev-high);
+}
+
+.progressSuccess span {
+  background: var(--ok);
+}
+
 .capAction {
   display: inline-flex;
   align-items: center;

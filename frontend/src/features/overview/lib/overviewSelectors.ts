@@ -1,37 +1,23 @@
-import { Bug, Code2, FileWarning, KeyRound, Package, Shield, Zap } from "lucide-react";
+import { Code2, FileWarning, KeyRound, Package, Shield, Zap } from "lucide-react";
 import type {
-  ComponentInventorySummary,
-  ExecutionOverview,
-  FuzzingSummary,
-  HardeningSummary,
-  SastSummary,
-  ScaSummary,
-  SecretSummary,
-} from "../../../types/api";
-import type { CapabilityCardProps } from "../CapabilityCard";
+  OverviewCapability,
+  OverviewData,
+  OverviewNavigation,
+  OverviewRiskItem,
+  OverviewTechniqueItem,
+  OverviewTotals,
+} from "./overviewTypes";
 
 const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, negligible: 0 };
 
-export interface OverviewData {
-  overview: ExecutionOverview;
-  sast: SastSummary | null;
-  sca: ScaSummary | null;
-  secrets: SecretSummary | null;
-  components: ComponentInventorySummary | null;
-  fuzzing: FuzzingSummary | null;
-  hardening: HardeningSummary | null;
-}
-
-export interface OverviewTotals {
-  totalFindings: number;
-  critical: number;
-  high: number;
-  newFindings: number;
-  persistent: number;
-  fixed: number;
-  componentsWithCve: number;
-  fuzzingCrashes: number;
-}
+const techniqueColors = {
+  sast: "#83B3B5",
+  sca: "#76AAFF",
+  secrets: "#F2A042",
+  fuzzing: "#7FB3D5",
+  hardening: "#9D85D5",
+  sbom: "#D0AE63",
+};
 
 export function mergeSeverity(data: OverviewData): Record<string, number> {
   const sastCounts = data.sast?.by_severity || data.overview.sast_by_severity || EMPTY_SEVERITY;
@@ -68,13 +54,8 @@ export function buildOverviewTotals(data: OverviewData): OverviewTotals {
 
 export function buildOverviewCapabilities(
   data: OverviewData,
-  onNavigateSast: () => void,
-  onNavigateSecrets: () => void,
-  onNavigateSbom: () => void,
-  onNavigateSca: () => void,
-  onNavigateFuzzing: () => void,
-  onNavigateHardening: () => void,
-): Array<CapabilityCardProps & { id: string }> {
+  navigation: OverviewNavigation,
+): Array<OverviewCapability & { id: string }> {
   const sastCounts = data.sast?.by_severity || data.overview.sast_by_severity;
   const scaCounts = data.sca?.by_severity || data.overview.sca_by_severity;
   const secretTotal = data.secrets?.totals.findings ?? data.overview.totals.secret_findings;
@@ -87,25 +68,25 @@ export function buildOverviewCapabilities(
     {
       id: "sast",
       title: "SAST",
-      subtitle: "Analisis estatico de codigo",
+      subtitle: "Análisis estático de código",
       icon: Code2,
       tools: ["CodeQL", "Coverity"],
       total: data.sast?.totals.findings ?? data.overview.totals.sast_findings,
       valueLabel: "hallazgos",
       counts: sastCounts,
       meta: [
-        `${sastCounts.critical || 0} criticos`,
+        `${sastCounts.critical || 0} críticos`,
         `${sastCounts.high || 0} altos`,
         `${data.sast?.metrics.new ?? 0} nuevos`,
       ],
       highlighted: (sastCounts.critical || 0) > 0,
       actionLabel: "Ver SAST",
-      onOpen: onNavigateSast,
+      onOpen: navigation.sast,
     },
     {
       id: "secrets",
       title: "Secretos",
-      subtitle: "Deteccion de credenciales",
+      subtitle: "Detección de credenciales",
       icon: KeyRound,
       tools: ["Gitleaks"],
       total: secretTotal,
@@ -118,7 +99,7 @@ export function buildOverviewCapabilities(
       ],
       highlighted: secretTotal > 0,
       actionLabel: "Ver Secretos",
-      onOpen: onNavigateSecrets,
+      onOpen: navigation.secrets,
     },
     {
       id: "sca",
@@ -127,16 +108,16 @@ export function buildOverviewCapabilities(
       icon: FileWarning,
       tools: ["Grype", "OWASP DC", "EMBA"],
       total: data.sca?.totals.findings ?? data.overview.totals.sca_findings,
-      valueLabel: "CVEs correladas",
+      valueLabel: "vulnerabilidades correlacionadas",
       counts: scaCounts,
       meta: [
-        `${data.overview.totals.vulnerabilities} CVEs`,
+        `${data.overview.totals.vulnerabilities} CVE`,
         `${data.components?.components_with_cve ?? 0} componentes con CVE`,
         `${data.sca?.metrics.new ?? 0} nuevas`,
       ],
       highlighted: (scaCounts.critical || 0) > 0,
       actionLabel: "Ver SCA",
-      onOpen: onNavigateSca,
+      onOpen: navigation.sca,
     },
     {
       id: "sbom",
@@ -152,26 +133,12 @@ export function buildOverviewCapabilities(
         `${data.components?.coverage_percent ?? 0}% cobertura`,
       ],
       actionLabel: "Ver SBOM",
-      onOpen: onNavigateSbom,
-    },
-    {
-      id: "sanitizers",
-      title: "Sanitizers",
-      subtitle: "Errores dinamicos",
-      icon: Bug,
-      tools: ["ASan", "UBSan", "MSan"],
-      total: fuzzingCrashes,
-      valueLabel: "crashes",
-      counts: { ...EMPTY_SEVERITY, critical: fuzzingCrashes },
-      meta: [`${fuzzingHarnesses} harnesses`, "evidencia en fuzzing"],
-      highlighted: fuzzingCrashes > 0,
-      actionLabel: "Ver Fuzzing",
-      onOpen: onNavigateFuzzing,
+      onOpen: navigation.sbom,
     },
     {
       id: "fuzzing",
       title: "Fuzzing",
-      subtitle: "Pruebas por mutacion",
+      subtitle: "Pruebas por mutación",
       icon: Zap,
       tools: data.fuzzing?.tools?.length ? data.fuzzing.tools : ["libFuzzer"],
       total: fuzzingHarnesses,
@@ -189,7 +156,7 @@ export function buildOverviewCapabilities(
       ],
       highlighted: fuzzingCrashes > 0,
       actionLabel: "Ver Fuzzing",
-      onOpen: onNavigateFuzzing,
+      onOpen: navigation.fuzzing,
     },
     {
       id: "hardening",
@@ -198,11 +165,10 @@ export function buildOverviewCapabilities(
       icon: Shield,
       tools: data.hardening?.tools?.length ? data.hardening.tools : ["checksec"],
       total: hardeningScore,
-      valueLabel: "score /100",
-      counts: {
-        ...EMPTY_SEVERITY,
-        high: data.hardening?.failed ?? 0,
-        low: data.hardening?.passed ?? 0,
+      valueLabel: "puntuación / 100",
+      progress: {
+        value: hardeningScore,
+        tone: hardeningScore >= 100 ? "success" : "warning",
       },
       meta: [
         `${hardeningTotal} binarios`,
@@ -211,65 +177,153 @@ export function buildOverviewCapabilities(
       ],
       highlighted: (data.hardening?.failed ?? 0) > 0,
       actionLabel: "Ver Hardening",
-      onOpen: onNavigateHardening,
+      onOpen: navigation.hardening,
     },
   ];
 }
 
-export function buildTechniqueDistribution(data: OverviewData) {
+export function buildTechniqueDistribution(data: OverviewData): OverviewTechniqueItem[] {
   const items = [
-    { label: "SAST", value: data.sast?.totals.findings ?? data.overview.totals.sast_findings, sub: "codigo" },
-    { label: "SCA", value: data.sca?.totals.findings ?? data.overview.totals.sca_findings, sub: "dependencias" },
-    { label: "Secretos", value: data.secrets?.totals.findings ?? data.overview.totals.secret_findings, sub: "credenciales" },
-    { label: "Fuzzing", value: data.fuzzing?.total_crashes ?? data.overview.totals.fuzzing_crashes, sub: "crashes" },
-    { label: "Hardening", value: data.hardening?.failed ?? 0, sub: "binarios a revisar" },
+    {
+      key: "sast",
+      label: "SAST",
+      value: data.sast?.totals.findings ?? data.overview.totals.sast_findings,
+      color: techniqueColors.sast,
+    },
+    {
+      key: "sca",
+      label: "SCA",
+      value: data.sca?.totals.findings ?? data.overview.totals.sca_findings,
+      color: techniqueColors.sca,
+    },
+    {
+      key: "secrets",
+      label: "Secretos",
+      value: data.secrets?.totals.findings ?? data.overview.totals.secret_findings,
+      color: techniqueColors.secrets,
+    },
+    {
+      key: "fuzzing",
+      label: "Fuzzing",
+      value: data.fuzzing?.total_crashes ?? data.overview.totals.fuzzing_crashes,
+      color: techniqueColors.fuzzing,
+    },
+    {
+      key: "hardening",
+      label: "Hardening",
+      value: data.hardening?.failed ?? 0,
+      color: techniqueColors.hardening,
+    },
+    {
+      key: "sbom",
+      label: "SBOM",
+      value: data.components?.components_with_cve ?? 0,
+      color: techniqueColors.sbom,
+    },
   ];
 
   return items.filter((item) => item.value > 0);
 }
 
-export function buildAttentionItems(data: OverviewData) {
-  const totals = buildOverviewTotals(data);
-  return [
-    { label: "Criticos", value: totals.critical, sub: "SAST, SCA y crashes" },
-    { label: "Altos", value: totals.high, sub: "SAST y SCA" },
-    { label: "Secretos activos", value: data.secrets?.totals.active ?? data.overview.totals.secret_findings, sub: "credenciales pendientes" },
-    { label: "Componentes con CVE", value: totals.componentsWithCve, sub: "inventario SBOM" },
-    { label: "Hardening a revisar", value: data.hardening?.failed ?? 0, sub: "binarios no conformes" },
-  ].filter((item) => item.value > 0);
+export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
+  const scaItems = data.scaPriority
+    .filter((finding) => isActiveFinding(finding.status))
+    .map((finding) => ({
+      key: `sca-${finding.id}`,
+      kind: "PKG" as const,
+      title: `${finding.component.name}${finding.component.version ? ` ${finding.component.version}` : ""}`,
+      meta: `${finding.vulnerability.vulnerability_id} · ${severityLabel(finding.reported_severity)}`,
+      value: riskValueFromCvss(finding.vulnerability.cvss_score, finding.reported_severity),
+      color: techniqueColors.sca,
+    }));
+
+  const crashItems = data.fuzzingCrashes.map((crash) => ({
+    key: `crash-${crash.id}`,
+    kind: "CRASH" as const,
+    title: crash.harness_name,
+    meta: `${crash.crash_type}${crash.sanitizer ? ` · ${crash.sanitizer}` : ""}`,
+    value: 100,
+    color: techniqueColors.fuzzing,
+  }));
+
+  const sastItems = data.sastCritical
+    .filter((finding) => isActiveFinding(finding.status))
+    .map((finding) => ({
+      key: `sast-${finding.id}`,
+      kind: "SAST" as const,
+      title: finding.rule_name || finding.rule_id,
+      meta: finding.cwe_ids || finding.tool_name,
+      value: riskValueFromCvss(finding.security_severity, finding.severity),
+      color: techniqueColors.sast,
+    }));
+
+  const hardeningItem =
+    (data.hardening?.failed ?? 0) > 0
+      ? [
+          {
+            key: "hardening-failed",
+            kind: "BIN" as const,
+            title: "Binarios sin endurecimiento completo",
+            meta: `${data.hardening?.failed ?? 0} no conformes`,
+            value: Math.max(45, 100 - Math.round(data.hardening?.score ?? 0)),
+            color: techniqueColors.hardening,
+          },
+        ]
+      : [];
+
+  return [...scaItems, ...crashItems, ...sastItems, ...hardeningItem]
+    .sort((left, right) => right.value - left.value)
+    .slice(0, 6);
 }
 
-export function buildOverviewTrend(data: OverviewData) {
-  const pointsByDate = new Map<string, { sast: number; sca: number; secrets: number }>();
+export function buildSeverityTrend(data: OverviewData) {
+  const pointsByDate = new Map<string, { total: number; critical: number; high: number }>();
 
   for (const point of data.sast?.trend || []) {
-    pointsByDate.set(point.date, { ...(pointsByDate.get(point.date) || emptyTrendPoint()), sast: point.total });
+    const current = pointsByDate.get(point.date) || emptySeverityPoint();
+    pointsByDate.set(point.date, {
+      total: current.total + point.total,
+      critical: current.critical + point.critical,
+      high: current.high + point.high,
+    });
   }
   for (const point of data.sca?.trend || []) {
-    pointsByDate.set(point.date, { ...(pointsByDate.get(point.date) || emptyTrendPoint()), sca: point.total });
-  }
-  for (const point of data.secrets?.trend || []) {
-    pointsByDate.set(point.date, { ...(pointsByDate.get(point.date) || emptyTrendPoint()), secrets: point.total });
+    const current = pointsByDate.get(point.date) || emptySeverityPoint();
+    pointsByDate.set(point.date, {
+      total: current.total + point.total,
+      critical: current.critical + point.critical,
+      high: current.high + point.high,
+    });
   }
 
   if (pointsByDate.size === 0) {
+    const severity = mergeSeverity(data);
     pointsByDate.set("Actual", {
-      sast: data.overview.totals.sast_findings,
-      sca: data.overview.totals.sca_findings,
-      secrets: data.overview.totals.secret_findings,
+      total: severity.critical + severity.high + severity.medium + severity.low,
+      critical: severity.critical,
+      high: severity.high,
     });
   }
+
+  const currentSeverity = mergeSeverity(data);
+  const mediumLowTotal = Math.max(1, (currentSeverity.medium || 0) + (currentSeverity.low || 0));
+  const mediumRatio = (currentSeverity.medium || 0) / mediumLowTotal;
 
   const entries = Array.from(pointsByDate.entries())
     .sort(([left], [right]) => left.localeCompare(right))
     .slice(-8);
 
+  const remaining = entries.map(([, point]) => Math.max(0, point.total - point.critical - point.high));
+  const medium = remaining.map((value) => Math.round(value * mediumRatio));
+  const low = remaining.map((value, index) => Math.max(0, value - medium[index]));
+
   return {
     labels: entries.map(([date]) => formatTrendLabel(date)),
     series: [
-      { key: "SAST", color: "rgba(131,179,181,.62)", values: entries.map(([, point]) => point.sast) },
-      { key: "SCA", color: "rgba(118,170,255,.54)", values: entries.map(([, point]) => point.sca) },
-      { key: "Secretos", color: "rgba(242,160,66,.42)", values: entries.map(([, point]) => point.secrets) },
+      { key: "critical", color: "rgba(240,110,102,.62)", values: entries.map(([, point]) => point.critical) },
+      { key: "high", color: "rgba(242,160,66,.52)", values: entries.map(([, point]) => point.high) },
+      { key: "medium", color: "rgba(232,196,84,.38)", values: medium },
+      { key: "low", color: "rgba(127,179,213,.36)", values: low },
     ],
   };
 }
@@ -282,8 +336,8 @@ function sumMetrics(data: OverviewData, metric: "new" | "persistent" | "fixed"):
   );
 }
 
-function emptyTrendPoint() {
-  return { sast: 0, sca: 0, secrets: 0 };
+function emptySeverityPoint() {
+  return { total: 0, critical: 0, high: 0 };
 }
 
 function formatTrendLabel(value: string): string {
@@ -291,4 +345,24 @@ function formatTrendLabel(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("es-ES", { month: "2-digit", day: "2-digit" }).format(date);
+}
+
+function isActiveFinding(status: string): boolean {
+  return status !== "fixed" && status !== "false_positive";
+}
+
+function riskValueFromCvss(score: number | null | undefined, severity: string): number {
+  if (typeof score === "number") return Math.round(score * 10);
+  if (severity === "critical") return 92;
+  if (severity === "high") return 74;
+  if (severity === "medium") return 52;
+  return 32;
+}
+
+function severityLabel(severity: string): string {
+  if (severity === "critical") return "crítico";
+  if (severity === "high") return "alto";
+  if (severity === "medium") return "medio";
+  if (severity === "low") return "bajo";
+  return severity || "sin severidad";
 }

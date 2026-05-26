@@ -81,6 +81,11 @@
   color: var(--fg-muted);
 }
 
+.panelMeta {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -102,54 +107,157 @@
   border-radius: 50%;
 }
 
-.sastDot {
-  background: var(--brand-accent);
+.criticalDot {
+  background: var(--sev-critical);
 }
 
-.scaDot {
-  background: var(--brand-primary);
-}
-
-.secretDot {
+.highDot {
   background: var(--sev-high);
 }
 
-.attentionList {
+.mediumDot {
+  background: var(--sev-medium);
+}
+
+.lowDot {
+  background: var(--sev-low);
+}
+
+.donutGrid {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.donut {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  background: var(--donut);
+  border-radius: 50%;
+}
+
+.donut::after {
+  position: absolute;
+  inset: 25px;
+  content: "";
+  background: var(--surface);
+  border-radius: 50%;
+}
+
+.donut strong,
+.donut span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  text-align: center;
+}
+
+.donut strong {
+  align-self: end;
+  font-size: 26px;
+}
+
+.donut span {
+  align-self: start;
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.donutLegend,
+.riskList {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
 }
 
-.attentionItem {
+.donutLegend div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
-.attentionItem strong,
-.attentionItem span {
-  display: block;
+.donutLegend span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  color: var(--fg-2);
 }
 
-.attentionItem strong {
+.donutLegend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.donutLegend strong,
+.riskMeta b {
+  font-family: var(--font-mono);
+}
+
+.riskItem {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riskMeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.riskKind {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 1px 6px;
   color: var(--fg);
+  background: rgba(118, 170, 255, .18);
+  border: 1px solid rgba(118, 170, 255, .24);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
-.attentionItem span,
+.riskMeta strong,
+.riskMeta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.riskMeta small,
 .emptyInline {
   color: var(--fg-muted);
 }
 
-.attentionItem b {
-  flex: none;
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 16px;
+.riskMeta b {
+  font-size: 13px;
+}
+
+.riskTrack {
+  height: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.riskTrack span {
+  display: block;
+  height: 100%;
 }
 
 .emptyInline {
@@ -218,6 +326,10 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .donutGrid {
+    grid-template-columns: 1fr;
   }
 }
 

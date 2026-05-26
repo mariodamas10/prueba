@@ -12,6 +12,10 @@ export interface CapabilityCardProps {
   total: number;
   valueLabel?: string;
   counts?: Record<string, number>;
+  progress?: {
+    value: number;
+    tone?: "default" | "success" | "warning";
+  };
   meta: string[];
   actionLabel?: string;
   highlighted?: boolean;
@@ -26,6 +30,7 @@ export function CapabilityCard({
   total,
   valueLabel = "hallazgos",
   counts,
+  progress,
   meta,
   actionLabel,
   highlighted,
@@ -56,7 +61,13 @@ export function CapabilityCard({
         <strong>{formatNumber(total)}</strong>
         <span>{valueLabel}</span>
       </div>
-      {counts ? <SeverityBar counts={counts} /> : null}
+      {progress ? (
+        <div className={`${styles.progressTrack} ${progress.tone === "success" ? styles.progressSuccess : ""}`}>
+          <span style={{ width: `${Math.max(0, Math.min(100, progress.value))}%` }} />
+        </div>
+      ) : counts ? (
+        <SeverityBar counts={counts} />
+      ) : null}
       <div className={styles.capMeta}>
         {meta.map((item) => (
           <span key={item}>{item}</span>
