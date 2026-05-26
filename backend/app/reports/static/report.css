@@ -1,16 +1,13 @@
 @page {
   size: A4;
   margin: 42mm 14mm 18mm;
+  background-image: url("cipherbit-logo-small.png");
+  background-position: 14mm 12mm;
+  background-repeat: no-repeat;
+  background-size: 16mm auto;
 
   @top-left {
-    background-image: url("cipherbit-logo-small.png");
-    background-position: left top;
-    background-repeat: no-repeat;
-    background-size: 18mm auto;
-    content: "";
-    height: 7mm;
-    vertical-align: top;
-    width: 22mm;
+    content: none;
   }
 
   @top-right {
@@ -42,6 +39,7 @@
 
 @page cover {
   margin: 0;
+  background-image: none;
 
   @top-left { content: none; }
   @top-right { content: none; }
