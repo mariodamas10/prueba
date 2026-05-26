@@ -210,6 +210,7 @@ def render_template(template_name: str, context: dict[str, Any]) -> str:
             "fix": format_fix,
             "na": format_na,
             "percent": format_percent,
+            "reference_url": first_reference_url,
             "score": format_score,
             "severity": format_severity,
             "short_sha": short_sha,
@@ -276,6 +277,19 @@ def format_fix(finding: dict[str, Any]) -> str:
     if versions:
         return f"Sí: {versions}"
     return "Sí"
+
+
+def first_reference_url(vulnerability: dict[str, Any]) -> str | None:
+    references = vulnerability.get("reference_urls")
+    if isinstance(references, list):
+        return next((str(reference) for reference in references if reference), None)
+    if isinstance(references, dict):
+        for value in references.values():
+            if isinstance(value, str) and value:
+                return value
+            if isinstance(value, list):
+                return next((str(reference) for reference in value if reference), None)
+    return vulnerability.get("data_source_url")
 
 
 def format_status(value: str) -> str:

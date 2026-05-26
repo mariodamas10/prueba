@@ -3,10 +3,13 @@
   margin: 21mm 14mm 18mm;
 
   @top-left {
-    color: #00557c;
-    content: "Cipherbit - Informe SCA";
-    font-size: 8.5pt;
-    font-weight: 700;
+    background-image: url("cipherbit-logo-small.png");
+    background-position: left center;
+    background-repeat: no-repeat;
+    background-size: 29mm auto;
+    content: "";
+    height: 10mm;
+    width: 34mm;
   }
 
   @top-right {
@@ -64,7 +67,7 @@
 
 html {
   color: var(--ink);
-  font-family: "DejaVu Sans", Arial, sans-serif;
+  font-family: "Times New Roman", Times, serif;
   font-size: 10pt;
   line-height: 1.42;
 }
@@ -153,15 +156,15 @@ td {
 
 .cover-logo {
   position: absolute;
-  top: 20mm;
-  right: 22mm;
-  width: 46mm;
+  top: 11mm;
+  right: 11mm;
+  width: 45mm;
   z-index: 1;
 }
 
 .cover-content {
   position: absolute;
-  top: 112mm;
+  bottom: 10mm;
   left: 24mm;
   right: 28mm;
   z-index: 1;
@@ -225,6 +228,18 @@ main {
 }
 
 .toc-page {
+  break-after: page;
+}
+
+.context-bundle-page {
+  break-after: page;
+}
+
+.context-bundle-page article {
+  margin-bottom: 8mm;
+}
+
+#summary {
   break-after: page;
 }
 
@@ -308,6 +323,14 @@ main {
   gap: 5mm;
 }
 
+.component-section {
+  break-before: page;
+}
+
+#findings .component-section:first-of-type {
+  break-before: auto;
+}
+
 .component-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 64mm;
@@ -360,22 +383,22 @@ main {
   font-size: 7.8pt;
 }
 
-.findings-table th:nth-child(1),
-.findings-table td:nth-child(1) {
-  width: 17mm;
-}
-
+.findings-table th:nth-child(3),
+.findings-table td:nth-child(3),
 .findings-table th:nth-child(4),
-.findings-table td:nth-child(4),
-.findings-table th:nth-child(5),
-.findings-table td:nth-child(5) {
+.findings-table td:nth-child(4) {
   text-align: right;
   width: 19mm;
 }
 
 .mono {
-  font-family: "DejaVu Sans Mono", monospace;
+  font-family: "Times New Roman", Times, serif;
   font-size: .93em;
+}
+
+a {
+  color: var(--brand);
+  text-decoration: underline;
 }
 
 .breakable {

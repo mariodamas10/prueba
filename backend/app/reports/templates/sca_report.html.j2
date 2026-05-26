@@ -44,98 +44,100 @@
         </ol>
       </section>
 
-      <section id="execution-context">
-        <h2>Contexto de ejecución</h2>
-        <table class="metadata-table">
-          <tbody>
-            <tr>
-              <th>Proyecto</th>
-              <td>{{ execution.project_name }}</td>
-              <th>Execution ID</th>
-              <td>{{ execution.id }}</td>
-            </tr>
-            <tr>
-              <th>Build</th>
-              <td>{{ execution.build_number | na }}</td>
-              <th>Pipeline</th>
-              <td>{{ execution.pipeline_id | na }}</td>
-            </tr>
-            <tr>
-              <th>Rama</th>
-              <td>{{ execution.branch | na }}</td>
-              <th>Commit</th>
-              <td>{{ execution.commit_sha | short_sha }}</td>
-            </tr>
-            <tr>
-              <th>Tipo</th>
-              <td>{{ execution.execution_type }}</td>
-              <th>Estado</th>
-              <td>{{ execution.status }}</td>
-            </tr>
-            <tr>
-              <th>Inicio</th>
-              <td>{{ execution.started_at | datetime }}</td>
-              <th>Fin</th>
-              <td>{{ execution.finished_at | datetime }}</td>
-            </tr>
-            <tr>
-              <th>Tool runs</th>
-              <td>{{ execution.tool_runs_count }}</td>
-              <th>Artefactos</th>
-              <td>{{ execution.artifacts_count }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <section class="context-bundle-page">
+        <article id="execution-context">
+          <h2>Contexto de ejecución</h2>
+          <table class="metadata-table">
+            <tbody>
+              <tr>
+                <th>Proyecto</th>
+                <td>{{ execution.project_name }}</td>
+                <th>Execution ID</th>
+                <td>{{ execution.id }}</td>
+              </tr>
+              <tr>
+                <th>Build</th>
+                <td>{{ execution.build_number | na }}</td>
+                <th>Pipeline</th>
+                <td>{{ execution.pipeline_id | na }}</td>
+              </tr>
+              <tr>
+                <th>Rama</th>
+                <td>{{ execution.branch | na }}</td>
+                <th>Commit</th>
+                <td>{{ execution.commit_sha | short_sha }}</td>
+              </tr>
+              <tr>
+                <th>Tipo</th>
+                <td>{{ execution.execution_type }}</td>
+                <th>Estado</th>
+                <td>{{ execution.status }}</td>
+              </tr>
+              <tr>
+                <th>Inicio</th>
+                <td>{{ execution.started_at | datetime }}</td>
+                <th>Fin</th>
+                <td>{{ execution.finished_at | datetime }}</td>
+              </tr>
+              <tr>
+                <th>Tool runs</th>
+                <td>{{ execution.tool_runs_count }}</td>
+                <th>Artefactos</th>
+                <td>{{ execution.artifacts_count }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
 
-      <section id="vulnerability-bundle">
-        <h2>Vulnerability bundle</h2>
-        {% if bundle %}
-        <table class="metadata-table">
-          <tbody>
-            <tr>
-              <th>Nombre</th>
-              <td>{{ bundle.bundle_name }}</td>
-              <th>Versión</th>
-              <td>{{ bundle.bundle_version }}</td>
-            </tr>
-            <tr>
-              <th>Generado</th>
-              <td>{{ bundle.generated_at | datetime }}</td>
-              <th>Importado</th>
-              <td>{{ bundle.imported_at | datetime }}</td>
-            </tr>
-            <tr>
-              <th>Válido hasta</th>
-              <td>{{ bundle.valid_until | datetime }}</td>
-              <th>Estado</th>
-              <td>{{ bundle.status }}</td>
-            </tr>
-            <tr>
-              <th>Firma verificada</th>
-              <td>{{ bundle.signature_verified | yesno }}</td>
-              <th>Origen</th>
-              <td>{{ bundle.source_host_label }}</td>
-            </tr>
-            <tr>
-              <th>Método de importación</th>
-              <td>{{ bundle.import_method | na }}</td>
-              <th>Metadata path</th>
-              <td>{{ bundle.metadata_path | na }}</td>
-            </tr>
-            <tr>
-              <th>SHA-256</th>
-              <td colspan="3" class="mono breakable">{{ bundle.sha256 }}</td>
-            </tr>
-            <tr>
-              <th>Notas</th>
-              <td colspan="3">{{ bundle.notes | na }}</td>
-            </tr>
-          </tbody>
-        </table>
-        {% else %}
-          <p class="empty">La ejecución no tiene vulnerability bundle asociado.</p>
-        {% endif %}
+        <article id="vulnerability-bundle">
+          <h2>Vulnerability bundle</h2>
+          {% if bundle %}
+          <table class="metadata-table">
+            <tbody>
+              <tr>
+                <th>Nombre</th>
+                <td>{{ bundle.bundle_name }}</td>
+                <th>Versión</th>
+                <td>{{ bundle.bundle_version }}</td>
+              </tr>
+              <tr>
+                <th>Generado</th>
+                <td>{{ bundle.generated_at | datetime }}</td>
+                <th>Importado</th>
+                <td>{{ bundle.imported_at | datetime }}</td>
+              </tr>
+              <tr>
+                <th>Válido hasta</th>
+                <td>{{ bundle.valid_until | datetime }}</td>
+                <th>Estado</th>
+                <td>{{ bundle.status }}</td>
+              </tr>
+              <tr>
+                <th>Firma verificada</th>
+                <td>{{ bundle.signature_verified | yesno }}</td>
+                <th>Origen</th>
+                <td>{{ bundle.source_host_label }}</td>
+              </tr>
+              <tr>
+                <th>Método de importación</th>
+                <td>{{ bundle.import_method | na }}</td>
+                <th>Metadata path</th>
+                <td>{{ bundle.metadata_path | na }}</td>
+              </tr>
+              <tr>
+                <th>SHA-256</th>
+                <td colspan="3" class="mono breakable">{{ bundle.sha256 }}</td>
+              </tr>
+              <tr>
+                <th>Notas</th>
+                <td colspan="3">{{ bundle.notes | na }}</td>
+              </tr>
+            </tbody>
+          </table>
+          {% else %}
+            <p class="empty">La ejecución no tiene vulnerability bundle asociado.</p>
+          {% endif %}
+        </article>
       </section>
 
       <section id="summary">
@@ -207,7 +209,6 @@
       </section>
 
       <section id="findings">
-        <h2>Hallazgos por librería y versión</h2>
         {% if component_groups %}
           {% for group in component_groups %}
           <article id="{{ group.id }}" class="component-section">
@@ -243,7 +244,6 @@
             <table class="findings-table">
               <thead>
                 <tr>
-                  <th>Versión</th>
                   <th>CVE</th>
                   <th>Severity</th>
                   <th>CVSS</th>
@@ -254,9 +254,15 @@
               </thead>
               <tbody>
                 {% for finding in group.findings %}
+                {% set ref_url = finding.vulnerability | reference_url %}
                 <tr>
-                  <td>{{ finding.component.version | na }}</td>
-                  <td class="mono">{{ finding.vulnerability.vulnerability_id }}</td>
+                  <td class="mono">
+                    {% if ref_url %}
+                    <a href="{{ ref_url }}">{{ finding.vulnerability.vulnerability_id }}</a>
+                    {% else %}
+                    {{ finding.vulnerability.vulnerability_id }}
+                    {% endif %}
+                  </td>
                   <td><span class="pill severity-{{ finding.reported_severity }}">{{ finding.reported_severity | severity }}</span></td>
                   <td>{{ finding.vulnerability.cvss_score | score }}</td>
                   <td>{{ finding.vulnerability.epss_score | percent }}</td>
