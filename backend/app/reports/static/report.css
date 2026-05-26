@@ -4,7 +4,7 @@
 
   @top-left {
     color: #00557c;
-    content: "CipherBit - Informe SCA";
+    content: "Cipherbit - Informe SCA";
     font-size: 8.5pt;
     font-weight: 700;
   }
@@ -24,13 +24,13 @@
 
   @bottom-center {
     color: #57606a;
-    content: "CipherBit";
+    content: "Cipherbit";
     font-size: 8pt;
   }
 
   @bottom-right {
     color: #57606a;
-    content: "Pagina " counter(page) " de " counter(pages);
+    content: "Página " counter(page) " de " counter(pages);
     font-size: 8pt;
   }
 }
@@ -80,7 +80,7 @@ h3 {
 }
 
 h2 {
-  margin: 0 0 9mm;
+  margin: 0 0 5mm;
   font-size: 18pt;
   string-set: report-ref attr(data-reference);
 }
@@ -92,13 +92,13 @@ h3 {
 
 section {
   break-after: auto;
-  margin-bottom: 9mm;
+  margin-bottom: 5mm;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0 0 7mm;
+  margin: 0 0 4mm;
   font-size: 8.7pt;
 }
 
@@ -120,7 +120,7 @@ tr {
 
 th,
 td {
-  padding: 6px 7px;
+  padding: 4px 6px;
   border: 1px solid var(--line);
   vertical-align: top;
 }
@@ -153,9 +153,9 @@ td {
 
 .cover-logo {
   position: absolute;
-  right: 26mm;
-  bottom: 28mm;
-  width: 52mm;
+  top: 20mm;
+  right: 22mm;
+  width: 46mm;
   z-index: 1;
 }
 
@@ -191,7 +191,7 @@ td {
 
 .subtitle {
   max-width: 126mm;
-  margin: 5mm 0 12mm;
+  margin: 5mm 0 9mm;
   color: var(--muted);
   font-size: 13pt;
 }
@@ -264,7 +264,7 @@ main {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 3mm;
-  margin-bottom: 7mm;
+  margin-bottom: 4mm;
 }
 
 .metric-grid article {
@@ -308,17 +308,12 @@ main {
   gap: 5mm;
 }
 
-.component-section {
-  break-before: page;
-}
-
 .component-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8mm;
-  margin-bottom: 4mm;
-  padding: 4mm;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64mm;
+  gap: 5mm;
+  margin-bottom: 2mm;
+  padding: 3mm;
   background: var(--soft);
   border: 1px solid var(--line);
 }
@@ -326,13 +321,26 @@ main {
 .component-version {
   margin: 1.5mm 0 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.component-version span {
+  display: block;
+  margin-top: 1mm;
 }
 
 .component-header dl {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 4mm;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2mm;
   margin: 0;
+}
+
+.component-header dl div {
+  min-width: 0;
+  padding: 2mm;
+  background: white;
+  border: 1px solid var(--line);
 }
 
 .component-header dt {
@@ -345,6 +353,7 @@ main {
 .component-header dd {
   margin: 1mm 0 0;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .findings-table {
@@ -391,7 +400,8 @@ main {
 
 .pill {
   display: inline-block;
-  min-width: 18mm;
+  max-width: 100%;
+  min-width: 14mm;
   padding: 2px 5px;
   color: white;
   border-radius: 2px;

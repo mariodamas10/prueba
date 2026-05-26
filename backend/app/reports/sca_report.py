@@ -36,7 +36,7 @@ STATUS_LABELS = {
 }
 
 SEVERITY_LABELS = {
-    "critical": "Critica",
+    "critical": "Crítica",
     "high": "Alta",
     "medium": "Media",
     "low": "Baja",
@@ -63,7 +63,7 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
     return {
         "report": {
             "title": "Informe SCA",
-            "subtitle": "Analisis de vulnerabilidades en componentes y dependencias",
+            "subtitle": "Análisis de vulnerabilidades en componentes y dependencias",
             "classification": "Confidencial",
             "reference": build_report_reference(execution),
             "generated_at": datetime.now(UTC),
@@ -96,7 +96,7 @@ def group_sca_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for finding in findings:
         component = finding["component"]
         name = component["name"] or "Componente desconocido"
-        version = component["version"] or "Sin version"
+        version = component["version"] or "Sin versión"
         grouped[(name, version)].append(finding)
 
     groups = []
@@ -108,6 +108,8 @@ def group_sca_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "id": f"component-{index}",
                 "name": name,
                 "version": version,
+                "cpe": first_present(items, "cpe"),
+                "purl": first_present(items, "purl"),
                 "total": len(items),
                 "highest_severity": highest_severity(items),
                 "fix_available": sum(1 for item in items if item["fix_available"]),
@@ -134,10 +136,10 @@ def group_sca_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def build_toc(groups: list[dict[str, Any]]) -> list[dict[str, str]]:
     entries = [
-        {"href": "#execution-context", "label": "Contexto de ejecucion"},
+        {"href": "#execution-context", "label": "Contexto de ejecución"},
         {"href": "#vulnerability-bundle", "label": "Vulnerability bundle"},
         {"href": "#summary", "label": "Resumen SCA"},
-        {"href": "#findings", "label": "Hallazgos por libreria y version"},
+        {"href": "#findings", "label": "Hallazgos por librería y versión"},
     ]
     entries.extend(
         {
@@ -156,6 +158,14 @@ def ordered_count_items(
 ) -> list[dict[str, Any]]:
     keys = sorted(counts, key=lambda key: (order.get(key, 99), key))
     return [{"key": key, "label": labels.get(key, key), "value": counts[key]} for key in keys]
+
+
+def first_present(findings: list[dict[str, Any]], key: str) -> Any:
+    for finding in findings:
+        value = finding["component"].get(key)
+        if value:
+            return value
+    return None
 
 
 def finding_sort_key(finding: dict[str, Any]) -> tuple[int, str]:
@@ -256,7 +266,7 @@ def format_percent(value: Any) -> str:
 
 
 def format_yes_no(value: Any) -> str:
-    return "Si" if value else "No"
+    return "Sí" if value else "No"
 
 
 def format_fix(finding: dict[str, Any]) -> str:
@@ -264,8 +274,8 @@ def format_fix(finding: dict[str, Any]) -> str:
         return "No"
     versions = finding.get("fix_versions")
     if versions:
-        return f"Si: {versions}"
-    return "Si"
+        return f"Sí: {versions}"
+    return "Sí"
 
 
 def format_status(value: str) -> str:

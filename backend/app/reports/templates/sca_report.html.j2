@@ -8,7 +8,7 @@
   <body>
     <section class="cover">
       <img class="cover-art" src="static/cipherbit-cover.jpg" alt="" />
-      <img class="cover-logo" src="static/cipherbit-logo.png" alt="CipherBit" />
+      <img class="cover-logo" src="static/cipherbit-logo.png" alt="Cipherbit" />
       <div class="cover-content">
         <p class="classification">{{ report.classification }}</p>
         <h1>{{ report.title }}</h1>
@@ -36,7 +36,7 @@
 
     <main data-reference="{{ report.reference }}">
       <section class="toc-page">
-        <h2>Indice</h2>
+        <h2>Índice</h2>
         <ol class="toc">
           {% for item in toc %}
           <li><a href="{{ item.href }}">{{ item.label }}</a></li>
@@ -45,7 +45,7 @@
       </section>
 
       <section id="execution-context">
-        <h2>Contexto de ejecucion</h2>
+        <h2>Contexto de ejecución</h2>
         <table class="metadata-table">
           <tbody>
             <tr>
@@ -96,7 +96,7 @@
             <tr>
               <th>Nombre</th>
               <td>{{ bundle.bundle_name }}</td>
-              <th>Version</th>
+              <th>Versión</th>
               <td>{{ bundle.bundle_version }}</td>
             </tr>
             <tr>
@@ -106,7 +106,7 @@
               <td>{{ bundle.imported_at | datetime }}</td>
             </tr>
             <tr>
-              <th>Valido hasta</th>
+              <th>Válido hasta</th>
               <td>{{ bundle.valid_until | datetime }}</td>
               <th>Estado</th>
               <td>{{ bundle.status }}</td>
@@ -118,7 +118,7 @@
               <td>{{ bundle.source_host_label }}</td>
             </tr>
             <tr>
-              <th>Metodo importacion</th>
+              <th>Método de importación</th>
               <td>{{ bundle.import_method | na }}</td>
               <th>Metadata path</th>
               <td>{{ bundle.metadata_path | na }}</td>
@@ -134,7 +134,7 @@
           </tbody>
         </table>
         {% else %}
-        <p class="empty">La ejecucion no tiene vulnerability bundle asociado.</p>
+          <p class="empty">La ejecución no tiene vulnerability bundle asociado.</p>
         {% endif %}
       </section>
 
@@ -146,11 +146,11 @@
             <strong>{{ summary.total_findings }}</strong>
           </article>
           <article>
-            <span>Librerias afectadas</span>
+            <span>Librerías afectadas</span>
             <strong>{{ summary.affected_components }}</strong>
           </article>
           <article>
-            <span>Criticos</span>
+            <span>Críticos</span>
             <strong class="severity-critical">{{ summary.critical }}</strong>
           </article>
           <article>
@@ -207,15 +207,22 @@
       </section>
 
       <section id="findings">
-        <h2>Hallazgos por libreria y version</h2>
+        <h2>Hallazgos por librería y versión</h2>
         {% if component_groups %}
           {% for group in component_groups %}
           <article id="{{ group.id }}" class="component-section">
             <header class="component-header">
               <div>
-                <p class="eyebrow">Libreria</p>
+                <p class="eyebrow">Librería</p>
                 <h3>{{ group.name }}</h3>
-                <p class="component-version">Version: {{ group.version }}</p>
+                <p class="component-version">
+                  <strong>Versión:</strong> {{ group.version }}
+                  {% if group.cpe %}
+                  <span><strong>CPE:</strong> <span class="mono breakable">{{ group.cpe }}</span></span>
+                  {% elif group.purl %}
+                  <span><strong>PURL:</strong> <span class="mono breakable">{{ group.purl }}</span></span>
+                  {% endif %}
+                </p>
               </div>
               <dl>
                 <div>
@@ -223,7 +230,7 @@
                   <dd>{{ group.total }}</dd>
                 </div>
                 <div>
-                  <dt>Max. severidad</dt>
+                  <dt>Máx. severidad</dt>
                   <dd><span class="pill severity-{{ group.highest_severity }}">{{ group.highest_severity | severity }}</span></dd>
                 </div>
                 <div>
@@ -236,7 +243,7 @@
             <table class="findings-table">
               <thead>
                 <tr>
-                  <th>Version</th>
+                  <th>Versión</th>
                   <th>CVE</th>
                   <th>Severity</th>
                   <th>CVSS</th>
@@ -262,7 +269,7 @@
           </article>
           {% endfor %}
         {% else %}
-          <p class="empty">No se han detectado hallazgos SCA para esta ejecucion.</p>
+          <p class="empty">No se han detectado hallazgos SCA para esta ejecución.</p>
         {% endif %}
       </section>
     </main>
