@@ -47,11 +47,11 @@ export function ScaPage({ execution, pendingFindingId, onPendingFindingHandled }
     if (!execution) return;
     setReportLoading(true);
     try {
-      const blob = await downloadScaReport(execution.id);
-      const url = window.URL.createObjectURL(blob);
+      const report = await downloadScaReport(execution.id);
+      const url = window.URL.createObjectURL(report.blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `sca-report-${execution.build_number ?? execution.id}.pdf`;
+      link.download = report.filename || `SCA_${execution.build_number ?? execution.id}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();

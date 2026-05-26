@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
+import re
+import unicodedata
 from typing import Any
 from uuid import UUID
 
@@ -51,6 +53,14 @@ def build_sca_report_pdf(db: Session, execution_id: UUID) -> bytes:
     context = build_sca_report_context(db, execution_id)
     html = render_template(SCA_TEMPLATE, context)
     return render_pdf(html)
+
+
+def build_sca_report_filename(execution: dict[str, Any], generated_at: datetime | None = None) -> str:
+    generated_at = generated_at or datetime.now(UTC)
+    project_name = safe_filename_part(execution.get("project_name") or "Proyecto")
+    build_number = safe_filename_part(execution.get("build_number") or "NA")
+    report_date = generated_at.strftime("%Y%m%d")
+    return f"{project_name}_SCA_{build_number}_{report_date}.pdf"
 
 
 def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
@@ -279,6 +289,13 @@ def build_report_reference(execution: dict[str, Any]) -> str:
     build = execution.get("build_number") or "NA"
     commit = short_sha(execution.get("commit_sha"))
     return f"SCA-{build}-{commit}"
+
+
+def safe_filename_part(value: Any) -> str:
+    normalized = unicodedata.normalize("NFKD", str(value))
+    ascii_value = normalized.encode("ascii", "ignore").decode("ascii")
+    safe_value = re.sub(r"[^A-Za-z0-9_-]+", "_", ascii_value).strip("_")
+    return safe_value or "NA"
 
 
 def render_template(template_name: str, context: dict[str, Any]) -> str:

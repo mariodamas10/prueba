@@ -351,7 +351,7 @@ export function getScaFindingHistory(
   );
 }
 
-export function downloadScaReport(executionId: string, options: RequestOptions = {}): Promise<Blob> {
+export function downloadScaReport(executionId: string, options: RequestOptions = {}) {
   return apiDownload(`/executions/${executionId}/reports/sca.pdf`, { signal: options.signal });
 }
 

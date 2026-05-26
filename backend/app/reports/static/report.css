@@ -4,20 +4,19 @@
 
   @top-left {
     background-image: url("cipherbit-logo-small.png");
-    background-position: left 13mm;
+    background-position: left top;
     background-repeat: no-repeat;
-    background-size: 27mm auto;
+    background-size: 18mm auto;
     content: "";
-    height: 10mm;
+    height: 7mm;
     vertical-align: top;
-    width: 34mm;
+    width: 22mm;
   }
 
   @top-right {
     color: #57606a;
     content: "Confidencial";
     font-size: 8.5pt;
-    padding-top: 13mm;
     text-transform: uppercase;
     vertical-align: top;
   }
@@ -206,14 +205,15 @@ td {
 
 .cover-meta {
   display: grid;
-  grid-template-columns: 36mm 1fr;
-  gap: 3mm 8mm;
+  gap: 3mm;
   max-width: 126mm;
   margin: 0;
 }
 
 .cover-meta div {
-  display: contents;
+  display: grid;
+  grid-template-columns: 36mm 1fr;
+  gap: 8mm;
 }
 
 .cover-meta dt {

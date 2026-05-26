@@ -1,6 +1,8 @@
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from app.reports.sca_report import (
+    build_sca_report_filename,
     build_component_summary_rows,
     components_without_findings,
     group_sca_findings,
@@ -81,3 +83,12 @@ def test_sca_report_displays_unknown_component_version_as_missing() -> None:
     assert components_without_findings(components, []) == [
         {"name": "zlib", "version": "(sin versión)"}
     ]
+
+
+def test_sca_report_filename_uses_project_build_and_date() -> None:
+    filename = build_sca_report_filename(
+        {"project_name": "Proyecto Demo", "build_number": 72},
+        generated_at=datetime(2026, 5, 26, tzinfo=UTC),
+    )
+
+    assert filename == "Proyecto_Demo_SCA_72_20260526.pdf"

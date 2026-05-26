@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.reports.sca_report import build_sca_report_pdf
+from app.repositories.execution_repository import ExecutionRepository
+from app.reports.sca_report import build_sca_report_filename, build_sca_report_pdf
 
 
 router = APIRouter(prefix="/executions")
@@ -18,6 +19,8 @@ def download_sca_report(
 ) -> Response:
     try:
         pdf = build_sca_report_pdf(db, execution_id)
+        execution = ExecutionRepository(db).get_execution_detail(execution_id)
+        filename = build_sca_report_filename(execution)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -25,6 +28,7 @@ def download_sca_report(
         content=pdf,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="sca-report-{execution_id}.pdf"',
+            "Access-Control-Expose-Headers": "Content-Disposition",
+            "Content-Disposition": f'attachment; filename="{filename}"',
         },
     )
