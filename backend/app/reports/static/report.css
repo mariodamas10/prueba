@@ -1,21 +1,9 @@
 @page {
   size: A4;
   margin: 42mm 14mm 18mm;
-  background-image: url("cipherbit-logo-small.png");
-  background-position: 14mm 12mm;
-  background-repeat: no-repeat;
-  background-size: 16mm auto;
 
-  @top-left {
-    content: none;
-  }
-
-  @top-right {
-    color: #57606a;
-    content: "Confidencial";
-    font-size: 8.5pt;
-    text-transform: uppercase;
-    vertical-align: top;
+  @top-center {
+    content: element(page-header);
   }
 
   @bottom-left {
@@ -39,10 +27,10 @@
 
 @page cover {
   margin: 0;
-  background-image: none;
 
   @top-left { content: none; }
   @top-right { content: none; }
+  @top-center { content: none; }
   @bottom-left { content: none; }
   @bottom-center { content: none; }
   @bottom-right { content: none; }
@@ -228,6 +216,29 @@ td {
 
 main {
   string-set: report-ref attr(data-reference);
+}
+
+.page-header {
+  position: running(page-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 181mm;
+  height: 16mm;
+  padding-top: 6mm;
+}
+
+.page-header img {
+  display: block;
+  width: 22mm;
+  height: auto;
+}
+
+.page-header span {
+  color: #57606a;
+  font-size: 8.5pt;
+  letter-spacing: .03em;
+  text-transform: uppercase;
 }
 
 .toc-page {
