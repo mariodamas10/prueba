@@ -284,7 +284,7 @@ main { string-set: report-ref attr(data-reference); }
 
 .page-logo {
   position: running(page-logo);
-  margin-left: -8mm;
+  margin-left: 6mm;
   padding-top: 9mm;
 }
 

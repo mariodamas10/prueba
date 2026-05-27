@@ -72,6 +72,11 @@
   border-color: #8DB8FF;
 }
 
+.btn:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+
 .btnGhost {
   color: var(--fg-2);
   background: var(--surface);
@@ -81,6 +86,68 @@
 .btnGhost:hover {
   color: var(--fg);
   background: var(--surface-2);
+}
+
+.exportMenu {
+  position: relative;
+}
+
+.exportToggle svg:last-child {
+  transition: transform .16s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.exportDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  min-width: 240px;
+  padding: 6px;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-l);
+}
+
+.exportItem {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  padding: 8px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  color: var(--fg-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.exportItem:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--surface-2);
+}
+
+.exportItem:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.exportItem span {
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 500;
 }
 
 .bell {
