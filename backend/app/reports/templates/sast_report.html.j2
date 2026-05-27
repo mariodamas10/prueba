@@ -40,15 +40,163 @@
 
     <main data-reference="{{ report.reference }}">
       <section class="toc-page">
+        <p class="eyebrow">Documento</p>
         <h2>Índice</h2>
-        <ol class="toc">
+        <ul class="toc">
           {% for item in toc %}
-          <li><a href="{{ item.href }}">{{ item.label }}</a></li>
+          <li class="toc-level-{{ item.level }}{% if item.appendix %} toc-appendix{% endif %}">
+            <span class="toc-num">{{ item.number }}</span>
+            <span class="toc-label"><a href="{{ item.href }}">{{ item.label }}</a></span>
+          </li>
           {% endfor %}
-        </ol>
+        </ul>
+      </section>
+
+      <section id="summary">
+        <p class="eyebrow">Sección 1</p>
+        <h2>Resumen ejecutivo</h2>
+
+        <div class="exec-narrative">{{ narrative | safe }}</div>
+
+        <div class="metric-hero">
+          <div class="metric-hero-head">
+            <div>
+              <div class="metric-hero-title">Riesgo agregado</div>
+              <div class="metric-hero-value">{{ summary.total_findings }}</div>
+            </div>
+            <div class="metric-hero-meta">
+              {{ summary.reported_findings }} hallazgo{{ '' if summary.reported_findings == 1 else 's' }} detallado{{ '' if summary.reported_findings == 1 else 's' }} en este informe
+            </div>
+          </div>
+
+          {% if severity_bar %}
+          <div class="severity-bar">
+            {% for seg in severity_bar %}
+            <div class="severity-bar-segment severity-{{ seg.key }}" style="flex: {{ seg.value }} 0 0;">
+              {% if seg.pct >= 8 %}{{ seg.value }}{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="severity-bar-legend">
+            {% for seg in severity_bar %}
+            <span class="legend-{{ seg.key }}">{{ seg.label }} <strong>{{ seg.value }}</strong></span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="metric-grid">
+          <article>
+            <span>Críticos</span>
+            <strong class="severity-critical">{{ summary.critical }}</strong>
+          </article>
+          <article>
+            <span>Altos</span>
+            <strong class="severity-high">{{ summary.high }}</strong>
+          </article>
+          <article>
+            <span>Medias</span>
+            <strong class="severity-medium">{{ summary.medium }}</strong>
+          </article>
+          <article>
+            <span>Abiertos</span>
+            <strong>{{ summary.active }}</strong>
+          </article>
+        </div>
+
+        <div class="summary-tables">
+          <table>
+            <caption>Severidad</caption>
+            <thead>
+              <tr>
+                <th>Severidad</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in severity_counts %}
+              <tr>
+                <td><span class="pill severity-{{ item.key }}">{{ item.label }}</span></td>
+                <td class="num">{{ item.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <table>
+            <caption>Estado</caption>
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in status_counts %}
+              <tr>
+                <td>{{ item.label }}</td>
+                <td class="num">{{ item.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="summary-section">
+          <h3>Guía de severidad y plazo máximo de análisis de impacto</h3>
+          <table class="legend-table">
+            <thead>
+              <tr>
+                <th>Attack potential values</th>
+                <th>Attack potential</th>
+                <th>Severity rating</th>
+                <th>Plazo máximo orientativo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in severity_legend %}
+              <tr>
+                <td>{{ item.range }}</td>
+                <td>{{ item.potential }}</td>
+                <td><span class="pill severity-{{ item.severity }}">{{ item.label }}</span></td>
+                <td>{{ item.timeframe }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="summary-section">
+          <h3>Cantidad de hallazgos por CWE</h3>
+          <table class="component-summary-table">
+            <thead>
+              <tr>
+                <th>CWE</th>
+                <th class="num">Críticos</th>
+                <th class="num">Altos</th>
+                <th class="num">Medias</th>
+                <th class="num">Bajas</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in cwe_summary_rows %}
+              <tr>
+                <td>{{ row.cwe }}</td>
+                <td class="num">{{ row.critical }}</td>
+                <td class="num">{{ row.high }}</td>
+                <td class="num">{{ row.medium }}</td>
+                <td class="num">{{ row.low }}</td>
+                <td class="num"><strong>{{ row.total }}</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section id="execution-context" class="context-bundle-page">
+        <p class="eyebrow">Sección 2</p>
         <h2>Contexto de ejecución</h2>
         <table class="metadata-table">
           <tbody>
@@ -92,139 +240,20 @@
         </table>
       </section>
 
-      <section id="summary">
-        <h2>Resumen SAST</h2>
-        <div class="metric-grid">
-          <article>
-            <span>Hallazgos</span>
-            <strong>{{ summary.total_findings }}</strong>
-          </article>
-          <article>
-            <span>Reportados</span>
-            <strong>{{ summary.reported_findings }}</strong>
-          </article>
-          <article>
-            <span>Críticos</span>
-            <strong class="severity-critical">{{ summary.critical }}</strong>
-          </article>
-          <article>
-            <span>Altos</span>
-            <strong class="severity-high">{{ summary.high }}</strong>
-          </article>
-          <article>
-            <span>Abiertos</span>
-            <strong>{{ summary.active }}</strong>
-          </article>
-          <article>
-            <span>Medias</span>
-            <strong>{{ summary.medium }}</strong>
-          </article>
-        </div>
-
-        <div class="summary-tables">
-          <table>
-            <caption>Severidad</caption>
-            <thead>
-              <tr>
-                <th>Severidad</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in severity_counts %}
-              <tr>
-                <td><span class="pill severity-{{ item.key }}">{{ item.label }}</span></td>
-                <td>{{ item.value }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-
-          <table>
-            <caption>Estado</caption>
-            <thead>
-              <tr>
-                <th>Estado</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in status_counts %}
-              <tr>
-                <td>{{ item.label }}</td>
-                <td>{{ item.value }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="summary-section">
-          <h3>Guía de severidad y plazo máximo de análisis de impacto</h3>
-          <table class="legend-table">
-            <thead>
-              <tr>
-                <th>Attack potential values</th>
-                <th>Attack potential</th>
-                <th>Severity rating for remediation</th>
-                <th>Plazo máximo orientativo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in severity_legend %}
-              <tr>
-                <td>{{ item.range }}</td>
-                <td>{{ item.potential }}</td>
-                <td><span class="pill severity-{{ item.severity }}">{{ item.label }}</span></td>
-                <td>{{ item.timeframe }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="summary-section">
-          <h3>Cantidad de hallazgos por CWE</h3>
-          <table class="component-summary-table">
-            <thead>
-              <tr>
-                <th>CWE</th>
-                <th>Críticos</th>
-                <th>Altos</th>
-                <th>Medias</th>
-                <th>Bajas</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in cwe_summary_rows %}
-              <tr>
-                <td>{{ row.cwe }}</td>
-                <td>{{ row.critical }}</td>
-                <td>{{ row.high }}</td>
-                <td>{{ row.medium }}</td>
-                <td>{{ row.low }}</td>
-                <td>{{ row.total }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <section id="findings" class="sast-findings-section">
+        <p class="eyebrow">Sección 3</p>
         <h2>Top {{ findings | length }} hallazgos SAST</h2>
         <table class="findings-table sast-findings-table">
           <thead>
             <tr>
               <th>Rule ID</th>
               <th>Nombre de regla</th>
-              <th>Severidad</th>
-              <th>Score</th>
+              <th class="center">Severidad</th>
+              <th class="num">Score</th>
               <th>Precisión</th>
               <th>CWE</th>
               <th>Archivo</th>
-              <th>Línea</th>
+              <th class="num">Línea</th>
               <th>Estado</th>
             </tr>
           </thead>
@@ -233,12 +262,12 @@
             <tr>
               <td class="mono breakable">{{ finding.rule_id }}</td>
               <td>{{ finding.rule_name }}</td>
-              <td><span class="pill severity-{{ finding.severity }}">{{ finding.severity | severity }}</span></td>
-              <td>{{ finding.security_severity | score }}</td>
+              <td class="center"><span class="pill severity-{{ finding.severity }}">{{ finding.severity | severity }}</span></td>
+              <td class="num">{{ finding.security_severity | score }}</td>
               <td>{{ finding.precision | na }}</td>
               <td>{{ finding.cwe_ids | na }}</td>
-              <td class="breakable">{{ finding.primary_file }}</td>
-              <td>{{ finding.primary_line }}</td>
+              <td class="breakable mono">{{ finding.primary_file }}</td>
+              <td class="num">{{ finding.primary_line }}</td>
               <td>
                 {% if finding.status == "new" %}
                 {{ finding.status | status }}

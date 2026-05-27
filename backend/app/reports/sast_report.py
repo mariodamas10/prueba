@@ -13,8 +13,11 @@ from app.reports.common import (
     SEVERITY_LABELS,
     SEVERITY_ORDER,
     STATUS_LABELS,
+    build_hierarchical_toc,
     build_report_filename,
     build_report_reference,
+    build_sast_narrative,
+    build_severity_bar,
     ordered_count_items,
     render_pdf,
     render_template,
@@ -38,6 +41,20 @@ def build_sast_report_context(db: Session, execution_id: UUID) -> dict[str, Any]
     severity_counts = Counter(item["severity"] for item in findings)
     status_counts = Counter(item["status"] for item in findings)
     ordered_findings = sorted(findings, key=finding_sort_key)
+    ordered_severity_counts = ordered_count_items(severity_counts, SEVERITY_ORDER, SEVERITY_LABELS)
+
+    summary = {
+        "total_findings": len(findings),
+        "reported_findings": min(len(ordered_findings), REPORT_FINDING_LIMIT),
+        "critical": severity_counts.get("critical", 0),
+        "high": severity_counts.get("high", 0),
+        "medium": severity_counts.get("medium", 0),
+        "low": severity_counts.get("low", 0),
+        "active": sum(
+            status_counts.get(status, 0)
+            for status in ("new", "unreviewed", "confirmed", "accepted_risk")
+        ),
+    }
 
     return {
         "report": {
@@ -48,19 +65,10 @@ def build_sast_report_context(db: Session, execution_id: UUID) -> dict[str, Any]
             "generated_at": datetime.now(UTC),
         },
         "execution": execution,
-        "summary": {
-            "total_findings": len(findings),
-            "reported_findings": min(len(ordered_findings), REPORT_FINDING_LIMIT),
-            "critical": severity_counts.get("critical", 0),
-            "high": severity_counts.get("high", 0),
-            "medium": severity_counts.get("medium", 0),
-            "low": severity_counts.get("low", 0),
-            "active": sum(
-                status_counts.get(status, 0)
-                for status in ("new", "unreviewed", "confirmed", "accepted_risk")
-            ),
-        },
-        "severity_counts": ordered_count_items(severity_counts, SEVERITY_ORDER, SEVERITY_LABELS),
+        "summary": summary,
+        "narrative": build_sast_narrative(execution, summary, REPORT_FINDING_LIMIT),
+        "severity_bar": build_severity_bar(ordered_severity_counts, len(findings)),
+        "severity_counts": ordered_severity_counts,
         "status_counts": ordered_count_items(status_counts, {}, STATUS_LABELS),
         "cwe_summary_rows": build_cwe_summary_rows(findings),
         "severity_legend": severity_legend(),
@@ -74,11 +82,13 @@ def build_sast_report_filename(execution: dict[str, Any], generated_at: datetime
 
 
 def build_toc() -> list[dict[str, str]]:
-    return [
-        {"href": "#execution-context", "label": "Contexto de ejecución"},
-        {"href": "#summary", "label": "Resumen SAST"},
-        {"href": "#findings", "label": f"Top {REPORT_FINDING_LIMIT} hallazgos"},
-    ]
+    return build_hierarchical_toc(
+        [
+            {"href": "#summary", "label": "Resumen ejecutivo", "level": 1},
+            {"href": "#execution-context", "label": "Contexto de ejecución", "level": 1},
+            {"href": "#findings", "label": f"Top {REPORT_FINDING_LIMIT} hallazgos", "level": 1},
+        ]
+    )
 
 
 def build_cwe_summary_rows(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:

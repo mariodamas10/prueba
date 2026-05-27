@@ -14,8 +14,11 @@ from app.reports.common import (
     SEVERITY_LABELS,
     SEVERITY_ORDER,
     STATUS_LABELS,
+    build_hierarchical_toc,
     build_report_filename,
     build_report_reference,
+    build_sca_narrative,
+    build_severity_bar,
     ordered_count_items,
     render_pdf,
     render_template,
@@ -48,6 +51,22 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
     severity_counts = Counter(item["reported_severity"] for item in findings)
     status_counts = Counter(item["status"] for item in findings)
     fix_available = sum(1 for item in findings if item["fix_available"])
+    ordered_severity_counts = ordered_count_items(severity_counts, SEVERITY_ORDER, SEVERITY_LABELS)
+
+    summary = {
+        "total_findings": len(findings),
+        "affected_components": len(groups),
+        "fix_available": fix_available,
+        "without_fix": len(findings) - fix_available,
+        "critical": severity_counts.get("critical", 0),
+        "high": severity_counts.get("high", 0),
+        "medium": severity_counts.get("medium", 0),
+        "low": severity_counts.get("low", 0),
+        "active": sum(
+            status_counts.get(status, 0)
+            for status in ("new", "unreviewed", "confirmed", "accepted_risk")
+        ),
+    }
 
     return {
         "report": {
@@ -59,21 +78,10 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
         },
         "execution": execution,
         "bundle": execution.get("vulnerability_bundle"),
-        "summary": {
-            "total_findings": len(findings),
-            "affected_components": len(groups),
-            "fix_available": fix_available,
-            "without_fix": len(findings) - fix_available,
-            "critical": severity_counts.get("critical", 0),
-            "high": severity_counts.get("high", 0),
-            "medium": severity_counts.get("medium", 0),
-            "low": severity_counts.get("low", 0),
-            "active": sum(
-                status_counts.get(status, 0)
-                for status in ("new", "unreviewed", "confirmed", "accepted_risk")
-            ),
-        },
-        "severity_counts": ordered_count_items(severity_counts, SEVERITY_ORDER, SEVERITY_LABELS),
+        "summary": summary,
+        "narrative": build_sca_narrative(execution, summary),
+        "severity_bar": build_severity_bar(ordered_severity_counts, len(findings)),
+        "severity_counts": ordered_severity_counts,
         "status_counts": ordered_count_items(status_counts, {}, STATUS_LABELS),
         "component_summary_rows": build_component_summary_rows(groups),
         "components_without_findings": components_without_findings(components, groups),
@@ -127,20 +135,21 @@ def group_sca_findings(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def build_toc(groups: list[dict[str, Any]]) -> list[dict[str, str]]:
-    entries = [
-        {"href": "#execution-context", "label": "Contexto de ejecución"},
-        {"href": "#vulnerability-bundle", "label": "Vulnerability bundle"},
-        {"href": "#summary", "label": "Resumen SCA"},
-        {"href": "#findings", "label": "Hallazgos por librería y versión"},
+    entries: list[dict[str, Any]] = [
+        {"href": "#summary", "label": "Resumen ejecutivo", "level": 1},
+        {"href": "#execution-context", "label": "Contexto de ejecución", "level": 1},
+        {"href": "#vulnerability-bundle", "label": "Vulnerability bundle", "level": 2},
+        {"href": "#findings", "label": "Hallazgos por librería y versión", "level": 1},
     ]
     entries.extend(
         {
             "href": f"#{group['id']}",
             "label": f"{group['name']} {group['version']}",
+            "level": 2,
         }
         for group in groups
     )
-    return entries
+    return build_hierarchical_toc(entries)
 
 
 def first_present(findings: list[dict[str, Any]], key: str) -> Any:
