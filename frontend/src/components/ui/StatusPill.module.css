@@ -31,9 +31,9 @@
 }
 
 .false_positive {
-  color: var(--fg-muted);
-  background: rgba(133, 145, 165, .13);
-  border-color: rgba(133, 145, 165, .26);
+  color: #B893FF;
+  background: rgba(184, 147, 255, .14);
+  border-color: rgba(184, 147, 255, .32);
   min-height: 20px;
   padding: 2px 6px;
   font-size: 10px;

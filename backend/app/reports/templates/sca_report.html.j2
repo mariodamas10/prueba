@@ -40,7 +40,6 @@
 
     <main data-reference="{{ report.reference }}">
       <section class="toc-page">
-        <p class="eyebrow">Documento</p>
         <h2>Índice</h2>
         <ul class="toc">
           {% for item in toc %}
@@ -196,12 +195,14 @@
             </tbody>
           </table>
           {% if components_without_findings %}
-          <p class="clean-components">
-            No se han identificado CVEs en:
-            {% for component in components_without_findings %}
-            <strong>{{ component.name }} {{ component.version }}</strong>{% if not loop.last %}, {% endif %}
-            {% endfor %}.
-          </p>
+          <div class="clean-components">
+            <p class="clean-components-title">Librerías sin CVEs identificados</p>
+            <ul class="clean-components-list">
+              {% for component in components_without_findings %}
+              <li>{{ component.name }} <span class="component-version-inline">{{ component.version }}</span></li>
+              {% endfor %}
+            </ul>
+          </div>
           {% endif %}
         </div>
       </section>

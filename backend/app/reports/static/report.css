@@ -3,12 +3,12 @@
    Tipografía: Source Serif 4 (cuerpo) · Inter (títulos) · JetBrains Mono (mono)
    ========================================================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap");
 
 /* ---------- Página: header / footer (no modificar) ---------- */
 @page {
   size: A4;
-  margin: 20mm 14mm 18mm;
+  margin: 25mm 14mm 18mm;
 
   @top-left {
     content: element(page-logo);
@@ -78,21 +78,25 @@
   --soft: #f7f9fb;
   --paper: #ffffff;
 
-  /* Severidad (paleta sobria, sin neón) */
-  --critical: #7a0b0b;
-  --critical-soft: #f4e1e1;
-  --high: #b23a1f;
-  --high-soft: #f7e4dc;
+  /* Severidad (traffic light adaptado a dashboard e informe) */
+  --critical: #b91c1c;
+  --critical-soft: #f8dddd;
+  --high: #e24a2d;
+  --high-soft: #fbe3dc;
   --medium: #b7791f;
-  --medium-soft: #f7ecd5;
-  --low: #2f6b3a;
-  --low-soft: #e3eee5;
+  --medium-soft: #f8edcf;
+  --low: #4f8f2f;
+  --low-soft: #e6f1df;
+  --info: #087fa9;
+  --info-soft: #dff2f8;
   --na: #5c6773;
   --na-soft: #e8ebee;
+  --false-positive: #6d4bb1;
+  --false-positive-soft: #ede7f6;
 
   /* Tipografía */
   --font-serif: "Source Serif 4", "Source Serif Pro", Georgia, "DejaVu Serif", serif;
-  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
+  --font-sans: "Source Sans 3", "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
 
@@ -280,8 +284,8 @@ main { string-set: report-ref attr(data-reference); }
 
 .page-logo {
   position: running(page-logo);
-  margin-left: -3mm;
-  padding-top: 7mm;
+  margin-left: -8mm;
+  padding-top: 9mm;
 }
 
 .page-logo img {
@@ -454,10 +458,10 @@ main { string-set: report-ref attr(data-reference); }
 .severity-bar-segment.severity-critical { background: var(--critical); }
 .severity-bar-segment.severity-high { background: var(--high); }
 .severity-bar-segment.severity-medium { background: var(--medium); }
-.severity-bar-segment.severity-low,
-.severity-bar-segment.severity-info { background: var(--low); }
-.severity-bar-segment.severity-na,
+.severity-bar-segment.severity-low { background: var(--low); }
+.severity-bar-segment.severity-info,
 .severity-bar-segment.severity-negligible,
+.severity-bar-segment.severity-na { background: var(--info); }
 .severity-bar-segment.severity-unknown { background: var(--na); }
 
 .severity-bar-legend {
@@ -488,12 +492,16 @@ main { string-set: report-ref attr(data-reference); }
 .legend-high { color: var(--high); }
 .legend-medium { color: var(--medium); }
 .legend-low { color: var(--low); }
-.legend-na { color: var(--na); }
+.legend-info,
+.legend-negligible,
+.legend-na { color: var(--info); }
 
 .legend-critical strong,
 .legend-high strong,
 .legend-medium strong,
 .legend-low strong,
+.legend-info strong,
+.legend-negligible strong,
 .legend-na strong {
   color: var(--ink);
   margin-left: 1.5mm;
@@ -671,17 +679,54 @@ td { background: transparent; }
 }
 
 .clean-components {
-  margin: 2mm 0 0;
-  padding: 3.5mm 4mm;
+  margin: 4mm 0 0;
+  padding: 4mm 5mm;
   color: var(--muted);
   background: var(--soft);
   border-left: 2pt solid var(--low);
   font-size: 9.5pt;
 }
 
-.clean-components strong {
-  color: var(--ink);
+.clean-components-title {
+  margin: 0 0 2.5mm;
   font-family: var(--font-sans);
+  font-size: 9pt;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.clean-components-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 8mm;
+}
+
+.clean-components-list li {
+  position: relative;
+  padding-left: 4mm;
+  margin-bottom: 1mm;
+  font-family: var(--font-sans);
+  font-size: 9pt;
+  color: var(--ink-2);
+  break-inside: avoid;
+}
+
+.clean-components-list li::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  color: var(--low);
+  font-size: 8pt;
+}
+
+.clean-components-list .component-version-inline {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 /* ---------- Sección por componente (SCA) ---------- */
@@ -781,26 +826,38 @@ td { background: transparent; }
 
 .sast-findings-section { break-before: page; }
 
-.sast-findings-table { font-size: 7.6pt; }
+.sast-findings-table {
+  font-size: 7.6pt;
+  table-layout: fixed;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
 
 .sast-findings-table th,
 .sast-findings-table td {
-  padding: 2mm 2.5mm;
+  padding: 2mm 2mm;
+  overflow-wrap: anywhere;
 }
 
+/* 9 columnas, ancho útil ~182mm con márgenes A4 (14mm + 14mm) */
 .sast-findings-table th:nth-child(1),
-.sast-findings-table td:nth-child(1) { width: 24mm; }
+.sast-findings-table td:nth-child(1) { width: 20mm; }   /* Rule ID */
 .sast-findings-table th:nth-child(2),
-.sast-findings-table td:nth-child(2) { text-align: center; width: 30mm; }
+.sast-findings-table td:nth-child(2) { width: 32mm; }   /* Nombre regla */
+.sast-findings-table th:nth-child(3),
+.sast-findings-table td:nth-child(3) { width: 16mm; text-align: center; }   /* Severidad */
 .sast-findings-table th:nth-child(4),
-.sast-findings-table td:nth-child(4),
-.sast-findings-table th:nth-child(8),
-.sast-findings-table td:nth-child(8) {
-  text-align: right;
-  width: 12mm;
-}
+.sast-findings-table td:nth-child(4) { width: 11mm; text-align: right; }   /* Score */
+.sast-findings-table th:nth-child(5),
+.sast-findings-table td:nth-child(5) { width: 14mm; }   /* Precisión */
+.sast-findings-table th:nth-child(6),
+.sast-findings-table td:nth-child(6) { width: 17mm; }   /* CWE */
 .sast-findings-table th:nth-child(7),
-.sast-findings-table td:nth-child(7) { width: 34mm; }
+.sast-findings-table td:nth-child(7) { width: 40mm; }   /* Archivo */
+.sast-findings-table th:nth-child(8),
+.sast-findings-table td:nth-child(8) { width: 11mm; text-align: right; }   /* Línea */
+.sast-findings-table th:nth-child(9),
+.sast-findings-table td:nth-child(9) { width: 21mm; }   /* Estado */
 
 /* ---------- Pills (severidad / estado) ---------- */
 .mono {
@@ -836,16 +893,16 @@ td { background: transparent; }
 .pill.severity-critical { background: var(--critical-soft); color: var(--critical); border: 0.5pt solid var(--critical); }
 .pill.severity-high { background: var(--high-soft); color: var(--high); border: 0.5pt solid var(--high); }
 .pill.severity-medium { background: var(--medium-soft); color: var(--medium); border: 0.5pt solid var(--medium); }
-.pill.severity-low,
-.pill.severity-info { background: var(--low-soft); color: var(--low); border: 0.5pt solid var(--low); }
-.pill.severity-na,
+.pill.severity-low { background: var(--low-soft); color: var(--low); border: 0.5pt solid var(--low); }
+.pill.severity-info,
 .pill.severity-negligible,
+.pill.severity-na { background: var(--info-soft); color: var(--info); border: 0.5pt solid var(--info); }
 .pill.severity-unknown { background: var(--na-soft); color: var(--na); border: 0.5pt solid var(--na); }
 
 .pill-fix { background: var(--low-soft); color: var(--low); border: 0.5pt solid var(--low); }
 
 .status-unreviewed { background: #e8ebee; color: #4b5563; border: 0.5pt solid #6b7280; }
 .status-confirmed { background: var(--high-soft); color: var(--high); border: 0.5pt solid var(--high); }
-.status-false_positive,
 .status-fixed { background: var(--low-soft); color: var(--low); border: 0.5pt solid var(--low); }
+.status-false_positive { background: var(--false-positive-soft); color: var(--false-positive); border: 0.5pt solid var(--false-positive); }
 .status-accepted_risk { background: var(--medium-soft); color: var(--medium); border: 0.5pt solid var(--medium); }
