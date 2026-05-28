@@ -265,6 +265,11 @@
   text-transform: uppercase;
 }
 
+.executionSelector small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
 .executionSelector select {
   width: 100%;
   height: 34px;

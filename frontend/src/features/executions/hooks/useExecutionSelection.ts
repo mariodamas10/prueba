@@ -12,20 +12,24 @@ export function useExecutionSelection() {
     [activeProject?.id],
     { enabled: Boolean(activeProject) },
   );
+  const ciExecutions = useMemo(
+    () => (executions.data || []).filter((execution) => execution.execution_type === "ci_pipeline"),
+    [executions.data],
+  );
 
   useEffect(() => {
     if (!executions.data) return;
 
-    const nextExecution = executions.data.find((execution) => execution.id === selectedExecutionId)
-      || executions.data[0]
+    const nextExecution = ciExecutions.find((execution) => execution.id === selectedExecutionId)
+      || ciExecutions[0]
       || null;
     const nextExecutionId = nextExecution?.id || null;
     if (nextExecutionId !== selectedExecutionId) setSelectedExecutionId(nextExecutionId);
-  }, [executions.data, selectedExecutionId]);
+  }, [ciExecutions, executions.data, selectedExecutionId]);
 
   const selectedExecutionSummary = useMemo(
-    () => executions.data?.find((execution) => execution.id === selectedExecutionId) || null,
-    [executions.data, selectedExecutionId],
+    () => ciExecutions.find((execution) => execution.id === selectedExecutionId) || null,
+    [ciExecutions, selectedExecutionId],
   );
 
   const executionDetail = useApiQuery(
@@ -42,7 +46,8 @@ export function useExecutionSelection() {
   return {
     activeExecution,
     activeProject,
-    executions: executions.data || [],
+    executions: ciExecutions,
+    allExecutions: executions.data || [],
     executionState: executionDetail,
     projectState: projects,
     executionsState: executions,

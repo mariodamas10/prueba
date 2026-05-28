@@ -48,6 +48,11 @@ export type {
   VulnerabilityRead,
 } from "./sca";
 export type {
+  CveMonitorExecutionRead,
+  CveMonitorRead,
+  CveMonitorSummary,
+} from "./cveMonitor";
+export type {
   SecretFindingFilters,
   SecretFindingHistoryItem,
   SecretFindingRead,

@@ -1,11 +1,25 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import components, executions, fuzzing, hardening, health, overview, projects, reports, sast, sca, secrets
+from app.api.v1.endpoints import (
+    components,
+    cve_monitor,
+    executions,
+    fuzzing,
+    hardening,
+    health,
+    overview,
+    projects,
+    reports,
+    sast,
+    sca,
+    secrets,
+)
 
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(projects.router, tags=["projects"])
+api_router.include_router(cve_monitor.router, tags=["cve-monitor"])
 api_router.include_router(executions.router, tags=["executions"])
 api_router.include_router(overview.router, tags=["overview"])
 api_router.include_router(sast.router, tags=["sast"])

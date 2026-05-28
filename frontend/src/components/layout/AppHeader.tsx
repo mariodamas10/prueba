@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
+import { formatExecutionType } from "../../features/executions/lib/executionLabels";
 import type { AppRoute } from "../../routes";
 import { downloadSastReport, downloadScaReport } from "../../services/devsecopsApi";
 import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
@@ -156,7 +157,7 @@ export function AppHeader({
             </span>
             <span className={styles.mono}>{shortSha(execution?.commit_sha)}</span>
             <span>Build {execution?.build_number ?? "-"}</span>
-            <span>{execution?.execution_type || "-"}</span>
+            <span>{formatExecutionType(execution?.execution_type)}</span>
             <span>
               <Clock size={13} aria-hidden="true" />
               {formatDuration(execution?.started_at, execution?.finished_at)}
@@ -203,9 +204,9 @@ function ExecutionSelector({
 }) {
   return (
     <label className={styles.executionSelector}>
-      <span>Ejecución</span>
+      <span>Ejecución CI</span>
       <select
-        aria-label="Seleccionar ejecución"
+        aria-label="Seleccionar ejecución CI"
         disabled={executions.length === 0}
         onChange={(event) => onExecutionChange(event.target.value)}
         value={selectedExecutionId || ""}
@@ -217,6 +218,7 @@ function ExecutionSelector({
           </option>
         ))}
       </select>
+      <small>Solo ejecuciones ci_pipeline</small>
     </label>
   );
 }
@@ -248,7 +250,7 @@ function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRea
 function executionOptionLabel(execution: ProjectExecutionRead): string {
   const build = execution.build_number !== null ? `Build ${execution.build_number}` : "Build -";
   const startedAt = formatDateTime(execution.started_at);
-  return `${startedAt} | ${build} | ${execution.execution_type} | ${shortSha(execution.commit_sha)}`;
+  return `${formatExecutionType(execution.execution_type)} | ${build} | ${startedAt} | ${shortSha(execution.commit_sha)}`;
 }
 
 function routeLabel(route: AppRoute): string {
@@ -260,6 +262,7 @@ function routeLabel(route: AppRoute): string {
     sca: "SCA - CVEs",
     fuzzing: "Fuzzing",
     hardening: "Hardening",
+    monitor: "Monitor CVE",
   };
   return labels[route];
 }

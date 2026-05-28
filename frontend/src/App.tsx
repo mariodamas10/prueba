@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
+import { CveMonitorPage } from "./features/cve-monitor/CveMonitorPage";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
 import { FuzzingPage } from "./features/fuzzing/FuzzingPage";
 import { HardeningPage } from "./features/hardening/HardeningPage";
@@ -70,6 +71,9 @@ export function App() {
       ) : null}
       {route === "hardening" ? (
         <HardeningPage execution={activeExecution} project={activeProject} />
+      ) : null}
+      {route === "monitor" ? (
+        <CveMonitorPage project={activeProject} />
       ) : null}
     </AppShell>
   );

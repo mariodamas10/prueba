@@ -5,6 +5,7 @@ import {
   fallbackComponentsPage,
   fallbackComponentInventoryPage,
   fallbackComponentInventorySummary,
+  fallbackCveMonitor,
   fallbackHardeningPage,
   fallbackHardeningSummary,
   fallbackFuzzingPage,
@@ -25,6 +26,7 @@ import type {
   ManualComponentOverlap,
   ManualComponentRead,
   ComponentRead,
+  CveMonitorRead,
   ExecutionDetail,
   ExecutionOverview,
   FindingStatus,
@@ -270,6 +272,27 @@ export function listScaFindings(
       ...fallbackScaPage,
       page: filters.page || fallbackScaPage.page,
       page_size: filters.page_size || fallbackScaPage.page_size,
+    },
+  );
+}
+
+export function getLatestCveMonitor(
+  projectId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<CveMonitorRead> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRead, ScaFindingFilters & ApiQueryParams>(
+      `/projects/${projectId}/cve-monitor/latest`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackCveMonitor,
+      findings: {
+        ...fallbackCveMonitor.findings,
+        page: filters.page || fallbackCveMonitor.findings.page,
+        page_size: filters.page_size || fallbackCveMonitor.findings.page_size,
+      },
     },
   );
 }
