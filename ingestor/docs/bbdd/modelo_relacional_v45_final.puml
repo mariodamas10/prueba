@@ -93,6 +93,8 @@ entity "analysis_execution" as AE {
   * execution_type          : ExecutionType
     pipeline_id             : VARCHAR(120)
     build_number            : INTEGER
+    source_pipeline_id      : VARCHAR(120)
+    source_build_number     : INTEGER
     branch                  : VARCHAR(160)
     commit_sha              : VARCHAR(64)
   * started_at              : TIMESTAMP

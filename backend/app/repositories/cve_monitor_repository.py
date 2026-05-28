@@ -114,6 +114,31 @@ class CveMonitorRepository:
         self,
         monitor_execution: AnalysisExecution,
     ) -> AnalysisExecution | None:
+        if monitor_execution.execution_type == "offline_reanalysis":
+            source_filters = []
+            if monitor_execution.source_build_number is not None:
+                source_filters.append(
+                    AnalysisExecution.build_number == monitor_execution.source_build_number
+                )
+            if monitor_execution.source_pipeline_id:
+                source_filters.append(
+                    AnalysisExecution.pipeline_id == monitor_execution.source_pipeline_id
+                )
+            if source_filters:
+                statement = (
+                    select(AnalysisExecution)
+                    .where(
+                        AnalysisExecution.project_id == monitor_execution.project_id,
+                        AnalysisExecution.execution_type == "ci_pipeline",
+                        *source_filters,
+                    )
+                    .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
+                    .limit(1)
+                )
+                source_execution = self.db.scalar(statement)
+                if source_execution is not None:
+                    return source_execution
+
         statement = (
             select(AnalysisExecution)
             .where(

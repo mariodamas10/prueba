@@ -130,6 +130,8 @@ class AnalysisExecution(Base):
     execution_type: Mapped[str] = mapped_column(execution_type_enum, nullable=False)
     pipeline_id: Mapped[str | None] = mapped_column(String(120))
     build_number: Mapped[int | None] = mapped_column(Integer)
+    source_pipeline_id: Mapped[str | None] = mapped_column(String(120))
+    source_build_number: Mapped[int | None] = mapped_column(Integer)
     branch: Mapped[str | None] = mapped_column(String(160))
     commit_sha: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime] = mapped_column(nullable=False)

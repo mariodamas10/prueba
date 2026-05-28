@@ -172,6 +172,8 @@ CREATE TABLE analysis_execution (
     execution_type           execution_type   NOT NULL,
     pipeline_id              VARCHAR(120),
     build_number             INTEGER,
+    source_pipeline_id       VARCHAR(120),
+    source_build_number      INTEGER,
     branch                   VARCHAR(160),
     commit_sha               VARCHAR(64),
     started_at               TIMESTAMPTZ      NOT NULL,
@@ -184,6 +186,8 @@ CREATE TABLE analysis_execution (
 COMMENT ON TABLE  analysis_execution                          IS 'Ejecución de análisis completa: pipeline CI normal o reanálisis offline tras actualización de bundle. Punto de entrada de todo el grafo de resultados.';
 COMMENT ON COLUMN analysis_execution.execution_type           IS 'ci_pipeline: ejecución ordinaria por cambio de código. offline_reanalysis: job activado tras importar nuevas bases de datos de vulnerabilidades.';
 COMMENT ON COLUMN analysis_execution.vulnerability_bundle_id  IS 'NULL en ejecuciones CI sin bundle importado. Permite saber con qué inteligencia de vulnerabilidades se generó cada resultado.';
+COMMENT ON COLUMN analysis_execution.source_pipeline_id       IS 'Pipeline CI origen de los SBOM reevaluados (solo offline_reanalysis).';
+COMMENT ON COLUMN analysis_execution.source_build_number      IS 'Build CI origen de los SBOM reevaluados (solo offline_reanalysis).';
 COMMENT ON COLUMN analysis_execution.commit_sha               IS 'SHA del commit analizado; identifica el estado exacto del código fuente.';
 
 -- ============================================================

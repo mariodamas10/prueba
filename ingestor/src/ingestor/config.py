@@ -18,6 +18,8 @@ class IngestConfig:
     build_number: Optional[int]
     execution_type: str
     trigger_type: Optional[str]
+    source_pipeline_id: Optional[str] = None
+    source_build_number: Optional[int] = None
     language: str = "c_cpp"
     platform_type: str = "linux_embedded"
     dry_run: bool = False

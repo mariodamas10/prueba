@@ -97,6 +97,8 @@ Representa una ejecución completa del pipeline de análisis. Puede ser una ejec
 | `execution_type` | execution_type | No | `ci_pipeline` o `offline_reanalysis` |
 | `pipeline_id` | VARCHAR(120) | Sí | Identificador del pipeline en Jenkins |
 | `build_number` | INTEGER | Sí | Número de build de Jenkins |
+| `source_pipeline_id` | VARCHAR(120) | Sí | Pipeline CI origen de los SBOM reevaluados (solo offline_reanalysis) |
+| `source_build_number` | INTEGER | Sí | Build CI origen de los SBOM reevaluados (solo offline_reanalysis) |
 | `branch` | VARCHAR(160) | Sí | Rama del repositorio analizada |
 | `commit_sha` | VARCHAR(64) | Sí | SHA del commit analizado |
 | `started_at` | TIMESTAMPTZ | No | Inicio de la ejecución |

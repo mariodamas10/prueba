@@ -20,6 +20,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--commit-sha")
     parser.add_argument("--pipeline-id")
     parser.add_argument("--build-number", type=int)
+    parser.add_argument("--source-pipeline-id")
+    parser.add_argument("--source-build-number", type=int)
     parser.add_argument(
         "--execution-type",
         choices=["ci_pipeline", "offline_reanalysis", "manual_probe"],
@@ -39,6 +41,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     logging.basicConfig(level=getattr(logging, args.log_level.upper(), logging.INFO))
 
+    source_pipeline_id = args.source_pipeline_id.strip() if args.source_pipeline_id else None
+
     config = IngestConfig(
         results_dir=args.results_dir,
         source_root=args.source_root,
@@ -51,6 +55,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         build_number=args.build_number,
         execution_type=args.execution_type,
         trigger_type=args.trigger_type,
+        source_pipeline_id=source_pipeline_id,
+        source_build_number=args.source_build_number,
         language=args.language,
         platform_type=args.platform_type,
         dry_run=args.dry_run,

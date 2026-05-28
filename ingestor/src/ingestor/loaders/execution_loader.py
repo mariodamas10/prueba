@@ -37,6 +37,8 @@ def create_analysis_execution(
     execution_type: str,
     pipeline_id: Optional[str],
     build_number: Optional[int],
+    source_pipeline_id: Optional[str],
+    source_build_number: Optional[int],
     branch: Optional[str],
     commit_sha: Optional[str],
     status: str,
@@ -52,6 +54,8 @@ def create_analysis_execution(
             execution_type,
             pipeline_id,
             build_number,
+            source_pipeline_id,
+            source_build_number,
             branch,
             commit_sha,
             started_at,
@@ -59,7 +63,7 @@ def create_analysis_execution(
             trigger_type,
             notes
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -68,6 +72,8 @@ def create_analysis_execution(
             execution_type,
             pipeline_id,
             build_number,
+            source_pipeline_id,
+            source_build_number,
             branch,
             commit_sha,
             started_at,

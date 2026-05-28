@@ -85,6 +85,8 @@ def persist_execution(
         execution_type=config.execution_type,
         pipeline_id=config.pipeline_id,
         build_number=config.build_number,
+        source_pipeline_id=config.source_pipeline_id,
+        source_build_number=config.source_build_number,
         branch=config.branch,
         commit_sha=config.commit_sha,
         status="running",
