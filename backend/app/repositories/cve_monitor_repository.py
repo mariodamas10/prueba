@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, union_all
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import Select
 
@@ -294,6 +294,8 @@ class CveMonitorRepository:
         if status:
             filters.append(triage_status == status)
 
+        scope = self._build_finding_scope(filters)
+        deduped_ids = self._dedupe_finding_ids(scope)
         return (
             select(ScaFinding.id)
             .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
@@ -301,9 +303,33 @@ class CveMonitorRepository:
             .join(ProductComponent, ProductComponent.id == ScaFinding.product_component_id)
             .join(Vulnerability, Vulnerability.id == ScaFinding.vulnerability_id)
             .outerjoin(FindingTriage, self._triage_join_condition())
-            .where(*filters)
+            .where(*filters, ScaFinding.id.in_(select(deduped_ids.c.id)))
             .order_by(ScaFinding.reported_severity, Vulnerability.vulnerability_id, ScaFinding.id)
         )
+
+    def _build_finding_scope(self, filters: list) -> Select:
+        return (
+            select(ScaFinding.id, ScaFinding.fingerprint)
+            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
+            .join(AnalysisExecution, AnalysisExecution.id == ToolRun.execution_id)
+            .join(ProductComponent, ProductComponent.id == ScaFinding.product_component_id)
+            .join(Vulnerability, Vulnerability.id == ScaFinding.vulnerability_id)
+            .outerjoin(FindingTriage, self._triage_join_condition())
+            .where(*filters)
+        )
+
+    @staticmethod
+    def _dedupe_finding_ids(scope: Select) -> Select:
+        scope_subquery = scope.subquery()
+        fingerprinted = (
+            select(func.min(scope_subquery.c.id).label("id"))
+            .where(scope_subquery.c.fingerprint.is_not(None))
+            .group_by(scope_subquery.c.fingerprint)
+        )
+        without_fingerprint = select(scope_subquery.c.id.label("id")).where(
+            scope_subquery.c.fingerprint.is_(None)
+        )
+        return union_all(fingerprinted, without_fingerprint).subquery()
 
     @staticmethod
     def _triage_join_condition():
