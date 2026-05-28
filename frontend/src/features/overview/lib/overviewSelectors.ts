@@ -9,7 +9,7 @@ import type {
   OverviewTrend,
 } from "./overviewTypes";
 
-const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, negligible: 0 };
+const EMPTY_SEVERITY = { critical: 0, high: 0, medium: 0, low: 0, info: 0, negligible: 0 };
 
 const techniqueColors = {
   sast: "#83B3B5",
@@ -30,6 +30,7 @@ export function mergeSeverity(data: OverviewData): Record<string, number> {
     high: (sastCounts.high || 0) + (scaCounts.high || 0),
     medium: (sastCounts.medium || 0) + (scaCounts.medium || 0),
     low: (sastCounts.low || 0) + (scaCounts.low || 0),
+    info: (sastCounts.info || 0) + (scaCounts.info || 0),
     negligible: (sastCounts.negligible || 0) + (scaCounts.negligible || 0),
   };
 }
@@ -279,34 +280,33 @@ export function buildRiskSources(data: OverviewData): OverviewRiskItem[] {
 }
 
 export function buildSeverityTrend(data: OverviewData): OverviewTrend {
-  const pointsByDate = new Map<string, { total: number; critical: number; high: number; builds: Set<string> }>();
+  const pointsByBuild = new Map<string, SeverityTrendPoint>();
+  let sortIndex = 0;
 
   for (const point of data.sast?.trend || []) {
-    const current = pointsByDate.get(point.date) || emptySeverityPoint();
-    pointsByDate.set(point.date, {
-      total: current.total + point.total,
-      critical: current.critical + point.critical,
-      high: current.high + point.high,
-      builds: addBuild(current.builds, point.build_number),
-    });
+    addSeverityTrendPoint(pointsByBuild, point, sortIndex++);
   }
   for (const point of data.sca?.trend || []) {
-    const current = pointsByDate.get(point.date) || emptySeverityPoint();
-    pointsByDate.set(point.date, {
-      total: current.total + point.total,
-      critical: current.critical + point.critical,
-      high: current.high + point.high,
-      builds: addBuild(current.builds, point.build_number),
-    });
+    addSeverityTrendPoint(pointsByBuild, point, sortIndex++);
+  }
+
+  const pointsByDate = new Map<string, SeverityTrendPoint>();
+  for (const point of pointsByBuild.values()) {
+    const current = pointsByDate.get(point.date);
+    if (!current || isLaterSeverityPoint(point, current)) {
+      pointsByDate.set(point.date, point);
+    }
   }
 
   if (pointsByDate.size === 0) {
     const severity = mergeSeverity(data);
     pointsByDate.set("Actual", {
-      total: severity.critical + severity.high + severity.medium + severity.low,
+      date: "Actual",
+      total: severity.critical + severity.high + severity.medium + severity.low + severity.info + severity.negligible,
       critical: severity.critical,
       high: severity.high,
-      builds: new Set(["actual"]),
+      buildNumber: null,
+      sortIndex: 0,
     });
   }
 
@@ -326,12 +326,21 @@ export function buildSeverityTrend(data: OverviewData): OverviewTrend {
     labels: entries.map(([date]) => formatTrendLabel(date)),
     pointTooltips: entries.map(([date, point]) => formatExecutionTooltip(date, point)),
     series: [
-      { key: "critical", color: "rgba(240,110,102,.62)", values: entries.map(([, point]) => point.critical) },
-      { key: "high", color: "rgba(242,160,66,.52)", values: entries.map(([, point]) => point.high) },
-      { key: "medium", color: "rgba(232,196,84,.38)", values: medium },
-      { key: "low", color: "rgba(127,179,213,.36)", values: low },
+      { key: "critical", color: "rgba(224,79,79,.62)", values: entries.map(([, point]) => point.critical) },
+      { key: "high", color: "rgba(255,112,67,.52)", values: entries.map(([, point]) => point.high) },
+      { key: "medium", color: "rgba(240,196,58,.42)", values: medium },
+      { key: "low", color: "rgba(123,203,90,.36)", values: low },
     ],
   };
+}
+
+interface SeverityTrendPoint {
+  date: string;
+  total: number;
+  critical: number;
+  high: number;
+  buildNumber: number | null;
+  sortIndex: number;
 }
 
 function sumMetrics(data: OverviewData, metric: "new" | "persistent" | "fixed"): number {
@@ -342,8 +351,51 @@ function sumMetrics(data: OverviewData, metric: "new" | "persistent" | "fixed"):
   );
 }
 
-function emptySeverityPoint() {
-  return { total: 0, critical: 0, high: 0, builds: new Set<string>() };
+function addSeverityTrendPoint(
+  pointsByBuild: Map<string, SeverityTrendPoint>,
+  point: {
+    date: string;
+    execution_id: string;
+    build_number: number | null;
+    total: number;
+    critical: number;
+    high: number;
+  },
+  sortIndex: number,
+): void {
+  const key = `${point.date}:${point.execution_id || point.build_number || sortIndex}`;
+  const current = pointsByBuild.get(key);
+
+  if (current) {
+    current.total += point.total;
+    current.critical += point.critical;
+    current.high += point.high;
+    if (current.buildNumber === null && point.build_number !== null) {
+      current.buildNumber = point.build_number;
+    }
+    return;
+  }
+
+  pointsByBuild.set(key, {
+    date: point.date,
+    total: point.total,
+    critical: point.critical,
+    high: point.high,
+    buildNumber: point.build_number,
+    sortIndex,
+  });
+}
+
+function isLaterSeverityPoint(candidate: SeverityTrendPoint, current: SeverityTrendPoint): boolean {
+  if (candidate.buildNumber !== null && current.buildNumber !== null) {
+    if (candidate.buildNumber !== current.buildNumber) {
+      return candidate.buildNumber > current.buildNumber;
+    }
+    return candidate.sortIndex > current.sortIndex;
+  }
+  if (candidate.buildNumber !== null) return true;
+  if (current.buildNumber !== null) return false;
+  return candidate.sortIndex > current.sortIndex;
 }
 
 function formatTrendLabel(value: string): string {
@@ -373,23 +425,21 @@ function severityLabel(severity: string): string {
   return severity || "sin severidad";
 }
 
-function addBuild(builds: Set<string>, buildNumber: number | null): Set<string> {
-  const next = new Set(builds);
-  next.add(buildNumber !== null ? `build ${buildNumber}` : "ejecución sin build");
-  return next;
-}
-
 function formatExecutionTooltip(
   date: string,
-  point: { total: number; critical: number; high: number; builds: Set<string> },
+  point: SeverityTrendPoint,
 ): { title: string; value: string; meta: string } {
-  const buildLabel = Array.from(point.builds).join(", ");
   const label = date === "Actual" ? "Ejecución actual" : `Ejecución ${formatTrendLabel(date)}`;
   const mediumLow = Math.max(0, point.total - point.critical - point.high);
 
   return {
-    title: buildLabel ? `${label} · ${buildLabel}` : label,
-    value: `${point.total} hallazgos`,
-    meta: `${point.critical} críticos · ${point.high} altos · ${mediumLow} medios/bajos`,
+    title: label,
+    value: formatBuildLabel(date, point.buildNumber),
+    meta: `${point.total} hallazgos · ${point.critical} críticos · ${point.high} altos · ${mediumLow} medios/bajos`,
   };
+}
+
+function formatBuildLabel(date: string, buildNumber: number | null): string {
+  if (buildNumber !== null) return `Build #${buildNumber}`;
+  return date === "Actual" ? "Ejecución actual" : "Ejecución sin build";
 }

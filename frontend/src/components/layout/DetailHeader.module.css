@@ -53,7 +53,16 @@
   color: var(--fg-muted);
 }
 
-.tools {
+.aside {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tools,
+.actions {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
@@ -111,6 +120,17 @@
 }
 
 @media (max-width: 640px) {
+  .head {
+    grid-template-columns: 1fr;
+  }
+
+  .aside,
+  .tools,
+  .actions {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
   .kpis {
     grid-template-columns: 1fr;
   }

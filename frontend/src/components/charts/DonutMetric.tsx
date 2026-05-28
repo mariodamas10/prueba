@@ -8,11 +8,12 @@ interface DonutMetricProps {
 }
 
 const colors: Record<string, string> = {
-  critical: "#f06e66",
-  high: "#f2a042",
-  medium: "#e8c454",
-  low: "#7fb3d5",
-  negligible: "#8591a5",
+  critical: "#e04f4f",
+  high: "#ff7043",
+  medium: "#f0c43a",
+  low: "#7bcb5a",
+  info: "#29a9d6",
+  negligible: "#29a9d6",
 };
 
 export function DonutMetric({ counts, label, value }: DonutMetricProps) {

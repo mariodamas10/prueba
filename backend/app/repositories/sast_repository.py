@@ -85,6 +85,43 @@ class SastRepository:
             for finding_id in paged_ids
         ], total
 
+    def list_all_findings(self, execution_id: UUID) -> list[dict]:
+        execution = self.db.get(AnalysisExecution, execution_id)
+        if execution is None:
+            raise EntityNotFoundError("analysis_execution", str(execution_id))
+
+        finding_ids = list(self.db.scalars(self._build_id_statement(execution_id=execution_id)).all())
+        if not finding_ids:
+            return []
+
+        findings_statement = (
+            select(SastFinding)
+            .options(
+                joinedload(SastFinding.tool_run).joinedload(ToolRun.execution),
+                selectinload(SastFinding.locations),
+            )
+            .where(SastFinding.id.in_(finding_ids))
+        )
+        findings_by_id = {
+            finding.id: finding for finding in self.db.scalars(findings_statement).unique().all()
+        }
+        triage_by_fingerprint = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=execution.project_id,
+            finding_type=FINDING_TYPE_SAST,
+            fingerprints=[
+                findings_by_id[finding_id].fingerprint
+                for finding_id in finding_ids
+                if findings_by_id[finding_id].fingerprint is not None
+            ],
+        )
+        return [
+            self._to_item(
+                findings_by_id[finding_id],
+                triage_by_fingerprint.get(findings_by_id[finding_id].fingerprint or ""),
+            )
+            for finding_id in finding_ids
+        ]
+
     def update_triage(
         self,
         finding_id: UUID,

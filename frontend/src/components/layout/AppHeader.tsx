@@ -1,5 +1,7 @@
-import { Bell, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import type { AppRoute } from "../../routes";
+import { downloadSastReport, downloadScaReport } from "../../services/devsecopsApi";
 import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
 import { formatDateTime, formatDuration, shortSha } from "../../utils/format";
 import styles from "./AppHeader.module.css";
@@ -24,6 +26,46 @@ export function AppHeader({
   selectedExecutionId,
 }: AppHeaderProps) {
   const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportingReport, setExportingReport] = useState<"sca" | "sast" | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [exportMenuOpen]);
+
+  const handleReportDownload = async (kind: "sca" | "sast") => {
+    if (!execution || exportingReport) return;
+    setExportMenuOpen(false);
+    setExportingReport(kind);
+
+    try {
+      const report = kind === "sca"
+        ? await downloadScaReport(execution.id)
+        : await downloadSastReport(execution.id);
+      saveReport(report, `${kind.toUpperCase()}_${execution.build_number ?? execution.id}.pdf`);
+    } catch {
+      window.alert(`No se pudo generar el informe PDF de ${kind.toUpperCase()}.`);
+    } finally {
+      setExportingReport(null);
+    }
+  };
 
   return (
     <header className={styles.header}>
@@ -41,10 +83,50 @@ export function AppHeader({
             <Search size={14} aria-hidden="true" />
             Buscar
           </button>
-          <button className={`${styles.btn} ${styles.btnGhost}`} type="button">
-            <Download size={14} aria-hidden="true" />
-            Exportar
-          </button>
+          <div className={styles.exportMenu} ref={exportMenuRef}>
+            <button
+              aria-expanded={exportMenuOpen}
+              aria-haspopup="menu"
+              className={`${styles.btn} ${styles.btnGhost} ${styles.exportToggle}`}
+              disabled={exportingReport !== null}
+              onClick={() => setExportMenuOpen((open) => !open)}
+              type="button"
+            >
+              <Download size={14} aria-hidden="true" />
+              {exportingReport ? `Generando ${exportingReport.toUpperCase()}` : "Exportar"}
+              <ChevronDown
+                className={exportMenuOpen ? styles.chevronOpen : ""}
+                size={13}
+                aria-hidden="true"
+              />
+            </button>
+            {exportMenuOpen ? (
+              <div className={styles.exportDropdown} role="menu">
+                <button className={styles.exportItem} disabled role="menuitem" type="button">
+                  Exportar Resumen Ejecutivo
+                  <span>Próximamente</span>
+                </button>
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("sca")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Informe SCA
+                </button>
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("sast")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Informe SAST
+                </button>
+              </div>
+            ) : null}
+          </div>
           <button className={styles.bell} type="button" aria-label="Notificaciones">
             <Bell size={14} aria-hidden="true" />
             <span>3</span>
@@ -97,6 +179,17 @@ export function AppHeader({
       <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
     </header>
   );
+}
+
+function saveReport(report: { blob: Blob; filename?: string | null }, fallbackFilename: string) {
+  const url = window.URL.createObjectURL(report.blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = report.filename || fallbackFilename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }
 
 function ExecutionSelector({

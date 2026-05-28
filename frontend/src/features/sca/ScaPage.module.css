@@ -56,6 +56,25 @@
   box-shadow: var(--shadow);
 }
 
+.reportButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 10px;
+  color: var(--surface);
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--radius);
+  font-weight: 650;
+}
+
+.reportButton:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+}
+
 .panelHead {
   display: flex;
   align-items: flex-start;

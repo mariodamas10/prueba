@@ -7,6 +7,11 @@ export interface ApiRequestOptions<P extends ApiQueryParams = ApiQueryParams> {
   signal?: AbortSignal;
 }
 
+export interface DownloadResponse {
+  blob: Blob;
+  filename: string | null;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -115,4 +120,30 @@ export async function apiDelete(path: string, options: { signal?: AbortSignal } 
   if (!response.ok) {
     throw new ApiError(response.status, "actualizar", path);
   }
+}
+
+export async function apiDownload(path: string, options: { signal?: AbortSignal } = {}): Promise<DownloadResponse> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/pdf" },
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "consultar", path);
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromContentDisposition(response.headers.get("Content-Disposition")),
+  };
+}
+
+function filenameFromContentDisposition(value: string | null): string | null {
+  if (!value) return null;
+  const utf8Match = value.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match) return decodeURIComponent(utf8Match[1]);
+  const match = value.match(/filename="?([^";]+)"?/i);
+  return match?.[1] || null;
 }

@@ -39,6 +39,7 @@
   background: var(--sev-low);
 }
 
+.info .dot,
 .negligible .dot {
-  background: var(--sev-neg);
+  background: var(--sev-info);
 }

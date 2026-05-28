@@ -12,4 +12,5 @@
 .high { background: var(--sev-high); }
 .medium { background: var(--sev-medium); }
 .low { background: var(--sev-low); }
-.negligible { background: var(--sev-neg); }
+.info,
+.negligible { background: var(--sev-info); }
