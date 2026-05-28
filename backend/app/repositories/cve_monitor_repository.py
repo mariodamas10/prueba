@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import and_, func, select, union_all
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.sql import Select
 
@@ -321,15 +321,26 @@ class CveMonitorRepository:
     @staticmethod
     def _dedupe_finding_ids(scope: Select) -> Select:
         scope_subquery = scope.subquery()
-        fingerprinted = (
-            select(func.min(scope_subquery.c.id).label("id"))
-            .where(scope_subquery.c.fingerprint.is_not(None))
-            .group_by(scope_subquery.c.fingerprint)
+        ranked = (
+            select(
+                scope_subquery.c.id.label("id"),
+                scope_subquery.c.fingerprint.label("fingerprint"),
+                func.row_number()
+                .over(
+                    partition_by=scope_subquery.c.fingerprint,
+                    order_by=scope_subquery.c.id,
+                )
+                .label("row_number"),
+            )
+        ).subquery()
+        return (
+            select(ranked.c.id)
+            .where(
+                ranked.c.fingerprint.is_(None)
+                | (ranked.c.row_number == 1)
+            )
+            .subquery()
         )
-        without_fingerprint = select(scope_subquery.c.id.label("id")).where(
-            scope_subquery.c.fingerprint.is_(None)
-        )
-        return union_all(fingerprinted, without_fingerprint).subquery()
 
     @staticmethod
     def _triage_join_condition():
