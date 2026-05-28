@@ -275,6 +275,9 @@ class CveMonitorRepository:
             )
             filters.append(ScaFinding.fingerprint.is_not(None))
             filters.append(ScaFinding.fingerprint.notin_(previous_fingerprints))
+
+            previous_cves = self._previous_cve_ids_statement(comparison_execution)
+            filters.append(Vulnerability.vulnerability_id.notin_(previous_cves))
         if severity:
             filters.append(ScaFinding.reported_severity == severity)
         if component:
@@ -348,6 +351,16 @@ class CveMonitorRepository:
             FindingTriage.project_id == AnalysisExecution.project_id,
             FindingTriage.finding_type == FINDING_TYPE_SCA,
             FindingTriage.fingerprint == ScaFinding.fingerprint,
+        )
+
+    @staticmethod
+    def _previous_cve_ids_statement(comparison_execution: AnalysisExecution) -> Select:
+        return (
+            select(Vulnerability.vulnerability_id)
+            .join(ScaFinding, ScaFinding.vulnerability_id == Vulnerability.id)
+            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
+            .where(ToolRun.execution_id == comparison_execution.id)
+            .distinct()
         )
 
     @staticmethod
