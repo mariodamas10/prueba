@@ -957,25 +957,23 @@ td { background: transparent; }
   overflow-wrap: anywhere;
 }
 
-/* 9 columnas, ancho útil ~182mm con márgenes A4 (14mm + 14mm) */
+/* 8 columnas, ancho útil ~182mm con márgenes A4 (14mm + 14mm) */
 .sast-findings-table th:nth-child(1),
 .sast-findings-table td:nth-child(1) { width: 20mm; }   /* Rule ID */
 .sast-findings-table th:nth-child(2),
-.sast-findings-table td:nth-child(2) { width: 32mm; }   /* Nombre regla */
+.sast-findings-table td:nth-child(2) { width: 40mm; }   /* Nombre regla */
 .sast-findings-table th:nth-child(3),
 .sast-findings-table td:nth-child(3) { width: 16mm; text-align: center; }   /* Severidad */
 .sast-findings-table th:nth-child(4),
 .sast-findings-table td:nth-child(4) { width: 11mm; text-align: right; }   /* Score */
 .sast-findings-table th:nth-child(5),
-.sast-findings-table td:nth-child(5) { width: 14mm; }   /* Precisión */
+.sast-findings-table td:nth-child(5) { width: 17mm; }   /* CWE */
 .sast-findings-table th:nth-child(6),
-.sast-findings-table td:nth-child(6) { width: 17mm; }   /* CWE */
+.sast-findings-table td:nth-child(6) { width: 46mm; }   /* Archivo */
 .sast-findings-table th:nth-child(7),
-.sast-findings-table td:nth-child(7) { width: 40mm; }   /* Archivo */
+.sast-findings-table td:nth-child(7) { width: 11mm; text-align: right; }   /* Línea */
 .sast-findings-table th:nth-child(8),
-.sast-findings-table td:nth-child(8) { width: 11mm; text-align: right; }   /* Línea */
-.sast-findings-table th:nth-child(9),
-.sast-findings-table td:nth-child(9) { width: 21mm; }   /* Estado */
+.sast-findings-table td:nth-child(8) { width: 21mm; }   /* Estado */
 
 /* ---------- Pills (severidad / estado) ---------- */
 .mono {

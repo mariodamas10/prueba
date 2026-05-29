@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.repositories.cve_monitor_repository import CveMonitorRepository
+from app.repositories.execution_repository import ExecutionRepository
 from app.reports.cve_monitor_report import (
     build_cve_monitor_report_filename,
     build_cve_monitor_report_pdf,
@@ -144,7 +145,8 @@ def _build_monitor_report_response(
                 detail="No offline_reanalysis execution exists for this project.",
             )
         pdf = build_cve_monitor_report_pdf(db, project_id, monitor_execution_id)
-        filename = build_cve_monitor_report_filename(monitor["monitor_execution"])
+        execution = ExecutionRepository(db).get_execution_detail(monitor["monitor_execution"]["id"])
+        filename = build_cve_monitor_report_filename(execution)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
