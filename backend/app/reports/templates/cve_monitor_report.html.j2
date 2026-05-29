@@ -268,7 +268,6 @@
                   <th>CVE</th>
                   <th>Severidad</th>
                   <th>CVSS</th>
-                  <th>Presente desde</th>
                   <th>Historial</th>
                   <th>Fix</th>
                   <th>Estado</th>
@@ -287,7 +286,6 @@
                   </td>
                   <td><span class="pill severity-{{ finding.reported_severity }}">{{ finding.reported_severity | severity }}</span></td>
                   <td class="num">{{ finding.vulnerability.cvss_score | score }}</td>
-                  <td>{{ finding.first_seen_label }}</td>
                   <td>
                     {% if finding.monitor_history %}
                     {% set visible_history = finding.monitor_history[-12:] %}

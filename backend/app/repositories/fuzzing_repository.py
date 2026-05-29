@@ -151,6 +151,7 @@ class FuzzingRepository:
         window_start = execution.started_at - timedelta(days=days)
         filters = [
             AnalysisExecution.project_id == execution.project_id,
+            AnalysisExecution.execution_type == "ci_pipeline",
             AnalysisExecution.started_at >= window_start,
             AnalysisExecution.started_at <= execution.started_at,
         ]
