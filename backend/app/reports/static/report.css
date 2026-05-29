@@ -812,17 +812,135 @@ td { background: transparent; }
 .component-stats dd.severity-low { color: var(--low); }
 
 /* ---------- Tabla de hallazgos ---------- */
-.findings-table { font-size: 8.8pt; }
-
-.findings-table th:nth-child(3),
-.findings-table td:nth-child(3),
-.findings-table th:nth-child(4),
-.findings-table td:nth-child(4) {
-  text-align: right;
-  width: 19mm;
+.findings-table {
+  font-size: 8.2pt;
+  table-layout: fixed;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
-.findings-table td:nth-child(2) { text-align: center; }
+.findings-table th,
+.findings-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.findings-table th:nth-child(1),
+.findings-table td:nth-child(1) { width: 28mm; }
+.findings-table th:nth-child(2),
+.findings-table td:nth-child(2) { width: 18mm; text-align: center; }
+.findings-table th:nth-child(3),
+.findings-table td:nth-child(3) { width: 14mm; text-align: right; }
+.findings-table th:nth-child(4),
+.findings-table td:nth-child(4) { width: 18mm; text-align: right; }
+.findings-table th:nth-child(5),
+.findings-table td:nth-child(5) { width: 22mm; }
+.findings-table th:nth-child(6),
+.findings-table td:nth-child(6) { width: 22mm; }
+.findings-table th:nth-child(7),
+.findings-table td:nth-child(7) { width: 43mm; }
+
+.monitor-findings-table {
+  font-size: 7.7pt;
+  table-layout: fixed;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.monitor-findings-table th,
+.monitor-findings-table td {
+  padding: 2mm 1.8mm;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.monitor-findings-table th:nth-child(1),
+.monitor-findings-table td:nth-child(1) { width: 28mm; }
+.monitor-findings-table th:nth-child(2),
+.monitor-findings-table td:nth-child(2) { width: 22mm; text-align: center; }
+.monitor-findings-table th:nth-child(3),
+.monitor-findings-table td:nth-child(3) { width: 14mm; text-align: right; }
+.monitor-findings-table th:nth-child(4),
+.monitor-findings-table td:nth-child(4) { width: 62mm; }
+.monitor-findings-table th:nth-child(5),
+.monitor-findings-table td:nth-child(5) { width: 26mm; }
+.monitor-findings-table th:nth-child(6),
+.monitor-findings-table td:nth-child(6) { width: 22mm; }
+
+.cve-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8mm;
+}
+
+.cve-timeline-track {
+  display: flex;
+  align-items: center;
+  gap: 0.8mm;
+}
+
+.cve-timeline-build,
+.cve-timeline-more {
+  font-family: var(--font-mono);
+  font-size: 6.4pt;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cve-timeline-more {
+  background: var(--rule-soft);
+  color: var(--ink-2);
+  border-radius: 1mm;
+  padding: 0.2mm 0.8mm;
+  font-weight: 600;
+}
+
+.cve-timeline-dots {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cve-timeline-dot {
+  width: 1.7mm;
+  height: 1.7mm;
+  border-radius: 50%;
+  background: var(--muted-2);
+  flex-shrink: 0;
+}
+
+.cve-timeline-dot.is-current {
+  width: 2.6mm;
+  height: 2.6mm;
+}
+
+.cve-timeline-link {
+  flex: 1 1 auto;
+  min-width: 0.6mm;
+  height: 0.4mm;
+  background: var(--rule-soft);
+}
+
+.cve-timeline-meta {
+  font-size: 6.4pt;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.cve-timeline-single {
+  font-size: 7.2pt;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.status-dot-new          { background: var(--info); }
+.status-dot-unreviewed   { background: var(--muted-2); }
+.status-dot-confirmed    { background: var(--high); }
+.status-dot-fixed        { background: var(--low); }
+.status-dot-false_positive { background: var(--false-positive); }
+.status-dot-accepted_risk  { background: var(--medium); }
 
 .sast-findings-section { break-before: page; }
 
@@ -839,25 +957,23 @@ td { background: transparent; }
   overflow-wrap: anywhere;
 }
 
-/* 9 columnas, ancho útil ~182mm con márgenes A4 (14mm + 14mm) */
+/* 8 columnas, ancho útil ~182mm con márgenes A4 (14mm + 14mm) */
 .sast-findings-table th:nth-child(1),
 .sast-findings-table td:nth-child(1) { width: 20mm; }   /* Rule ID */
 .sast-findings-table th:nth-child(2),
-.sast-findings-table td:nth-child(2) { width: 32mm; }   /* Nombre regla */
+.sast-findings-table td:nth-child(2) { width: 40mm; }   /* Nombre regla */
 .sast-findings-table th:nth-child(3),
 .sast-findings-table td:nth-child(3) { width: 16mm; text-align: center; }   /* Severidad */
 .sast-findings-table th:nth-child(4),
 .sast-findings-table td:nth-child(4) { width: 11mm; text-align: right; }   /* Score */
 .sast-findings-table th:nth-child(5),
-.sast-findings-table td:nth-child(5) { width: 14mm; }   /* Precisión */
+.sast-findings-table td:nth-child(5) { width: 17mm; }   /* CWE */
 .sast-findings-table th:nth-child(6),
-.sast-findings-table td:nth-child(6) { width: 17mm; }   /* CWE */
+.sast-findings-table td:nth-child(6) { width: 46mm; }   /* Archivo */
 .sast-findings-table th:nth-child(7),
-.sast-findings-table td:nth-child(7) { width: 40mm; }   /* Archivo */
+.sast-findings-table td:nth-child(7) { width: 11mm; text-align: right; }   /* Línea */
 .sast-findings-table th:nth-child(8),
-.sast-findings-table td:nth-child(8) { width: 11mm; text-align: right; }   /* Línea */
-.sast-findings-table th:nth-child(9),
-.sast-findings-table td:nth-child(9) { width: 21mm; }   /* Estado */
+.sast-findings-table td:nth-child(8) { width: 21mm; }   /* Estado */
 
 /* ---------- Pills (severidad / estado) ---------- */
 .mono {

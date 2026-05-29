@@ -23,6 +23,7 @@ import {
 import styles from "./ScaFindingDrawer.module.css";
 
 interface ScaFindingDrawerProps {
+  context?: "sca" | "cve-monitor";
   finding: ScaFindingRead | null;
   onClose: () => void;
   onFindingUpdate: (finding: ScaFindingRead) => void;
@@ -30,7 +31,7 @@ interface ScaFindingDrawerProps {
 
 type ScaDrawerTab = "detail" | "component" | "history" | "references";
 
-export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
+export function ScaFindingDrawer({ context = "sca", finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<ScaDrawerTab>("detail");
   const [triageSaving, setTriageSaving] = useState(false);
   const [triageError, setTriageError] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export function ScaFindingDrawer({ finding, onClose, onFindingUpdate }: ScaFindi
     >
       {activeTab === "detail" ? <FindingDetail finding={finding} /> : null}
       {activeTab === "component" ? <ComponentDetail finding={finding} /> : null}
-      {activeTab === "history" ? <ScaFindingHistory finding={finding} /> : null}
+      {activeTab === "history" ? <ScaFindingHistory context={context} finding={finding} /> : null}
       {activeTab === "references" ? <ReferenceList finding={finding} /> : null}
     </Drawer>
   );
@@ -155,6 +156,10 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
           <div>
             <dt>CWE</dt>
             <dd>{finding.vulnerability.cwe_ids || "-"}</dd>
+          </div>
+          <div>
+            <dt>CVSS vector</dt>
+            <dd className={styles.monoValue}>{finding.vulnerability.cvss_vector || "-"}</dd>
           </div>
           <div>
             <dt>Fix Version</dt>

@@ -565,6 +565,7 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     monkeypatch.setattr(orchestrator, "create_tool_run", lambda *args, **kwargs: "tool-run-id")
     monkeypatch.setattr(orchestrator, "register_artifact", lambda *args, **kwargs: f"artifact-{kwargs['logical_name']}")
     monkeypatch.setattr(orchestrator, "update_analysis_execution_status", lambda *args, **kwargs: None)
+    monkeypatch.setattr(orchestrator, "demote_previous_execution_new_findings", lambda *args, **kwargs: None)
 
     def fake_insert_firmware_analysis_result(*args, **kwargs):
         inserted_firmware.update(kwargs)

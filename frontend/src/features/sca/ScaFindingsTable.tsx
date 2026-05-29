@@ -15,23 +15,33 @@ import {
 import styles from "./ScaFindingsTable.module.css";
 
 interface ScaFindingsTableProps {
+  emptyDetail?: string;
+  emptyTitle?: string;
   page: Page<ScaFindingRead>;
   onFindingClick: (finding: ScaFindingRead) => void;
   onPageChange: (page: number) => void;
+  title?: string;
 }
 
-export function ScaFindingsTable({ page, onFindingClick, onPageChange }: ScaFindingsTableProps) {
+export function ScaFindingsTable({
+  emptyDetail = "No hay CVEs para los filtros seleccionados.",
+  emptyTitle = "Sin hallazgos SCA",
+  page,
+  onFindingClick,
+  onPageChange,
+  title = "CVEs detectadas",
+}: ScaFindingsTableProps) {
   const totalPages = Math.max(1, Math.ceil(page.total / page.page_size));
 
   if (page.items.length === 0) {
-    return <EmptyState title="Sin hallazgos SCA" detail="No hay CVEs para los filtros seleccionados." />;
+    return <EmptyState title={emptyTitle} detail={emptyDetail} />;
   }
 
   return (
     <section className={styles.panel}>
       <div className={styles.header}>
         <div>
-          <strong>{formatNumber(page.total)} CVEs detectadas</strong>
+          <strong>{formatNumber(page.total)} {title}</strong>
           <span>
             Página {page.page} de {totalPages}
           </span>

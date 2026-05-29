@@ -11,13 +11,14 @@ interface ScaFiltersProps {
   filters: ScaFindingFilters;
   onChange: (filters: ScaFindingFilters) => void;
   onReset: () => void;
+  title?: string;
 }
 
-export function ScaFilters({ filters, onChange, onReset }: ScaFiltersProps) {
+export function ScaFilters({ filters, onChange, onReset, title = "Filtros SCA" }: ScaFiltersProps) {
   const patch = (partial: ScaFindingFilters) => onChange({ ...filters, ...partial, page: 1 });
 
   return (
-    <FilterPanel title="Filtros SCA">
+    <FilterPanel title={title}>
       <FilterField label="Estado">
         <select
           value={filters.status || ""}

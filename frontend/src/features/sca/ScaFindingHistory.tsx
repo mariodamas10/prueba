@@ -2,14 +2,16 @@ import { formatFindingStatus } from "../../domain/findingStatus";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { getScaFindingHistory } from "../../services/devsecopsApi";
 import type { ScaFindingHistoryItem, ScaFindingRead } from "../../types/api";
+import { formatExecutionType } from "../executions/lib/executionLabels";
 import { formatComponentVersion } from "../sbom/lib/sbomSelectors";
 import styles from "./ScaFindingDrawer.module.css";
 
 interface ScaFindingHistoryProps {
+  context?: "sca" | "cve-monitor";
   finding: ScaFindingRead;
 }
 
-export function ScaFindingHistory({ finding }: ScaFindingHistoryProps) {
+export function ScaFindingHistory({ context = "sca", finding }: ScaFindingHistoryProps) {
   const history = useApiQuery(
     (signal) => getScaFindingHistory(finding.id, { signal }),
     [finding.id],
@@ -28,12 +30,18 @@ export function ScaFindingHistory({ finding }: ScaFindingHistoryProps) {
   return (
     <section className={styles.historySection}>
       <span className={styles.eyebrow}>Historial</span>
+      {context === "cve-monitor" ? (
+        <p className={styles.note}>
+          El historial muestra todas las ejecuciones donde se detecta esta CVE. Monitor CVE solo lista CVEs nuevas frente a la ejecución comparada; si una CVE ya está presente en el baseline SCA, no aparece como nueva.
+        </p>
+      ) : null}
       {history.loading ? <p className={styles.note}>Cargando historial...</p> : null}
       {history.error ? <p className={styles.note}>No se pudo cargar el historial.</p> : null}
       <ol className={styles.timeline}>
         {(history.data || []).map((item) => (
           <li key={item.finding_id}>
             <time>{formatDate(item.started_at)}</time>
+            <span className={styles.executionTypePill}>{formatExecutionType(item.execution_type)}</span>
             <strong>{buildTitle(item)}</strong>
             <span>{buildMeta(item)}</span>
           </li>

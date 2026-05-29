@@ -172,7 +172,7 @@ class SastRepository:
                 AnalysisExecution.project_id == project_id,
                 SastFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, SastFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), SastFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
         return [self._to_history_item(item, triage) for item in items]

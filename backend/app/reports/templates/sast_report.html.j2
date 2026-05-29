@@ -249,7 +249,6 @@
               <th>Nombre de regla</th>
               <th class="center">Severidad</th>
               <th class="num">Score</th>
-              <th>Precisión</th>
               <th>CWE</th>
               <th>Archivo</th>
               <th class="num">Línea</th>
@@ -263,7 +262,6 @@
               <td>{{ finding.rule_name }}</td>
               <td class="center"><span class="pill severity-{{ finding.severity }}">{{ finding.severity | severity }}</span></td>
               <td class="num">{{ finding.security_severity | score }}</td>
-              <td>{{ finding.precision | na }}</td>
               <td>{{ finding.cwe_ids | na }}</td>
               <td class="breakable mono">{{ finding.primary_file }}</td>
               <td class="num">{{ finding.primary_line }}</td>

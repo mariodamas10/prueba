@@ -191,10 +191,22 @@ class ScaRepository:
                 AnalysisExecution.project_id == project_id,
                 ScaFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, ScaFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), ScaFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
-        return [self._to_history_item(item, triage) for item in items]
+        deduped_items = self._dedupe_history_items(items)
+        return [self._to_history_item(item, triage) for item in deduped_items]
+
+    @staticmethod
+    def _dedupe_history_items(items: list[ScaFinding]) -> list[ScaFinding]:
+        seen: dict[UUID, ScaFinding] = {}
+        order: list[UUID] = []
+        for item in items:
+            execution_id = item.tool_run.execution_id
+            if execution_id not in seen:
+                seen[execution_id] = item
+                order.append(execution_id)
+        return [seen[execution_id] for execution_id in order]
 
     @staticmethod
     def _build_id_statement(
@@ -288,6 +300,7 @@ class ScaRepository:
                 "source": vulnerability.source,
                 "base_severity": vulnerability.base_severity,
                 "cvss_score": vulnerability.cvss_score,
+                "cvss_vector": vulnerability.cvss_vector,
                 "epss_score": vulnerability.epss_score,
                 "epss_percentile": vulnerability.epss_percentile,
                 "cwe_ids": vulnerability.cwe_ids,
@@ -318,6 +331,7 @@ class ScaRepository:
         return {
             "finding_id": finding.id,
             "execution_id": execution.id,
+            "execution_type": execution.execution_type,
             "build_number": execution.build_number,
             "branch": execution.branch,
             "commit_sha": execution.commit_sha,

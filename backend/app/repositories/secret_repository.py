@@ -123,7 +123,7 @@ class SecretRepository:
                 AnalysisExecution.project_id == project_id,
                 SecretFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, SecretFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), SecretFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
         return [self._to_history_item(item, triage) for item in items]
@@ -177,6 +177,7 @@ class SecretRepository:
         window_start = execution.started_at - timedelta(days=days)
         filters = [
             AnalysisExecution.project_id == execution.project_id,
+            AnalysisExecution.execution_type == "ci_pipeline",
             AnalysisExecution.started_at >= window_start,
             AnalysisExecution.started_at <= execution.started_at,
         ]
@@ -196,7 +197,7 @@ class SecretRepository:
 
         execution_ids = [item.id for item in executions]
         fingerprints_by_execution = self._secret_fingerprints_by_execution(execution_ids)
-        previous_execution = self._previous_execution(executions[0])
+        previous_execution = self._previous_execution(executions[0], execution_type="ci_pipeline")
         previous_fingerprints = (
             self._secret_fingerprints(previous_execution.id) if previous_execution else set()
         )
@@ -321,11 +322,17 @@ class SecretRepository:
         )
         return {str(label): int(total) for label, total in self.db.execute(statement).all()}
 
-    def _previous_execution(self, execution: AnalysisExecution) -> AnalysisExecution | None:
+    def _previous_execution(
+        self,
+        execution: AnalysisExecution,
+        execution_type: str | None = None,
+    ) -> AnalysisExecution | None:
         filters = [
             AnalysisExecution.project_id == execution.project_id,
             AnalysisExecution.started_at < execution.started_at,
         ]
+        if execution_type:
+            filters.append(AnalysisExecution.execution_type == execution_type)
         if execution.branch:
             filters.append(AnalysisExecution.branch == execution.branch)
         statement = (

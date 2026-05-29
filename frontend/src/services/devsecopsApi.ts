@@ -5,6 +5,8 @@ import {
   fallbackComponentsPage,
   fallbackComponentInventoryPage,
   fallbackComponentInventorySummary,
+  fallbackCveMonitor,
+  fallbackCveMonitorRuns,
   fallbackHardeningPage,
   fallbackHardeningSummary,
   fallbackFuzzingPage,
@@ -25,6 +27,8 @@ import type {
   ManualComponentOverlap,
   ManualComponentRead,
   ComponentRead,
+  CveMonitorRead,
+  CveMonitorRunRead,
   ExecutionDetail,
   ExecutionOverview,
   FindingStatus,
@@ -274,6 +278,65 @@ export function listScaFindings(
   );
 }
 
+export function getLatestCveMonitor(
+  projectId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<CveMonitorRead> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRead, ScaFindingFilters & ApiQueryParams>(
+      `/projects/${projectId}/cve-monitor/latest`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackCveMonitor,
+      findings: {
+        ...fallbackCveMonitor.findings,
+        page: filters.page || fallbackCveMonitor.findings.page,
+        page_size: filters.page_size || fallbackCveMonitor.findings.page_size,
+      },
+    },
+  );
+}
+
+export function getCveMonitor(
+  projectId: string,
+  monitorExecutionId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<CveMonitorRead> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRead, ScaFindingFilters & ApiQueryParams>(
+      `/projects/${projectId}/cve-monitor/${monitorExecutionId}`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackCveMonitor,
+      monitor_execution: {
+        ...fallbackCveMonitor.monitor_execution,
+        id: monitorExecutionId || fallbackCveMonitor.monitor_execution.id,
+      },
+      findings: {
+        ...fallbackCveMonitor.findings,
+        page: filters.page || fallbackCveMonitor.findings.page,
+        page_size: filters.page_size || fallbackCveMonitor.findings.page_size,
+      },
+    },
+  );
+}
+
+export function listCveMonitorExecutions(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<CveMonitorRunRead[]> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRunRead[]>(`/projects/${projectId}/cve-monitor/executions`, {
+      signal: options.signal,
+    }),
+    fallbackCveMonitorRuns,
+  );
+}
+
 export function getSecretSummary(executionId: string, options: RequestOptions = {}): Promise<SecretSummary> {
   return withOptionalFallback(
     apiGet<SecretSummary>(`/executions/${executionId}/secrets/summary`, { signal: options.signal }),
@@ -357,6 +420,17 @@ export function downloadScaReport(executionId: string, options: RequestOptions =
 
 export function downloadSastReport(executionId: string, options: RequestOptions = {}) {
   return apiDownload(`/executions/${executionId}/reports/sast.pdf`, { signal: options.signal });
+}
+
+export function downloadCveMonitorReport(
+  projectId: string,
+  monitorExecutionId?: string | null,
+  options: RequestOptions = {},
+) {
+  const path = monitorExecutionId
+    ? `/projects/${projectId}/cve-monitor/${monitorExecutionId}/report.pdf`
+    : `/projects/${projectId}/cve-monitor/latest/report.pdf`;
+  return apiDownload(path, { signal: options.signal });
 }
 
 export function getHardeningSummary(executionId: string, options: RequestOptions = {}): Promise<HardeningSummary> {

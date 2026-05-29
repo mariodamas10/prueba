@@ -97,6 +97,8 @@ Representa una ejecución completa del pipeline de análisis. Puede ser una ejec
 | `execution_type` | execution_type | No | `ci_pipeline` o `offline_reanalysis` |
 | `pipeline_id` | VARCHAR(120) | Sí | Identificador del pipeline en Jenkins |
 | `build_number` | INTEGER | Sí | Número de build de Jenkins |
+| `source_pipeline_id` | VARCHAR(120) | Sí | Pipeline CI origen de los SBOM reevaluados (solo offline_reanalysis) |
+| `source_build_number` | INTEGER | Sí | Build CI origen de los SBOM reevaluados (solo offline_reanalysis) |
 | `branch` | VARCHAR(160) | Sí | Rama del repositorio analizada |
 | `commit_sha` | VARCHAR(64) | Sí | SHA del commit analizado |
 | `started_at` | TIMESTAMPTZ | No | Inicio de la ejecución |
@@ -207,6 +209,7 @@ Catálogo global de vulnerabilidades normalizadas. Actúa como lookup table comp
 | `description` | TEXT | Sí | Descripción completa |
 | `base_severity` | severity_level | No | Severidad base de la vulnerabilidad (NVD/CVSS) |
 | `cvss_score` | NUMERIC(3,1) | Sí | Puntuación CVSS numérica (0.0–10.0) |
+| `cvss_vector` | TEXT | Sí | Vector CVSS proporcionado por la herramienta/feed |
 | `epss_score` | NUMERIC(7,5) | Sí | Probabilidad de explotación en 30 días [0, 1] |
 | `epss_percentile` | NUMERIC(7,5) | Sí | Percentil EPSS respecto al total de vulnerabilidades conocidas |
 | `cwe_ids` | TEXT | Sí | Lista de CWE separada por comas |

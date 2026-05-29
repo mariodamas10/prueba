@@ -12,6 +12,7 @@ class VulnerabilityRead(OrmModel):
     source: str
     base_severity: str
     cvss_score: float | None
+    cvss_vector: str | None
     epss_score: float | None
     epss_percentile: float | None
     cwe_ids: str | None
@@ -58,6 +59,7 @@ class ScaFindingTriageUpdate(OrmModel):
 class ScaFindingHistoryItem(OrmModel):
     finding_id: UUID
     execution_id: UUID
+    execution_type: str
     build_number: int | None
     branch: str | None
     commit_sha: str | None

@@ -121,7 +121,7 @@ class SastAnalyticsRepository:
             if fingerprint
         }
         triage_statuses = self._triage_statuses(execution.project_id, trend_fingerprints)
-        previous_execution = self._previous_execution(executions[0])
+        previous_execution = self._previous_execution(executions[0], execution_type="ci_pipeline")
         previous_fingerprints = (
             self._sast_fingerprints(previous_execution.id) if previous_execution else set()
         )
@@ -191,6 +191,7 @@ class SastAnalyticsRepository:
         window_start = execution.started_at - timedelta(days=days)
         filters = [
             AnalysisExecution.project_id == execution.project_id,
+            AnalysisExecution.execution_type == "ci_pipeline",
             AnalysisExecution.started_at >= window_start,
             AnalysisExecution.started_at <= execution.started_at,
         ]
@@ -231,11 +232,17 @@ class SastAnalyticsRepository:
         )
         return {fingerprint: status for fingerprint, status in self.db.execute(statement).all()}
 
-    def _previous_execution(self, execution: AnalysisExecution) -> AnalysisExecution | None:
+    def _previous_execution(
+        self,
+        execution: AnalysisExecution,
+        execution_type: str | None = None,
+    ) -> AnalysisExecution | None:
         filters = [
             AnalysisExecution.project_id == execution.project_id,
             AnalysisExecution.started_at < execution.started_at,
         ]
+        if execution_type:
+            filters.append(AnalysisExecution.execution_type == execution_type)
         if execution.branch:
             filters.append(AnalysisExecution.branch == execution.branch)
         statement = (

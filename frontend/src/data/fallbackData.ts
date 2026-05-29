@@ -1,6 +1,8 @@
 import type {
   ExecutionDetail,
   ExecutionOverview,
+  CveMonitorRead,
+  CveMonitorRunRead,
   Page,
   ComponentRead,
   ComponentInventoryItem,
@@ -772,6 +774,51 @@ export const fallbackComponentInventoryPage: Page<ComponentInventoryItem> = {
   }),
 };
 
+export const fallbackCveMonitor: CveMonitorRead = {
+  monitor_execution: {
+    id: "offline-reanalysis-20260502",
+    execution_type: "offline_reanalysis",
+    build_number: 2,
+    branch: fallbackExecution.branch,
+    commit_sha: fallbackExecution.commit_sha,
+    started_at: "2026-05-02T08:00:00+02:00",
+    finished_at: "2026-05-02T08:19:00+02:00",
+    status: "success",
+    vulnerability_bundle_id: fallbackExecution.vulnerability_bundle_id,
+  },
+  comparison_execution: {
+    id: fallbackExecution.id,
+    execution_type: fallbackExecution.execution_type,
+    build_number: fallbackExecution.build_number,
+    branch: fallbackExecution.branch,
+    commit_sha: fallbackExecution.commit_sha,
+    started_at: fallbackExecution.started_at,
+    finished_at: fallbackExecution.finished_at,
+    status: fallbackExecution.status,
+    vulnerability_bundle_id: fallbackExecution.vulnerability_bundle_id,
+  },
+  summary: {
+    total_findings: fallbackScaPage.total,
+    new_findings: 7,
+    affected_components: 3,
+    max_severity: "critical",
+    pending_triage: 4,
+  },
+  findings: {
+    ...fallbackScaPage,
+    total: 7,
+    items: fallbackScaPage.items.slice(0, 7),
+  },
+};
+
+export const fallbackCveMonitorRuns: CveMonitorRunRead[] = [
+  {
+    execution: fallbackCveMonitor.monitor_execution,
+    comparison_execution: fallbackCveMonitor.comparison_execution,
+    summary: fallbackCveMonitor.summary,
+  },
+];
+
 function scaFinding(
   id: string,
   component: ComponentRead,
@@ -790,6 +837,7 @@ function scaFinding(
       source: "nvd",
       base_severity: severity,
       cvss_score: cvss,
+      cvss_vector: null,
       epss_score: 0.18,
       epss_percentile: 0.82,
       cwe_ids: "CWE-119",
