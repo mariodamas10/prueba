@@ -1,5 +1,6 @@
 import type { UUID } from "./common";
 import type { ComponentBasic } from "./component";
+import type { ExecutionType } from "./execution";
 import type { FindingStatus, Severity } from "./sast";
 
 export interface VulnerabilityRead {
@@ -42,6 +43,7 @@ export interface ScaFindingRead {
 export interface ScaFindingHistoryItem {
   finding_id: UUID;
   execution_id: UUID;
+  execution_type: ExecutionType;
   build_number: number | null;
   branch: string | null;
   commit_sha: string | null;

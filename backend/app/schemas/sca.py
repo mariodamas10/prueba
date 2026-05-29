@@ -59,6 +59,7 @@ class ScaFindingTriageUpdate(OrmModel):
 class ScaFindingHistoryItem(OrmModel):
     finding_id: UUID
     execution_id: UUID
+    execution_type: str
     build_number: int | None
     branch: str | None
     commit_sha: str | None

@@ -331,6 +331,7 @@ class ScaRepository:
         return {
             "finding_id": finding.id,
             "execution_id": execution.id,
+            "execution_type": execution.execution_type,
             "build_number": execution.build_number,
             "branch": execution.branch,
             "commit_sha": execution.commit_sha,

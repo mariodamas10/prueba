@@ -257,6 +257,19 @@
   font-family: var(--font-mono);
 }
 
+.executionTypePill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 1px 6px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
 .timeline strong {
   color: var(--fg);
   font-weight: 600;
