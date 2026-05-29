@@ -191,7 +191,7 @@ class ScaRepository:
                 AnalysisExecution.project_id == project_id,
                 ScaFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, ScaFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), ScaFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
         deduped_items = self._dedupe_history_items(items)

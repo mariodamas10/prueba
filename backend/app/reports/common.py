@@ -5,7 +5,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 import re
 import unicodedata
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.repositories.sca_repository import ScaRepository
 
 
 REPORTS_DIR = Path(__file__).resolve().parent
@@ -443,3 +446,37 @@ def short_sha(value: Any) -> str:
     if not value:
         return "NA"
     return str(value)[:12]
+
+
+def enrich_findings_with_history(
+    sca_repository: "ScaRepository",
+    findings: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    enriched = []
+    for finding in findings:
+        history = sca_repository.finding_history(finding["id"])
+        first_seen = history[0] if history else None
+        enriched.append(
+            {
+                **finding,
+                "monitor_history": history,
+                "first_seen": first_seen,
+                "first_seen_label": _history_label(first_seen),
+                "history_count": len(history),
+            }
+        )
+    return enriched
+
+
+def _history_label(history_item: dict[str, Any] | None) -> str:
+    if not history_item:
+        return "Esta ejecución"
+    build = history_item.get("build_number")
+    build_label = f"Build {build}" if build is not None else "Build N/A"
+    started_at = history_item.get("started_at")
+    date_label = (
+        started_at.strftime("%d/%m/%Y")
+        if isinstance(started_at, datetime)
+        else "fecha N/A"
+    )
+    return f"{build_label} · {date_label}"

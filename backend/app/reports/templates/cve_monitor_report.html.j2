@@ -290,16 +290,32 @@
                   <td>{{ finding.first_seen_label }}</td>
                   <td>
                     {% if finding.monitor_history %}
-                    <ul class="compact-history">
-                      {% for item in finding.monitor_history[-4:] %}
-                      <li>
-                        {{ item.started_at | date }} · Build {{ item.build_number | na }}
-                        · {{ item.status | status }}
-                      </li>
-                      {% endfor %}
-                    </ul>
+                    {% set visible_history = finding.monitor_history[-12:] %}
+                    {% set hidden_count = finding.history_count - visible_history | length %}
+                    <div class="cve-timeline">
+                      <div class="cve-timeline-track">
+                        {% if hidden_count > 0 %}
+                        <span class="cve-timeline-more">+{{ hidden_count }}</span>
+                        {% else %}
+                        <span class="cve-timeline-build">B{{ visible_history[0].build_number | na }}</span>
+                        {% endif %}
+                        <span class="cve-timeline-dots">
+                          {% for item in visible_history %}
+                          {% if not loop.first %}<span class="cve-timeline-link"></span>{% endif %}
+                          <span class="cve-timeline-dot status-dot-{{ item.status }}{% if loop.last %} is-current{% endif %}"></span>
+                          {% endfor %}
+                        </span>
+                        <span class="cve-timeline-build">B{{ visible_history[-1].build_number | na }}</span>
+                      </div>
+                      <div class="cve-timeline-meta">
+                        {{ finding.history_count }} ejecuc.
+                        {% if finding.first_seen and finding.first_seen.started_at %}
+                        · desde {{ finding.first_seen.started_at | date }}
+                        {% endif %}
+                      </div>
+                    </div>
                     {% else %}
-                    Esta reevaluación
+                    <span class="cve-timeline-single">Esta reevaluación</span>
                     {% endif %}
                   </td>
                   <td>{{ finding | fix }}</td>

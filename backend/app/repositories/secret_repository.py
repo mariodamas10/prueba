@@ -123,7 +123,7 @@ class SecretRepository:
                 AnalysisExecution.project_id == project_id,
                 SecretFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, SecretFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), SecretFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
         return [self._to_history_item(item, triage) for item in items]

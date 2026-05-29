@@ -19,6 +19,7 @@ from app.reports.common import (
     build_report_reference,
     build_sca_narrative,
     build_severity_bar,
+    enrich_findings_with_history,
     ordered_count_items,
     render_pdf,
     render_template,
@@ -41,7 +42,11 @@ def build_sca_report_filename(execution: dict[str, Any], generated_at: datetime 
 
 def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
     execution = ExecutionRepository(db).get_execution_detail(execution_id)
-    findings = ScaRepository(db).list_all_findings(execution_id)
+    sca_repository = ScaRepository(db)
+    findings = enrich_findings_with_history(
+        sca_repository,
+        sca_repository.list_all_findings(execution_id),
+    )
     groups = group_sca_findings(findings)
     components, _ = ComponentRepository(db).list_components(
         execution_id=execution_id,

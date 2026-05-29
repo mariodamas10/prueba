@@ -341,9 +341,10 @@
                   <th>CVE</th>
                   <th class="center">Severity</th>
                   <th class="num">CVSS</th>
-                  <th class="num">Exploitability</th>
+                  <th class="num">Exploit.</th>
                   <th>Fix disponible</th>
                   <th>Estado</th>
+                  <th>Historial</th>
                 </tr>
               </thead>
               <tbody>
@@ -372,6 +373,36 @@
                     {{ finding.status | status }}
                     {% else %}
                     <span class="pill status-{{ finding.status }}">{{ finding.status | status }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if finding.monitor_history %}
+                    {% set visible_history = finding.monitor_history[-12:] %}
+                    {% set hidden_count = finding.history_count - visible_history | length %}
+                    <div class="cve-timeline">
+                      <div class="cve-timeline-track">
+                        {% if hidden_count > 0 %}
+                        <span class="cve-timeline-more">+{{ hidden_count }}</span>
+                        {% else %}
+                        <span class="cve-timeline-build">B{{ visible_history[0].build_number | na }}</span>
+                        {% endif %}
+                        <span class="cve-timeline-dots">
+                          {% for item in visible_history %}
+                          {% if not loop.first %}<span class="cve-timeline-link"></span>{% endif %}
+                          <span class="cve-timeline-dot status-dot-{{ item.status }}{% if loop.last %} is-current{% endif %}"></span>
+                          {% endfor %}
+                        </span>
+                        <span class="cve-timeline-build">B{{ visible_history[-1].build_number | na }}</span>
+                      </div>
+                      <div class="cve-timeline-meta">
+                        {{ finding.history_count }} ejecuc.
+                        {% if finding.first_seen and finding.first_seen.started_at %}
+                        · desde {{ finding.first_seen.started_at | date }}
+                        {% endif %}
+                      </div>
+                    </div>
+                    {% else %}
+                    <span class="cve-timeline-single">Esta ejecución</span>
                     {% endif %}
                   </td>
                 </tr>

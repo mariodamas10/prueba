@@ -18,6 +18,7 @@ from app.reports.common import (
     build_report_filename,
     build_report_reference,
     build_severity_bar,
+    enrich_findings_with_history,
     ordered_count_items,
     render_pdf,
     render_template,
@@ -67,7 +68,7 @@ def build_cve_monitor_report_context(
 
     execution = ExecutionRepository(db).get_execution_detail(monitor["monitor_execution"]["id"])
     comparison_execution = monitor["comparison_execution"]
-    findings = _enrich_findings_with_history(
+    findings = enrich_findings_with_history(
         ScaRepository(db),
         monitor["findings"]["items"],
     )
@@ -106,36 +107,6 @@ def build_cve_monitor_report_context(
         "component_groups": groups,
         "toc": build_toc(groups),
     }
-
-
-def _enrich_findings_with_history(
-    sca_repository: ScaRepository,
-    findings: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    enriched = []
-    for finding in findings:
-        history = sca_repository.finding_history(finding["id"])
-        first_seen = history[0] if history else None
-        enriched.append(
-            {
-                **finding,
-                "monitor_history": history,
-                "first_seen": first_seen,
-                "first_seen_label": _history_label(first_seen),
-                "history_count": len(history),
-            }
-        )
-    return enriched
-
-
-def _history_label(history_item: dict[str, Any] | None) -> str:
-    if not history_item:
-        return "Esta reevaluación"
-    build = history_item.get("build_number")
-    build_label = f"Build {build}" if build is not None else "Build N/A"
-    started_at = history_item.get("started_at")
-    date_label = started_at.strftime("%d/%m/%Y") if isinstance(started_at, datetime) else "fecha N/A"
-    return f"{build_label} · {date_label}"
 
 
 def build_toc(groups: list[dict[str, Any]]) -> list[dict[str, str]]:

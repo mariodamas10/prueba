@@ -32,7 +32,7 @@ export function ScaFindingHistory({ context = "sca", finding }: ScaFindingHistor
       <span className={styles.eyebrow}>Historial</span>
       {context === "cve-monitor" ? (
         <p className={styles.note}>
-          El historial muestra todas las ejecuciones donde se detectÃ³ esta CVE. Monitor CVE solo lista CVEs nuevas frente a la ejecuciÃ³n comparada; si una CVE ya estÃ¡ presente en el baseline SCA, no aparece como nueva.
+          El historial muestra todas las ejecuciones donde se detecta esta CVE. Monitor CVE solo lista CVEs nuevas frente a la ejecución comparada; si una CVE ya está presente en el baseline SCA, no aparece como nueva.
         </p>
       ) : null}
       {history.loading ? <p className={styles.note}>Cargando historial...</p> : null}
