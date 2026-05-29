@@ -2,6 +2,7 @@ import type {
   ExecutionDetail,
   ExecutionOverview,
   CveMonitorRead,
+  CveMonitorRunRead,
   Page,
   ComponentRead,
   ComponentInventoryItem,
@@ -809,6 +810,14 @@ export const fallbackCveMonitor: CveMonitorRead = {
     items: fallbackScaPage.items.slice(0, 7),
   },
 };
+
+export const fallbackCveMonitorRuns: CveMonitorRunRead[] = [
+  {
+    execution: fallbackCveMonitor.monitor_execution,
+    comparison_execution: fallbackCveMonitor.comparison_execution,
+    summary: fallbackCveMonitor.summary,
+  },
+];
 
 function scaFinding(
   id: string,

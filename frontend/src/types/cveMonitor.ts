@@ -29,3 +29,9 @@ export interface CveMonitorRead {
   summary: CveMonitorSummary;
   findings: Page<ScaFindingRead>;
 }
+
+export interface CveMonitorRunRead {
+  execution: CveMonitorExecutionRead;
+  comparison_execution: CveMonitorExecutionRead | null;
+  summary: CveMonitorSummary;
+}

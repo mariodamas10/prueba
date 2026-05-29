@@ -50,6 +50,7 @@ export type {
 export type {
   CveMonitorExecutionRead,
   CveMonitorRead,
+  CveMonitorRunRead,
   CveMonitorSummary,
 } from "./cveMonitor";
 export type {

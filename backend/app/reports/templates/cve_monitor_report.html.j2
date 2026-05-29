@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ report.title }} - {{ execution.project_name }}</title>
+    <link rel="stylesheet" href="static/report.css" />
+  </head>
+  <body>
+    <section class="cover">
+      <img class="cover-art" src="static/cipherbit-cover.jpg" alt="" />
+      <img class="cover-logo" src="static/cipherbit-logo.png" alt="Cipherbit" />
+      <div class="cover-content">
+        <p class="classification">{{ report.classification }}</p>
+        <h1>{{ report.title }}</h1>
+        <p class="subtitle">{{ report.subtitle }}</p>
+        <dl class="cover-meta">
+          <div>
+            <dt>Proyecto</dt>
+            <dd>{{ execution.project_name }}</dd>
+          </div>
+          <div>
+            <dt>Reevaluación</dt>
+            <dd>{{ execution.build_number | na }}</dd>
+          </div>
+          <div>
+            <dt>Commit</dt>
+            <dd>{{ execution.commit_sha | short_sha }}</dd>
+          </div>
+          <div>
+            <dt>Generado</dt>
+            <dd>{{ report.generated_at | datetime }} UTC</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <header class="page-logo">
+      <img src="static/cipherbit-logo-small.png" alt="Cipherbit" />
+    </header>
+
+    <main data-reference="{{ report.reference }}">
+      <section class="toc-page">
+        <h2>Índice</h2>
+        <ul class="toc">
+          {% for item in toc %}
+          <li class="toc-level-{{ item.level }}{% if item.appendix %} toc-appendix{% endif %}">
+            <span class="toc-num">{{ item.number }}</span>
+            <span class="toc-label"><a href="{{ item.href }}">{{ item.label }}</a></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="summary">
+        <p class="eyebrow">Sección 1</p>
+        <h2>Resumen ejecutivo</h2>
+
+        <div class="exec-narrative">{{ narrative | safe }}</div>
+
+        <div class="metric-hero">
+          <div class="metric-hero-head">
+            <div>
+              <div class="metric-hero-title">CVEs nuevas</div>
+              <div class="metric-hero-value">{{ summary.new_findings }}</div>
+            </div>
+            <div class="metric-hero-meta">
+              {{ summary.affected_components }}
+              {% if summary.affected_components == 1 %}componente afectado{% else %}componentes afectados{% endif %}
+            </div>
+          </div>
+
+          {% if severity_bar %}
+          <div class="severity-bar">
+            {% for seg in severity_bar %}
+            <div class="severity-bar-segment severity-{{ seg.key }}" style="flex: {{ seg.value }} 0 0;">
+              {% if seg.pct >= 8 %}{{ seg.value }}{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="severity-bar-legend">
+            {% for seg in severity_bar %}
+            <span class="legend-{{ seg.key }}">{{ seg.label }} <strong>{{ seg.value }}</strong></span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="metric-grid">
+          <article>
+            <span>Total reevaluación</span>
+            <strong>{{ summary.total_findings }}</strong>
+          </article>
+          <article>
+            <span>Críticas</span>
+            <strong class="severity-critical">{{ summary.critical }}</strong>
+          </article>
+          <article>
+            <span>Altas</span>
+            <strong class="severity-high">{{ summary.high }}</strong>
+          </article>
+          <article>
+            <span>Pendientes triage</span>
+            <strong>{{ summary.pending_triage }}</strong>
+          </article>
+        </div>
+
+        <div class="summary-tables">
+          <table>
+            <caption>Severidad de CVEs nuevas</caption>
+            <thead>
+              <tr>
+                <th>Severidad</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in severity_counts %}
+              <tr>
+                <td><span class="pill severity-{{ item.key }}">{{ item.label }}</span></td>
+                <td class="num">{{ item.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <table>
+            <caption>Estado de triage</caption>
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in status_counts %}
+              <tr>
+                <td>{{ item.label }}</td>
+                <td class="num">{{ item.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="context-bundle-page">
+        <article id="execution-context">
+          <p class="eyebrow">Sección 2</p>
+          <h2>Contexto de monitorización</h2>
+          <table class="metadata-table">
+            <tbody>
+              <tr>
+                <th>Proyecto</th>
+                <td>{{ execution.project_name }}</td>
+                <th>Reevaluación ID</th>
+                <td>{{ execution.id }}</td>
+              </tr>
+              <tr>
+                <th>Build reevaluación</th>
+                <td>{{ execution.build_number | na }}</td>
+                <th>Pipeline</th>
+                <td>{{ execution.pipeline_id | na }}</td>
+              </tr>
+              <tr>
+                <th>Rama</th>
+                <td>{{ execution.branch | na }}</td>
+                <th>Commit</th>
+                <td>{{ execution.commit_sha | short_sha }}</td>
+              </tr>
+              <tr>
+                <th>Inicio</th>
+                <td>{{ execution.started_at | datetime }}</td>
+                <th>Fin</th>
+                <td>{{ execution.finished_at | datetime }}</td>
+              </tr>
+              {% if comparison_execution %}
+              <tr>
+                <th>Comparada contra</th>
+                <td>{{ comparison_execution.execution_type }}</td>
+                <th>Build base</th>
+                <td>{{ comparison_execution.build_number | na }}</td>
+              </tr>
+              <tr>
+                <th>Commit base</th>
+                <td>{{ comparison_execution.commit_sha | short_sha }}</td>
+                <th>Fecha base</th>
+                <td>{{ (comparison_execution.finished_at or comparison_execution.started_at) | datetime }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <th>Comparada contra</th>
+                <td colspan="3">Sin ejecución anterior disponible</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </article>
+
+        <article id="vulnerability-bundle">
+          <h3>Vulnerability bundle</h3>
+          {% if bundle %}
+          <table class="metadata-table">
+            <tbody>
+              <tr>
+                <th>Nombre</th>
+                <td>{{ bundle.bundle_name }}</td>
+                <th>Versión</th>
+                <td>{{ bundle.bundle_version }}</td>
+              </tr>
+              <tr>
+                <th>Generado</th>
+                <td>{{ bundle.generated_at | datetime }}</td>
+                <th>Válido hasta</th>
+                <td>{{ bundle.valid_until | datetime }}</td>
+              </tr>
+              <tr>
+                <th>Firma verificada</th>
+                <td>{{ bundle.signature_verified | yesno }}</td>
+                <th>Origen</th>
+                <td>{{ bundle.source_host_label }}</td>
+              </tr>
+              <tr>
+                <th>SHA-256</th>
+                <td colspan="3" class="mono breakable">{{ bundle.sha256 }}</td>
+              </tr>
+            </tbody>
+          </table>
+          {% else %}
+            <p class="empty">La reevaluación no tiene vulnerability bundle asociado.</p>
+          {% endif %}
+        </article>
+      </section>
+
+      <section id="findings">
+        <p class="eyebrow">Sección 3</p>
+        <h2>CVEs nuevas e historial</h2>
+        {% if component_groups %}
+          {% for group in component_groups %}
+          <article id="{{ group.id }}" class="component-section">
+            <header class="component-portada">
+              <p class="eyebrow">Capítulo 3.{{ loop.index }} — Componente</p>
+              <h3>{{ group.name }}</h3>
+              <p class="component-meta-line">
+                Versión <strong>{{ group.version }}</strong>
+                {% if group.cpe %} · CPE <code>{{ group.cpe }}</code>
+                {% elif group.purl %} · PURL <code>{{ group.purl }}</code>
+                {% endif %}
+              </p>
+              <dl class="component-stats">
+                <div>
+                  <dt>CVEs nuevas</dt>
+                  <dd>{{ group.total }}</dd>
+                </div>
+                <div>
+                  <dt>Máx. severidad</dt>
+                  <dd class="severity-{{ group.highest_severity }}">{{ group.highest_severity | severity }}</dd>
+                </div>
+                <div>
+                  <dt>Con fix disponible</dt>
+                  <dd>{{ group.fix_available }}</dd>
+                </div>
+              </dl>
+            </header>
+
+            <table class="monitor-findings-table">
+              <thead>
+                <tr>
+                  <th>CVE</th>
+                  <th>Severidad</th>
+                  <th>CVSS</th>
+                  <th>Presente desde</th>
+                  <th>Historial</th>
+                  <th>Fix</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for finding in group.findings %}
+                {% set nist_url = finding.vulnerability | nist_url %}
+                <tr>
+                  <td class="mono">
+                    {% if nist_url %}
+                    <a href="{{ nist_url }}">{{ finding.vulnerability.vulnerability_id }}</a>
+                    {% else %}
+                    {{ finding.vulnerability.vulnerability_id }}
+                    {% endif %}
+                  </td>
+                  <td><span class="pill severity-{{ finding.reported_severity }}">{{ finding.reported_severity | severity }}</span></td>
+                  <td class="num">{{ finding.vulnerability.cvss_score | score }}</td>
+                  <td>{{ finding.first_seen_label }}</td>
+                  <td>
+                    {% if finding.monitor_history %}
+                    <ul class="compact-history">
+                      {% for item in finding.monitor_history[-4:] %}
+                      <li>
+                        {{ item.started_at | date }} · Build {{ item.build_number | na }}
+                        · {{ item.status | status }}
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    {% else %}
+                    Esta reevaluación
+                    {% endif %}
+                  </td>
+                  <td>{{ finding | fix }}</td>
+                  <td><span class="pill status-{{ finding.status }}">{{ finding.status | status }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </article>
+          {% endfor %}
+        {% else %}
+          <p class="empty">No se han identificado CVEs nuevas frente a la ejecución comparada.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

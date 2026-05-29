@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -16,6 +17,7 @@ from .tool_catalog import RunKeys
 logger = logging.getLogger(__name__)
 
 SCA_FINGERPRINT_ALGORITHM = "sca-v1:component-vulnerability-phase-match:sha256"
+_CVE_PATTERN = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -252,9 +254,15 @@ def _persist_vulnerabilities(
     hooks: PersistenceHooks,
 ) -> dict[str, str]:
     vulnerability_ids: dict[str, str] = {}
+    identity_ids: dict[str, str] = {}
     for vuln in parsed.vulnerabilities:
         key = f"{vuln.source}|{vuln.vulnerability_id}"
         if key in vulnerability_ids:
+            continue
+        identity_key = _vulnerability_identity_key(vuln.source, vuln.vulnerability_id)
+        existing_id = identity_ids.get(identity_key)
+        if existing_id:
+            vulnerability_ids[key] = existing_id
             continue
         vuln_id = hooks.upsert_vulnerability(
             cursor,
@@ -271,7 +279,15 @@ def _persist_vulnerabilities(
             risk_score=vuln.risk_score,
         )
         vulnerability_ids[key] = vuln_id
+        identity_ids[identity_key] = vuln_id
     return vulnerability_ids
+
+
+def _vulnerability_identity_key(source: str, vulnerability_id: str) -> str:
+    cleaned_id = vulnerability_id.strip().upper()
+    if _CVE_PATTERN.fullmatch(cleaned_id):
+        return f"cve:{cleaned_id}"
+    return f"{source.strip().lower()}|{vulnerability_id.strip().lower()}"
 
 
 def _persist_sca_findings(

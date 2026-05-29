@@ -38,6 +38,28 @@ class CveMonitorRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def monitor_executions(self, *, project_id: UUID, limit: int = 20) -> list[dict]:
+        if self.db.get(Project, project_id) is None:
+            raise EntityNotFoundError("project", str(project_id))
+
+        statement = (
+            select(AnalysisExecution)
+            .where(
+                AnalysisExecution.project_id == project_id,
+                AnalysisExecution.execution_type == "offline_reanalysis",
+            )
+            .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
+            .limit(limit)
+        )
+        executions = list(self.db.scalars(statement).all())
+        return [
+            self._monitor_run_to_item(
+                monitor_execution=execution,
+                comparison_execution=self._comparison_execution(execution),
+            )
+            for execution in executions
+        ]
+
     def latest_monitor(
         self,
         *,
@@ -60,6 +82,81 @@ class CveMonitorRepository:
         if monitor_execution is None:
             return None
 
+        return self._monitor_payload(
+            monitor_execution=monitor_execution,
+            page=page,
+            page_size=page_size,
+            severity=severity,
+            component=component,
+            vulnerability_id=vulnerability_id,
+            detection_phase=detection_phase,
+            product_impact=product_impact,
+            included_in_product_build=included_in_product_build,
+            included_in_runtime_artifact=included_in_runtime_artifact,
+            status=status,
+        )
+
+    def monitor_for_execution(
+        self,
+        *,
+        project_id: UUID,
+        monitor_execution_id: UUID,
+        page: int,
+        page_size: int,
+        severity: str | None = None,
+        component: str | None = None,
+        vulnerability_id: str | None = None,
+        detection_phase: str | None = None,
+        product_impact: bool | None = None,
+        included_in_product_build: bool | None = None,
+        included_in_runtime_artifact: bool | None = None,
+        status: str | None = None,
+    ) -> dict | None:
+        if self.db.get(Project, project_id) is None:
+            raise EntityNotFoundError("project", str(project_id))
+
+        statement = (
+            select(AnalysisExecution)
+            .where(
+                AnalysisExecution.id == monitor_execution_id,
+                AnalysisExecution.project_id == project_id,
+                AnalysisExecution.execution_type == "offline_reanalysis",
+            )
+            .limit(1)
+        )
+        monitor_execution = self.db.scalar(statement)
+        if monitor_execution is None:
+            return None
+
+        return self._monitor_payload(
+            monitor_execution=monitor_execution,
+            page=page,
+            page_size=page_size,
+            severity=severity,
+            component=component,
+            vulnerability_id=vulnerability_id,
+            detection_phase=detection_phase,
+            product_impact=product_impact,
+            included_in_product_build=included_in_product_build,
+            included_in_runtime_artifact=included_in_runtime_artifact,
+            status=status,
+        )
+
+    def _monitor_payload(
+        self,
+        *,
+        monitor_execution: AnalysisExecution,
+        page: int,
+        page_size: int,
+        severity: str | None = None,
+        component: str | None = None,
+        vulnerability_id: str | None = None,
+        detection_phase: str | None = None,
+        product_impact: bool | None = None,
+        included_in_product_build: bool | None = None,
+        included_in_runtime_artifact: bool | None = None,
+        status: str | None = None,
+    ) -> dict:
         comparison_execution = self._comparison_execution(monitor_execution)
         new_finding_ids = self._build_new_finding_id_statement(
             monitor_execution=monitor_execution,
@@ -96,6 +193,20 @@ class CveMonitorRepository:
                 "page_size": page_size,
                 "total": total,
             },
+        }
+
+    def _monitor_run_to_item(
+        self,
+        *,
+        monitor_execution: AnalysisExecution,
+        comparison_execution: AnalysisExecution | None,
+    ) -> dict:
+        return {
+            "execution": self._execution_to_item(monitor_execution),
+            "comparison_execution": (
+                self._execution_to_item(comparison_execution) if comparison_execution else None
+            ),
+            "summary": self._summary(monitor_execution, comparison_execution),
         }
 
     def _latest_offline_reanalysis(self, project_id: UUID) -> AnalysisExecution | None:

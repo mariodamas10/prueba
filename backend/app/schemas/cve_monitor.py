@@ -30,3 +30,9 @@ class CveMonitorRead(OrmModel):
     comparison_execution: CveMonitorExecutionRead | None
     summary: CveMonitorSummary
     findings: Page[ScaFindingRead]
+
+
+class CveMonitorRunRead(OrmModel):
+    execution: CveMonitorExecutionRead
+    comparison_execution: CveMonitorExecutionRead | None
+    summary: CveMonitorSummary
