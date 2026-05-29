@@ -324,6 +324,7 @@ CREATE TABLE vulnerability (
     description      TEXT,
     base_severity    severity_level NOT NULL DEFAULT 'unknown',
     cvss_score       NUMERIC(3,1),
+    cvss_vector      TEXT,
     epss_score       NUMERIC(7,5),
     epss_percentile  NUMERIC(7,5),
     cwe_ids          TEXT,
@@ -337,6 +338,7 @@ CREATE TABLE vulnerability (
 COMMENT ON TABLE  vulnerability                  IS 'Catálogo global de vulnerabilidades normalizadas. Actúa como lookup table compartida entre ejecuciones. La restricción UNIQUE(source, vulnerability_id) evita duplicados de la misma CVE.';
 COMMENT ON COLUMN vulnerability.vulnerability_id IS 'Identificador externo: CVE-YYYY-NNNNN, GHSA-xxx-yyy-zzz, OSV-YYYY-NNNNN, etc.';
 COMMENT ON COLUMN vulnerability.source           IS 'Fuente de la vulnerabilidad: nvd, github, osv, grype-internal, etc.';
+COMMENT ON COLUMN vulnerability.cvss_vector      IS 'Vector CVSS canonico proporcionado por la herramienta/feed, por ejemplo CVSS:3.1/AV:N/AC:L/...';
 COMMENT ON COLUMN vulnerability.epss_score       IS 'EPSS: Exploit Prediction Scoring System. Probabilidad de explotación en los próximos 30 días [0,1].';
 COMMENT ON COLUMN vulnerability.cwe_ids          IS 'Lista de CWE separada por comas (p.ej. CWE-79,CWE-89). TEXT por simplicidad; puede normalizarse en tabla auxiliar si se requieren consultas por CWE.';
 COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posición relativa de la probabilidad de explotación frente al resto de vulnerabilidades.';

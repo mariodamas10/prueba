@@ -71,6 +71,7 @@ entity "vulnerability" as V {
     description      : TEXT
   * base_severity    : SeverityLevel
     cvss_score       : NUMERIC(3,1)
+    cvss_vector      : TEXT
     epss_score       : NUMERIC(7,5)
     epss_percentile  : NUMERIC(7,5)
     cwe_ids          : TEXT

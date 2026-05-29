@@ -8,6 +8,7 @@ export interface VulnerabilityRead {
   source: string;
   base_severity: Severity;
   cvss_score: number | null;
+  cvss_vector: string | null;
   epss_score: number | null;
   epss_percentile: number | null;
   cwe_ids: string | null;

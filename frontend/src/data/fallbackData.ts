@@ -837,6 +837,7 @@ function scaFinding(
       source: "nvd",
       base_severity: severity,
       cvss_score: cvss,
+      cvss_vector: null,
       epss_score: 0.18,
       epss_percentile: 0.82,
       cwe_ids: "CWE-119",

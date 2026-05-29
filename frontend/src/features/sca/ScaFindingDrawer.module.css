@@ -119,6 +119,11 @@
   color: var(--fg);
 }
 
+.monoValue {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 .referenceList {
   display: flex;
   min-width: 0;

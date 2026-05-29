@@ -300,6 +300,7 @@ class ScaRepository:
                 "source": vulnerability.source,
                 "base_severity": vulnerability.base_severity,
                 "cvss_score": vulnerability.cvss_score,
+                "cvss_vector": vulnerability.cvss_vector,
                 "epss_score": vulnerability.epss_score,
                 "epss_percentile": vulnerability.epss_percentile,
                 "cwe_ids": vulnerability.cwe_ids,

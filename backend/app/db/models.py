@@ -285,6 +285,7 @@ class Vulnerability(Base):
     description: Mapped[str | None] = mapped_column(Text)
     base_severity: Mapped[str] = mapped_column(severity_level_enum, nullable=False)
     cvss_score: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    cvss_vector: Mapped[str | None] = mapped_column(Text)
     epss_score: Mapped[Decimal | None] = mapped_column(Numeric(7, 5))
     epss_percentile: Mapped[Decimal | None] = mapped_column(Numeric(7, 5))
     cwe_ids: Mapped[str | None] = mapped_column(Text)

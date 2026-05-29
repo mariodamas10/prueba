@@ -157,6 +157,10 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
             <dd>{finding.vulnerability.cwe_ids || "-"}</dd>
           </div>
           <div>
+            <dt>CVSS vector</dt>
+            <dd className={styles.monoValue}>{finding.vulnerability.cvss_vector || "-"}</dd>
+          </div>
+          <div>
             <dt>Fix Version</dt>
             <dd>{formatFixVersions(finding)}</dd>
           </div>

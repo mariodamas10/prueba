@@ -6,7 +6,11 @@
         "severity": "High",
         "description": "Example vulnerability",
         "cvss": [
-          { "version": "3.1", "metrics": { "baseScore": 7.5 } }
+          {
+            "version": "3.1",
+            "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+            "metrics": { "baseScore": 7.5 }
+          }
         ],
         "epss": [
           { "epss": 0.92544, "percentile": 0.99744, "date": "2026-04-30" }

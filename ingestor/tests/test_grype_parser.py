@@ -20,6 +20,7 @@ def test_grype_manual_manifest_matches(fixtures_dir):
     assert findings
     vulnerability = vulnerabilities[0]
     assert vulnerability.description == "Example vulnerability"
+    assert vulnerability.cvss_vector == "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
     assert vulnerability.epss_score == 0.92544
     assert vulnerability.epss_percentile == 0.99744
     assert vulnerability.cwe_ids == "CWE-787,CWE-120"

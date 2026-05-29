@@ -271,6 +271,7 @@ def _persist_vulnerabilities(
             description=vuln.description,
             base_severity=vuln.base_severity,
             cvss_score=vuln.cvss_score,
+            cvss_vector=vuln.cvss_vector,
             epss_score=vuln.epss_score,
             epss_percentile=vuln.epss_percentile,
             cwe_ids=vuln.cwe_ids,
