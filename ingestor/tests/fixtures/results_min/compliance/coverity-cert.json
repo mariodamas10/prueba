@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "checker": "CERT-C-MEM30",
+      "checkerName": "MEM30-C",
+      "description": "Do not access freed memory",
+      "impact": "Medium",
+      "file": "src/main.c",
+      "lineNumber": 12
+    }
+  ]
+}

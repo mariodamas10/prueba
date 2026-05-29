@@ -1,0 +1,13 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "components": [
+    {
+      "bom-ref": "pkg:generic/libbaz@3.0.0",
+      "name": "libbaz",
+      "version": "3.0.0",
+      "purl": "pkg:generic/libbaz@3.0.0",
+      "type": "library"
+    }
+  ]
+}

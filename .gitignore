@@ -15,6 +15,7 @@ env/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+pytest-cache-files-*/
 htmlcov/
 .coverage
 coverage.xml
@@ -54,6 +55,7 @@ Makefile
 *.tar.gz
 *.whl
 /tmp/
+.tmp_frontend_inputs/
 
 # ── OS / Editor ──────────────────────────────────────────────────────────────
 .DS_Store
@@ -78,3 +80,7 @@ secrets/
 *.log
 *.tmp
 *.bak
+
+# ── Local Results ─────────────────────────────────────────────────────────────
+local-results/
+*.zip

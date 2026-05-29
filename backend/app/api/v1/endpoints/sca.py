@@ -1,0 +1,49 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.repositories.sca_repository import ScaRepository
+from app.schemas.common import Page
+from app.schemas.sca import ScaFindingRead
+
+
+router = APIRouter(prefix="/executions")
+
+
+@router.get("/{execution_id}/findings/sca", response_model=Page[ScaFindingRead])
+def list_sca_findings(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    severity: str | None = None,
+    component: str | None = None,
+    vulnerability_id: str | None = None,
+    detection_phase: str | None = None,
+    product_impact: bool | None = None,
+    included_in_product_build: bool | None = None,
+    included_in_runtime_artifact: bool | None = None,
+    status: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> Page[ScaFindingRead]:
+    items, total = ScaRepository(db).list_findings(
+        execution_id=execution_id,
+        page=page,
+        page_size=page_size,
+        severity=severity,
+        component=component,
+        vulnerability_id=vulnerability_id,
+        detection_phase=detection_phase,
+        product_impact=product_impact,
+        included_in_product_build=included_in_product_build,
+        included_in_runtime_artifact=included_in_runtime_artifact,
+        status=status,
+    )
+    return Page[ScaFindingRead](
+        items=[ScaFindingRead.model_validate(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )

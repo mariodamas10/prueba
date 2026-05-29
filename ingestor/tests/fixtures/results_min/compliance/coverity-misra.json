@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "checker": "MISRA-C:2012-Rule-15.5",
+      "checkerName": "Rule 15.5",
+      "description": "A function should have a single point of exit",
+      "impact": "Low",
+      "file": "src/main.c",
+      "lineNumber": 88
+    }
+  ]
+}

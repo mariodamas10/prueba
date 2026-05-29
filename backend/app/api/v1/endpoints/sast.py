@@ -1,0 +1,88 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.repositories.sast_analytics_repository import SastAnalyticsRepository
+from app.repositories.sast_repository import SastRepository
+from app.schemas.common import Page
+from app.schemas.sast import (
+    SastFindingHistoryItem,
+    SastFindingRead,
+    SastFindingTriageUpdate,
+    SastSummary,
+)
+
+
+router = APIRouter(prefix="/executions")
+
+
+@router.get("/{execution_id}/sast/summary", response_model=SastSummary)
+def get_sast_summary(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> SastSummary:
+    return SastSummary.model_validate(SastAnalyticsRepository(db).get_summary(execution_id))
+
+
+@router.get("/{execution_id}/findings/sast", response_model=Page[SastFindingRead])
+def list_sast_findings(
+    execution_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    severity: str | None = None,
+    tool_name: str | None = None,
+    rule_id: str | None = None,
+    cwe: str | None = None,
+    file_path: str | None = None,
+    status: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> Page[SastFindingRead]:
+    items, total = SastRepository(db).list_findings(
+        execution_id=execution_id,
+        page=page,
+        page_size=page_size,
+        severity=severity,
+        tool_name=tool_name,
+        rule_id=rule_id,
+        cwe=cwe,
+        file_path=file_path,
+        status=status,
+    )
+    return Page[SastFindingRead](
+        items=[SastFindingRead.model_validate(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+@router.patch("/findings/sast/{finding_id}/triage", response_model=SastFindingRead)
+def update_sast_finding_triage(
+    finding_id: UUID,
+    payload: SastFindingTriageUpdate,
+    db: Annotated[Session, Depends(get_db)],
+) -> SastFindingRead:
+    try:
+        item = SastRepository(db).update_triage(
+            finding_id=finding_id,
+            status=payload.status,
+            comment=payload.comment,
+            reviewed_by=payload.reviewed_by,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SastFindingRead.model_validate(item)
+
+
+@router.get("/findings/sast/{finding_id}/history", response_model=list[SastFindingHistoryItem])
+def get_sast_finding_history(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> list[SastFindingHistoryItem]:
+    return [
+        SastFindingHistoryItem.model_validate(item)
+        for item in SastRepository(db).finding_history(finding_id)
+    ]

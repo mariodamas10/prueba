@@ -1,0 +1,75 @@
+/* Cipherbit Design Tokens - handoff baseline */
+
+:root {
+  --brand-primary: #76AAFF;
+  --brand-accent: #83B3B5;
+  --brand-link: #9ABFFF;
+  --brand-ink: #0E1116;
+  --brand-bg: #0B0E13;
+
+  --bg: #0B0E13;
+  --surface: #131820;
+  --surface-2: #1A1F28;
+  --surface-3: #222833;
+  --border: #232A35;
+  --border-2: #2E3745;
+
+  --fg: #E7ECF3;
+  --fg-2: #B5BFCE;
+  --fg-muted: #8591A5;
+  --fg-faint: #5F6A7D;
+
+  --bg-2: var(--surface);
+  --bg-3: var(--surface-2);
+  --text: var(--fg);
+  --text-2: var(--fg-2);
+  --text-3: var(--fg-muted);
+  --line: var(--border);
+
+  --sev-critical: #F06E66;
+  --sev-critical-bg: rgba(240, 110, 102, .12);
+  --sev-high: #F2A042;
+  --sev-high-bg: rgba(242, 160, 66, .12);
+  --sev-medium: #E8C454;
+  --sev-medium-bg: rgba(232, 196, 84, .12);
+  --sev-low: #7FB3D5;
+  --sev-low-bg: rgba(127, 179, 213, .12);
+  --sev-neg: #8591A5;
+  --sev-neg-bg: rgba(133, 145, 165, .12);
+
+  --ok: #59C08A;
+  --ok-bg: rgba(89, 192, 138, .12);
+  --warn: #F2A042;
+
+  --radius-s: 4px;
+  --radius: 6px;
+  --radius-l: 10px;
+
+  --shadow-s: 0 1px 0 rgba(0, 0, 0, .4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .02);
+  --shadow-l: 0 10px 30px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .03);
+
+  --font-sans: 'Inter', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01', 'cv11', 'tnum';
+}

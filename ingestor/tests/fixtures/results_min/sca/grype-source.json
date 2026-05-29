@@ -1,0 +1,4 @@
+{
+  "matches": [],
+  "source": { "type": "sbom", "target": "sbom-source.cyclonedx.json" }
+}
