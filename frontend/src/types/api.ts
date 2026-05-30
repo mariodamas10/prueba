@@ -75,6 +75,7 @@ export type {
   SecurityControlAttentionPointRead,
   SecurityControlCategoryRead,
   SecurityControlCriterionRead,
+  SecurityControlEvaluationEvidenceRead,
   SecurityControlFrameworkSummaryRead,
   SecurityControlManualAssessmentPayload,
   SecurityControlManualAssessmentRead,

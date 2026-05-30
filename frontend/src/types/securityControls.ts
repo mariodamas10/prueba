@@ -1,10 +1,21 @@
-export type SecurityControlStatus = "fulfilled" | "partial" | "not_fulfilled" | "not_evaluated";
+export type SecurityControlStatus =
+  | "fulfilled"
+  | "partial"
+  | "not_fulfilled"
+  | "not_evaluated"
+  | "not_applicable";
 export type SecurityControlType = "manual" | "semiautomatic" | "automatic";
 
 export interface SecurityControlCriterionRead {
   status: SecurityControlStatus;
   label: string;
   description: string;
+}
+
+export interface SecurityControlEvaluationEvidenceRead {
+  label: string;
+  value: string;
+  detail: string | null;
 }
 
 export interface SecurityControlRead {
@@ -27,6 +38,7 @@ export interface SecurityControlRead {
   score_points: number;
   max_score_points: number;
   rationale: string | null;
+  evaluation_evidence: SecurityControlEvaluationEvidenceRead[];
   reviewer_comment: string | null;
   reviewer: string | null;
   updated_at: string | null;
@@ -39,10 +51,10 @@ export interface SecurityControlSummaryRead {
   partial: number;
   not_fulfilled: number;
   not_evaluated: number;
+  not_applicable: number;
   manual_controls: number;
   semiautomatic_controls: number;
   automatic_controls: number;
-  mocked_controls: number;
   score: number;
   score_points: number;
   max_score_points: number;

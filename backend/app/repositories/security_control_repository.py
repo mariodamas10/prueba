@@ -14,7 +14,7 @@ from app.security_controls.assessment import (
     ControlAssessmentOverride,
     build_security_control_audit,
 )
-from app.security_controls.evaluators.automatic import evaluate_automatic_controls
+from app.security_controls.evaluators.automatic import evaluate_computed_controls
 
 
 class SecurityControlRepository:
@@ -38,7 +38,7 @@ class SecurityControlRepository:
         return build_security_control_audit(
             execution,
             overrides=list(overrides_by_id.values()),
-            automatic_results=evaluate_automatic_controls(self.db, execution),
+            automatic_results=evaluate_computed_controls(self.db, execution),
         )
 
 

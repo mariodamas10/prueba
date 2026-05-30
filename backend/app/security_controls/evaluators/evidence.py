@@ -8,11 +8,14 @@ from uuid import UUID
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import joinedload
 
 from app.db.models import (
     AnalysisExecution,
     Artifact,
     ComponentSourceEvidence,
+    ComplianceFinding,
+    FindingTriage,
     FuzzingCrash,
     FuzzingResult,
     HardeningResult,
@@ -21,7 +24,6 @@ from app.db.models import (
     ScaFinding,
     SecretFinding,
     ToolRun,
-    Vulnerability,
 )
 
 T = TypeVar("T")
@@ -80,8 +82,17 @@ class SecurityControlEvidenceStore:
     def sca_findings(self) -> list[ScaFinding]:
         statement = (
             select(ScaFinding)
+            .options(joinedload(ScaFinding.vulnerability))
             .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
-            .join(Vulnerability, Vulnerability.id == ScaFinding.vulnerability_id)
+            .where(ToolRun.execution_id == self.execution_id)
+        )
+        return list(self.db.scalars(statement).all())
+
+    @cached_property
+    def compliance_findings(self) -> list[ComplianceFinding]:
+        statement = (
+            select(ComplianceFinding)
+            .join(ToolRun, ToolRun.id == ComplianceFinding.tool_run_id)
             .where(ToolRun.execution_id == self.execution_id)
         )
         return list(self.db.scalars(statement).all())
@@ -171,6 +182,16 @@ class SecurityControlEvidenceStore:
 
     def first_seen_sca(self, fingerprints: list[str]) -> dict[str, datetime]:
         return self._first_seen_by_fingerprint(ScaFinding, fingerprints)
+
+    def triage_statuses(self, finding_type: str, fingerprints: list[str]) -> dict[str, str]:
+        if not fingerprints:
+            return {}
+        statement = select(FindingTriage).where(
+            FindingTriage.project_id == self.project_id,
+            FindingTriage.finding_type == finding_type,
+            FindingTriage.fingerprint.in_(set(fingerprints)),
+        )
+        return {triage.fingerprint: triage.status for triage in self.db.scalars(statement).all()}
 
     def _findings_for_execution(self, statement: Select[tuple[T]]) -> list[T]:
         return list(self.db.scalars(statement.where(ToolRun.execution_id == self.execution_id)).all())

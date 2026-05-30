@@ -4,7 +4,10 @@ from app.security_controls.assessment import (
     ControlAssessmentOverride,
     build_security_control_audit,
 )
-from app.security_controls.evaluators.base import ControlEvaluationResult
+from app.security_controls.evaluators.base import (
+    ControlEvaluationEvidence,
+    ControlEvaluationResult,
+)
 
 
 def _execution() -> dict:
@@ -41,21 +44,24 @@ def test_security_control_audit_applies_manual_overrides_without_persistence() -
     assert audit["summary"]["assessed_controls"] > 0
 
 
-def test_security_control_audit_keeps_non_manual_controls_as_mockups() -> None:
+def test_security_control_audit_keeps_computed_controls_pending_without_evidence() -> None:
     audit = build_security_control_audit(_execution())
     controls = [item for category in audit["categories"] for item in category["controls"]]
 
-    mocked = [control for control in controls if control["status_source"] == "mock"]
+    computed_pending = [
+        control
+        for control in controls
+        if control["control_type"] != "manual" and control["status"] == "not_evaluated"
+    ]
     manual_pending = [
         control
         for control in controls
         if control["control_type"] == "manual" and control["status"] == "not_evaluated"
     ]
 
-    assert mocked
-    assert all(control["control_type"] != "manual" for control in mocked)
+    assert computed_pending
+    assert all(control["status_source"] == "not_evaluated" for control in computed_pending)
     assert manual_pending
-    assert audit["summary"]["mocked_controls"] == len(mocked)
 
 
 def test_security_control_audit_uses_automatic_evaluation_results() -> None:
@@ -67,6 +73,9 @@ def test_security_control_audit_uses_automatic_evaluation_results() -> None:
                 status="not_fulfilled",
                 source="automatic",
                 rationale="No hay resultados de hardening/checksec.",
+                evidence=(
+                    ControlEvaluationEvidence(label="Resultados checksec", value="0"),
+                ),
             )
         ],
     )
@@ -81,3 +90,32 @@ def test_security_control_audit_uses_automatic_evaluation_results() -> None:
     assert control["status"] == "not_fulfilled"
     assert control["status_source"] == "automatic"
     assert control["rationale"] == "No hay resultados de hardening/checksec."
+    assert control["evaluation_evidence"] == [
+        {"label": "Resultados checksec", "value": "0", "detail": None}
+    ]
+
+
+def test_security_control_audit_excludes_not_applicable_from_score_denominator() -> None:
+    audit = build_security_control_audit(
+        _execution(),
+        automatic_results=[
+            ControlEvaluationResult(
+                control_id="CTL-HAR-01",
+                status="not_applicable",
+                source="automatic",
+                rationale="No hay binario ELF aplicable.",
+            )
+        ],
+    )
+
+    control = next(
+        item
+        for category in audit["categories"]
+        for item in category["controls"]
+        if item["id"] == "CTL-HAR-01"
+    )
+
+    assert control["status"] == "not_applicable"
+    assert control["score_points"] == 0
+    assert control["max_score_points"] == 0
+    assert audit["summary"]["not_applicable"] == 1

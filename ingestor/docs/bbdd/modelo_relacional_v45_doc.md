@@ -33,6 +33,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 | `execution_type` | `ci_pipeline`, `offline_reanalysis`, `manual_probe` | Diferencia ejecuciones CI de reanálisis offline |
 | `execution_status` | `queued`, `running`, `success`, `failed`, `unstable`, `skipped`, `canceled`, `timeout` | Estado de `analysis_execution`, `tool_run`, `fuzzing_result` |
 | `finding_status` | `new`, `unreviewed`, `confirmed`, `false_positive`, `accepted_risk`, `fixed` | Ciclo de vida de cualquier hallazgo. `fixed` agrupa hallazgos corregidos, mitigados o no observados en ejecuciones posteriores |
+| `security_control_status` | `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated`, `not_applicable` | Estado persistible de controles manuales y estado calculado de controles automáticos/semiautomáticos |
 | `review_status` | `auto_accepted`, `needs_review`, `reviewed`, `rejected` | Estado de revisión de `product_component` |
 | `artifact_type` | `binary`, `sbom`, `sarif`, `json`, `html_report`, `log`, `corpus`, `crash_report`, `text_report`, `firmware_archive`, `emba_report`, `other` | Tipo de evidencia bruta |
 | `detection_phase` | `source`, `sbom`, `vendoring`, `firmware`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |
@@ -311,22 +312,22 @@ Decisión persistente de revisión por proyecto, tipo de hallazgo y fingerprint.
 
 ### 4.13 `security_control_manual_assessment`
 
-Evaluacion persistente, por proyecto, de los controles de seguridad manuales del catalogo de auditoria. No almacena el estado de controles automaticos o semiautomaticos derivados de hallazgos, resultados de herramientas o artefactos, para evitar duplicar informacion y generar estados obsoletos.
+Evaluación persistente, por proyecto, de los controles de seguridad manuales del catálogo de auditoría. No almacena el estado de controles automáticos o semiautomáticos derivados de hallazgos, resultados de herramientas o artefactos, para evitar duplicar información y generar estados obsoletos.
 
-| Campo | Tipo | Nulable | Descripcion |
+| Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
 | `id` | UUID | No | Clave primaria |
-| `project_id` | UUID FK | No | Proyecto al que aplica la evaluacion manual |
-| `catalog_version` | VARCHAR(40) | No | Version del catalogo de controles usada en la evaluacion |
+| `project_id` | UUID FK | No | Proyecto al que aplica la evaluación manual |
+| `catalog_version` | VARCHAR(40) | No | Versión del catálogo de controles usada en la evaluación |
 | `control_id` | VARCHAR(40) | No | Identificador estable del control manual, por ejemplo `CTL-GOV-01` |
-| `status` | security_control_status | No | Estado asignado por el auditor: `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated` |
-| `reviewer_comment` | TEXT | Si | Comentario del auditor |
-| `reviewed_by` | VARCHAR(160) | Si | Usuario o rol que reviso el control |
-| `reviewed_at` | TIMESTAMPTZ | No | Momento de la revision |
-| `created_at` | TIMESTAMPTZ | No | Fecha de creacion |
-| `updated_at` | TIMESTAMPTZ | No | Fecha de ultima actualizacion |
+| `status` | security_control_status | No | Estado asignado por el auditor: `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated`, `not_applicable` |
+| `reviewer_comment` | TEXT | Sí | Comentario del auditor |
+| `reviewed_by` | VARCHAR(160) | Sí | Usuario o rol que revisó el control |
+| `reviewed_at` | TIMESTAMPTZ | No | Momento de la revisión |
+| `created_at` | TIMESTAMPTZ | No | Fecha de creación |
+| `updated_at` | TIMESTAMPTZ | No | Fecha de última actualización |
 
-**Restriccion:** `UNIQUE(project_id, catalog_version, control_id)`
+**Restricción:** `UNIQUE(project_id, catalog_version, control_id)`
 
 ---
 

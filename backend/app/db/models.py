@@ -30,7 +30,13 @@ FINDING_STATUSES = (
     "accepted_risk",
     "fixed",
 )
-SECURITY_CONTROL_STATUSES = ("fulfilled", "partial", "not_fulfilled", "not_evaluated")
+SECURITY_CONTROL_STATUSES = (
+    "fulfilled",
+    "partial",
+    "not_fulfilled",
+    "not_evaluated",
+    "not_applicable",
+)
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")
 ARTIFACT_TYPES = (
     "binary",

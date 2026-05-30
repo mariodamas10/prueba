@@ -52,7 +52,10 @@ def build_security_control_audit(
         "build_number": execution.get("build_number"),
         "generated_at": datetime.now(UTC),
         "catalog_version": "4.0.0",
-        "scoring_model": "Cumplido=1, Parcial=0.5, No cumplido=0; pesos 4/3/2/1.",
+        "scoring_model": (
+            "Cumplido=1, Parcial=0.5, No cumplido=0; "
+            "No aplicable se excluye del denominador; pesos 4/3/2/1."
+        ),
         "summary": summary,
         "categories": categories,
         "framework_summary": framework_summary,
@@ -67,9 +70,10 @@ def _build_control_row(
     automatic_result: ControlEvaluationResult | None,
 ) -> dict[str, Any]:
     category = CATEGORY_BY_ID[control.category_id]
-    status_source = "pending_manual"
+    status_source = "pending_manual" if control.control_type == "manual" else "not_evaluated"
     status: ControlStatus = "not_evaluated"
     rationale: str | None = None
+    evaluation_evidence: list[dict[str, str | None]] = []
     reviewer_comment: str | None = None
     reviewer: str | None = None
 
@@ -78,16 +82,17 @@ def _build_control_row(
         status_source = "manual_input"
         reviewer_comment = override.reviewer_comment
         reviewer = override.reviewer
-    elif control.control_type == "automatic" and automatic_result:
+    elif control.control_type != "manual" and automatic_result:
         status = automatic_result.status
         status_source = automatic_result.source
         rationale = automatic_result.rationale
-    elif control.control_type != "manual" and control.mock_status:
-        status = control.mock_status
-        status_source = "mock"
-        rationale = control.mock_rationale
+        evaluation_evidence = [
+            {"label": item.label, "value": item.value, "detail": item.detail}
+            for item in automatic_result.evidence
+        ]
 
     score_points = WEIGHT_VALUES[control.weight] * STATUS_SCORES[status]
+    max_score_points = 0 if status == "not_applicable" else WEIGHT_VALUES[control.weight]
 
     return {
         "id": control.id,
@@ -110,8 +115,9 @@ def _build_control_row(
         "status_label": STATUS_LABELS[status],
         "status_source": status_source,
         "score_points": score_points,
-        "max_score_points": WEIGHT_VALUES[control.weight],
+        "max_score_points": max_score_points,
         "rationale": rationale,
+        "evaluation_evidence": evaluation_evidence,
         "reviewer_comment": reviewer_comment,
         "reviewer": reviewer,
         "updated_at": datetime.now(UTC) if override else None,
@@ -161,7 +167,6 @@ def _build_framework_summary(controls: list[dict[str, Any]]) -> list[dict[str, A
 def _build_summary(controls: list[dict[str, Any]]) -> dict[str, Any]:
     counts = Counter(control["status"] for control in controls)
     type_counts = Counter(control["control_type"] for control in controls)
-    source_counts = Counter(control["status_source"] for control in controls)
     score_points = sum(float(control["score_points"]) for control in controls)
     max_score_points = sum(float(control["max_score_points"]) for control in controls)
     assessed_controls = sum(
@@ -176,10 +181,10 @@ def _build_summary(controls: list[dict[str, Any]]) -> dict[str, Any]:
         "partial": counts["partial"],
         "not_fulfilled": counts["not_fulfilled"],
         "not_evaluated": counts["not_evaluated"],
+        "not_applicable": counts["not_applicable"],
         "manual_controls": type_counts["manual"],
         "semiautomatic_controls": type_counts["semiautomatic"],
         "automatic_controls": type_counts["automatic"],
-        "mocked_controls": source_counts["mock"],
         "score": score,
         "score_points": round(score_points, 2),
         "max_score_points": round(max_score_points, 2),
@@ -217,7 +222,7 @@ def _build_attention_points(controls: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def _build_executive_summary(summary: dict[str, Any], controls: list[dict[str, Any]]) -> str:
-    total = summary["total_controls"]
+    applicable = summary["total_controls"] - summary["not_applicable"]
     fulfilled = summary["fulfilled"]
     partial = summary["partial"]
     not_fulfilled = summary["not_fulfilled"]
@@ -227,10 +232,10 @@ def _build_executive_summary(summary: dict[str, Any], controls: list[dict[str, A
         if control["control_type"] == "manual" and control["status"] == "not_evaluated"
     )
     return (
-        f"El proyecto cumple {fulfilled} de {total} controles evaluados en el catálogo "
+        f"El proyecto cumple {fulfilled} de {applicable} controles aplicables en el catálogo "
         f"v4.0.0, con {partial} controles parciales y {not_fulfilled} no cumplidos. "
-        f"Los controles automáticos se calculan desde la BBDD y los semiautomáticos "
-        f"permanecen como mockups hasta su integración. Quedan {manual_pending} "
+        f"Los controles automáticos y semiautomáticos se calculan desde evidencias "
+        f"persistidas en BBDD. Quedan {manual_pending} "
         f"controles manuales pendientes de confirmación por el auditor."
     )
 

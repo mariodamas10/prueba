@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
-from typing import Iterable
+from typing import Iterable, Sequence
 
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    ComplianceFinding,
     FuzzingResult,
     HardeningResult,
     SastFinding,
@@ -14,11 +16,12 @@ from app.db.models import (
     ToolRun,
 )
 from app.security_controls.catalog import ControlStatus
-from app.security_controls.evaluators.base import ControlEvaluationResult
+from app.security_controls.evaluators.base import ControlEvaluationEvidence, ControlEvaluationResult
 from app.security_controls.evaluators.evidence import SecurityControlEvidenceStore, as_utc
 
 
 OPEN_FINDING_STATUSES = {"new", "unreviewed", "confirmed"}
+REVIEWED_STATUSES = {"false_positive", "accepted_risk", "fixed"}
 HIGH_RISK_SEVERITIES = {"critical", "high"}
 WARNING_EXECUTION_STATUSES = {"unstable", "failed", "timeout", "canceled"}
 RECENT_MONITORING_WINDOW = timedelta(days=30)
@@ -27,17 +30,53 @@ REVIEW_SLA = timedelta(days=7)
 
 class _Evaluator:
     control_id: str
+    source = "automatic"
 
     def __init__(self, store: SecurityControlEvidenceStore) -> None:
         self.store = store
 
-    def result(self, status: ControlStatus, rationale: str) -> ControlEvaluationResult:
+    def result(
+        self,
+        status: ControlStatus,
+        rationale: str,
+        evidence: Sequence[ControlEvaluationEvidence] = (),
+    ) -> ControlEvaluationResult:
         return ControlEvaluationResult(
             control_id=self.control_id,
             status=status,
-            source="automatic",
+            source=self.source,
             rationale=rationale,
+            evidence=tuple(evidence),
         )
+
+    @staticmethod
+    def metric(label: str, value: object, detail: str | None = None) -> ControlEvaluationEvidence:
+        return ControlEvaluationEvidence(label=label, value=str(value), detail=detail)
+
+
+class _SemiautomaticEvaluator(_Evaluator):
+    source = "semiautomatic"
+
+
+class PreCommitSecretsEvaluator(_SemiautomaticEvaluator):
+    control_id = "CTL-SEC-01"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        runs = self.store.tool_runs_matching("pre-commit", "precommit")
+        configs = [
+            artifact
+            for artifact in self.store.artifacts
+            if "pre-commit" in f"{artifact.logical_name} {artifact.storage_uri}".lower()
+        ]
+        evidence = [
+            self.metric("Runs pre-commit", len(runs)),
+            self.metric("Configuraciones detectadas", len(configs)),
+        ]
+        if any(run.status == "success" for run in runs):
+            return self.result("fulfilled", "Hook pre-commit validado por ejecución registrada.", evidence)
+        if configs or runs:
+            return self.result("partial", "Hook pre-commit documentado o ejecutado sin validación completa.", evidence)
+        return self.result("not_fulfilled", "No hay evidencia de hook pre-commit de secretos.", evidence)
 
 
 class SecretPipelineEvaluator(_Evaluator):
@@ -46,13 +85,37 @@ class SecretPipelineEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         runs = self.store.tool_runs_matching("gitleaks")
         successful = [run for run in runs if run.status == "success"]
+        evidence = [
+            self.metric("Runs Gitleaks", len(runs)),
+            self.metric("Secretos persistidos", len(self.store.secret_findings)),
+        ]
         if successful:
-            findings = len(self.store.secret_findings)
-            return self.result("fulfilled", f"Gitleaks ejecutado correctamente; {findings} secretos registrados.")
+            return self.result("fulfilled", "Gitleaks se ejecutó correctamente en pipeline.", evidence)
         if runs:
             statuses = ", ".join(sorted({run.status for run in runs}))
-            return self.result("partial", f"Gitleaks se ejecutó con estado no limpio: {statuses}.")
-        return self.result("not_fulfilled", "No existe ejecución de Gitleaks para esta ejecución.")
+            return self.result("partial", f"Gitleaks se ejecutó con estado no limpio: {statuses}.", evidence)
+        return self.result("not_fulfilled", "No existe ejecución de Gitleaks para esta ejecución.", evidence)
+
+
+class OpenSecretsEvaluator(_SemiautomaticEvaluator):
+    control_id = "CTL-SEC-03"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        findings = self.store.secret_findings
+        statuses = _effective_statuses(self.store, "secret", findings)
+        counts = Counter(statuses)
+        confirmed = counts["confirmed"]
+        pending = counts["new"] + counts["unreviewed"]
+        evidence = [
+            self.metric("Secretos confirmados abiertos", confirmed),
+            self.metric("Secretos pendientes de revisión", pending),
+            self.metric("Secretos revisados/cerrados", sum(counts[status] for status in REVIEWED_STATUSES)),
+        ]
+        if confirmed:
+            return self.result("not_fulfilled", f"{confirmed} secretos confirmados siguen abiertos.", evidence)
+        if pending:
+            return self.result("partial", f"{pending} secretos siguen pendientes de clasificación.", evidence)
+        return self.result("fulfilled", "No hay secretos reales abiertos sin justificar.", evidence)
 
 
 class SastExecutionEvaluator(_Evaluator):
@@ -63,13 +126,17 @@ class SastExecutionEvaluator(_Evaluator):
             self.store.tool_runs,
             {"CodeQL": ("codeql",), "Coverity": ("coverity",)},
         )
+        evidence = [
+            self.metric("Familias SAST correctas", ", ".join(successful_families) or "0"),
+            self.metric("Hallazgos SAST persistidos", len(self.store.sast_findings)),
+        ]
         if len(successful_families) >= 2:
-            return self.result("fulfilled", f"SAST ejecutado correctamente con {', '.join(successful_families)}.")
+            return self.result("fulfilled", f"SAST ejecutado correctamente con {', '.join(successful_families)}.", evidence)
         if len(successful_families) == 1:
-            return self.result("partial", f"SAST ejecutado solo con {successful_families[0]}.")
+            return self.result("partial", f"SAST ejecutado solo con {successful_families[0]}.", evidence)
         if self.store.tool_runs_matching("codeql", "coverity"):
-            return self.result("partial", "Hay ejecuciones SAST, pero ninguna terminó correctamente.")
-        return self.result("not_fulfilled", "No hay ejecución SAST válida en pipeline.")
+            return self.result("partial", "Hay ejecuciones SAST, pero ninguna terminó correctamente.", evidence)
+        return self.result("not_fulfilled", "No hay ejecución SAST válida en pipeline.", evidence)
 
 
 class SastRiskEvaluator(_Evaluator):
@@ -78,38 +145,61 @@ class SastRiskEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         open_findings = [
             finding
-            for finding in self.store.sast_findings
-            if finding.status in OPEN_FINDING_STATUSES and _sast_severity(finding) in HIGH_RISK_SEVERITIES
+            for finding, status in zip(
+                self.store.sast_findings,
+                _effective_statuses(self.store, "sast", self.store.sast_findings),
+                strict=True,
+            )
+            if status in OPEN_FINDING_STATUSES and _sast_severity(finding) in HIGH_RISK_SEVERITIES
         ]
         critical = sum(1 for finding in open_findings if _sast_severity(finding) == "critical")
         high = sum(1 for finding in open_findings if _sast_severity(finding) == "high")
+        evidence = [self.metric("Críticos abiertos", critical), self.metric("Altos abiertos", high)]
         rationale = f"{critical} críticos y {high} altos SAST abiertos."
         if critical == 0 and high <= 3:
-            return self.result("fulfilled", rationale)
+            return self.result("fulfilled", rationale, evidence)
         if critical <= 1 and high <= 8:
-            return self.result("partial", rationale)
-        return self.result("not_fulfilled", rationale)
+            return self.result("partial", rationale, evidence)
+        return self.result("not_fulfilled", rationale, evidence)
 
 
 class SastReviewSlaEvaluator(_Evaluator):
     control_id = "CTL-SAST-03"
 
     def evaluate(self) -> ControlEvaluationResult:
+        statuses = _effective_statuses(self.store, "sast", self.store.sast_findings)
         candidates = [
             finding
-            for finding in self.store.sast_findings
-            if finding.status in {"new", "unreviewed"} and _sast_severity(finding) in HIGH_RISK_SEVERITIES
+            for finding, status in zip(self.store.sast_findings, statuses, strict=True)
+            if status in {"new", "unreviewed"} and _sast_severity(finding) in HIGH_RISK_SEVERITIES
         ]
         overdue = _overdue_findings(
             candidates,
             self.store.first_seen_sast([finding.fingerprint for finding in candidates if finding.fingerprint]),
             self.store.reference_time,
         )
+        evidence = [self.metric("Pendientes críticos/altos", len(candidates)), self.metric("Fuera de SLA", len(overdue))]
         if overdue:
-            return self.result("not_fulfilled", f"{len(overdue)} hallazgos SAST críticos/altos superan 7 días sin revisión.")
+            return self.result("not_fulfilled", f"{len(overdue)} hallazgos SAST críticos/altos superan 7 días sin revisión.", evidence)
         if candidates:
-            return self.result("partial", f"{len(candidates)} hallazgos SAST críticos/altos siguen pendientes dentro del SLA.")
-        return self.result("fulfilled", "No hay hallazgos SAST críticos/altos nuevos o sin revisar.")
+            return self.result("partial", f"{len(candidates)} hallazgos SAST críticos/altos siguen pendientes dentro del SLA.", evidence)
+        return self.result("fulfilled", "No hay hallazgos SAST críticos/altos nuevos o sin revisar.", evidence)
+
+
+class CertComplianceEvaluator(_Evaluator):
+    control_id = "CTL-CERT-01"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        findings = _compliance_by_standard(self.store.compliance_findings, "cert")
+        return _compliance_threshold_result(self, findings, "CERT")
+
+
+class MisraComplianceEvaluator(_Evaluator):
+    control_id = "CTL-MISRA-01"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        findings = _compliance_by_standard(self.store.compliance_findings, "misra")
+        return _compliance_threshold_result(self, findings, "MISRA", fulfilled_requires_zero_critical=True)
 
 
 class SbomGeneratedEvaluator(_Evaluator):
@@ -118,11 +208,12 @@ class SbomGeneratedEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         sboms = _sbom_artifacts(self.store)
         components = self.store.product_components
+        evidence = [self.metric("SBOM archivados", len(sboms)), self.metric("Componentes normalizados", len(components))]
         if sboms and components:
-            return self.result("fulfilled", f"{len(sboms)} SBOM archivados y {len(components)} componentes normalizados.")
+            return self.result("fulfilled", f"{len(sboms)} SBOM archivados y {len(components)} componentes normalizados.", evidence)
         if sboms or components:
-            return self.result("partial", f"SBOM={len(sboms)}; componentes normalizados={len(components)}.")
-        return self.result("not_fulfilled", "No hay SBOM archivado ni inventario normalizado para esta ejecución.")
+            return self.result("partial", f"SBOM={len(sboms)}; componentes normalizados={len(components)}.", evidence)
+        return self.result("not_fulfilled", "No hay SBOM archivado ni inventario normalizado para esta ejecución.", evidence)
 
 
 class SbomFormatEvaluator(_Evaluator):
@@ -135,11 +226,16 @@ class SbomFormatEvaluator(_Evaluator):
             for artifact in sboms
             if _contains_any(f"{artifact.logical_name} {artifact.storage_uri}", ("cyclonedx", "spdx", "cdx"))
         ]
+        evidence = [
+            self.metric("SBOM detectados", len(sboms)),
+            self.metric("SBOM estándar", len(standard)),
+            self.metric("Fuentes parseadas", ", ".join(sorted(self.store.component_source_types)) or "0"),
+        ]
         if standard and self.store.component_source_types:
-            return self.result("fulfilled", f"SBOM estándar detectado y parseado: {len(standard)} artefactos.")
+            return self.result("fulfilled", f"SBOM estándar detectado y parseado: {len(standard)} artefactos.", evidence)
         if sboms:
-            return self.result("partial", "Existe SBOM, pero el formato o el parseo no quedan plenamente acreditados.")
-        return self.result("not_fulfilled", "No hay SBOM estándar procesable.")
+            return self.result("partial", "Existe SBOM, pero el formato o el parseo no quedan plenamente acreditados.", evidence)
+        return self.result("not_fulfilled", "No hay SBOM estándar procesable.", evidence)
 
 
 class ScaExecutionEvaluator(_Evaluator):
@@ -152,25 +248,41 @@ class ScaExecutionEvaluator(_Evaluator):
             for source in self.store.component_source_types
             if source in {"syft_sbom", "emba_sbom", "manual_manifest"}
         }
+        evidence = [self.metric("Runs SCA correctos", len(runs)), self.metric("Fuentes de inventario", len(sources))]
         if runs and len(sources) >= 2:
-            return self.result("fulfilled", f"SCA ejecutado con {len(runs)} runs válidos y {len(sources)} fuentes de inventario.")
+            return self.result("fulfilled", f"SCA ejecutado con {len(runs)} runs válidos y {len(sources)} fuentes de inventario.", evidence)
         if runs or sources:
-            return self.result("partial", f"Cobertura SCA parcial: {len(runs)} runs válidos, {len(sources)} fuentes.")
-        return self.result("not_fulfilled", "No hay análisis SCA válido para esta ejecución.")
+            return self.result("partial", f"Cobertura SCA parcial: {len(runs)} runs válidos, {len(sources)} fuentes.", evidence)
+        return self.result("not_fulfilled", "No hay análisis SCA válido para esta ejecución.", evidence)
+
+
+class ScaRiskEvaluator(_SemiautomaticEvaluator):
+    control_id = "CTL-SCA-02"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        return _epss_cvss_result(self, _impacting_sca_findings(self.store), "dependencias incluidas")
+
+
+class ScaReviewSlaEvaluator(_Evaluator):
+    control_id = "CTL-SCA-03"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        return _sca_review_sla_result(self, "CVEs críticas/altas")
 
 
 class FuzzingSurfaceEvaluator(_Evaluator):
     control_id = "CTL-FUZ-01"
 
     def evaluate(self) -> ControlEvaluationResult:
-        evidence = self.store.fuzzing_evidence
-        if not evidence:
-            return self.result("not_fulfilled", "No hay resultados de fuzzing para esta ejecución.")
-        successful = [item for item in evidence if item.result.status == "success" or item.tool_run.status == "success"]
+        evidence_rows = self.store.fuzzing_evidence
+        successful = [item for item in evidence_rows if item.result.status == "success" or item.tool_run.status == "success"]
+        evidence = [self.metric("Harnesses con fuzzing", len({item.result.harness_name for item in evidence_rows}))]
+        if not evidence_rows:
+            return self.result("not_fulfilled", "No hay resultados de fuzzing para esta ejecución.", evidence)
         if successful:
             harnesses = {item.result.harness_name for item in successful}
-            return self.result("fulfilled", f"Fuzzing ejecutado en {len(harnesses)} harnesses.")
-        return self.result("partial", "Hay resultados de fuzzing, pero sin finalización correcta.")
+            return self.result("fulfilled", f"Fuzzing ejecutado en {len(harnesses)} harnesses.", evidence)
+        return self.result("partial", "Hay resultados de fuzzing, pero sin finalización correcta.", evidence)
 
 
 class FuzzingSanitizersEvaluator(_Evaluator):
@@ -181,13 +293,14 @@ class FuzzingSanitizersEvaluator(_Evaluator):
         commands = " ".join(run.command_summary or "" for run in runs).lower()
         has_asan = "asan" in commands or "addresssanitizer" in commands
         has_ubsan = "ubsan" in commands or "undefined" in commands
+        evidence = [self.metric("ASan detectado", "sí" if has_asan else "no"), self.metric("UBSan detectado", "sí" if has_ubsan else "no")]
         if has_asan and has_ubsan:
-            return self.result("fulfilled", "Los comandos de fuzzing evidencian ASan y UBSan.")
+            return self.result("fulfilled", "Los comandos de fuzzing evidencian ASan y UBSan.", evidence)
         if has_asan or has_ubsan:
-            return self.result("partial", "Solo se evidencia un sanitizer en los comandos de fuzzing.")
+            return self.result("partial", "Solo se evidencia un sanitizer en los comandos de fuzzing.", evidence)
         if self.store.fuzzing_evidence:
-            return self.result("partial", "Hay fuzzing, pero no se persiste evidencia explícita de sanitizers.")
-        return self.result("not_fulfilled", "No hay fuzzing ni evidencia de sanitizers.")
+            return self.result("partial", "Hay fuzzing, pero no se persiste evidencia explícita de sanitizers.", evidence)
+        return self.result("not_fulfilled", "No hay fuzzing ni evidencia de sanitizers.", evidence)
 
 
 class FuzzingDurationEvaluator(_Evaluator):
@@ -196,14 +309,31 @@ class FuzzingDurationEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         durations = [_duration_seconds(item.result, item.tool_run) for item in self.store.fuzzing_evidence]
         durations = [duration for duration in durations if duration is not None]
+        evidence = [self.metric("Campañas con duración calculable", len(durations))]
         if not durations:
-            return self.result("not_fulfilled", "No hay duración calculable de campañas de fuzzing.")
+            return self.result("not_fulfilled", "No hay duración calculable de campañas de fuzzing.", evidence)
         minimum = min(durations)
+        evidence.append(self.metric("Duración mínima", f"{round(minimum)} s"))
         if minimum >= 600:
-            return self.result("fulfilled", f"Duración mínima de fuzzing: {round(minimum)} s.")
+            return self.result("fulfilled", f"Duración mínima de fuzzing: {round(minimum)} s.", evidence)
         if minimum >= 60:
-            return self.result("partial", f"Duración mínima de fuzzing como smoke test: {round(minimum)} s.")
-        return self.result("not_fulfilled", f"Duración mínima de fuzzing insuficiente: {round(minimum)} s.")
+            return self.result("partial", f"Duración mínima de fuzzing como smoke test: {round(minimum)} s.", evidence)
+        return self.result("not_fulfilled", f"Duración mínima de fuzzing insuficiente: {round(minimum)} s.", evidence)
+
+
+class FuzzingCrashTriageEvaluator(_SemiautomaticEvaluator):
+    control_id = "CTL-FUZ-04"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        counts = Counter(crash.status for crash in self.store.fuzzing_crashes)
+        untriaged = counts["new"] + counts["unreviewed"]
+        assigned = counts["confirmed"]
+        evidence = [self.metric("Crashes sin triar", untriaged), self.metric("Crashes reproducidos/asignados", assigned)]
+        if untriaged:
+            return self.result("not_fulfilled", f"{untriaged} crashes siguen sin revisar o clasificar.", evidence)
+        if assigned:
+            return self.result("partial", f"{assigned} crashes están triados pero pendientes de cierre.", evidence)
+        return self.result("fulfilled", "No hay crashes de fuzzing sin triar.", evidence)
 
 
 class FuzzingCorpusEvaluator(_Evaluator):
@@ -211,13 +341,16 @@ class FuzzingCorpusEvaluator(_Evaluator):
 
     def evaluate(self) -> ControlEvaluationResult:
         results = [item.result for item in self.store.fuzzing_evidence]
+        used = sum(1 for result in results if result.persistent_corpus_used)
+        synced = sum(1 for result in results if result.persistent_synced)
+        evidence = [self.metric("Harnesses", len(results)), self.metric("Usan corpus persistente", used), self.metric("Sincronizan corpus", synced)]
         if not results:
-            return self.result("not_fulfilled", "No hay resultados de fuzzing para verificar corpus.")
+            return self.result("not_fulfilled", "No hay resultados de fuzzing para verificar corpus.", evidence)
         if all(result.persistent_corpus_used and result.persistent_synced for result in results):
-            return self.result("fulfilled", f"Corpus persistente usado y sincronizado en {len(results)} harnesses.")
-        if any(result.persistent_corpus_used or result.persistent_synced for result in results):
-            return self.result("partial", "El corpus persistente se usa o sincroniza solo parcialmente.")
-        return self.result("not_fulfilled", "Las campañas parten únicamente del corpus semilla.")
+            return self.result("fulfilled", f"Corpus persistente usado y sincronizado en {len(results)} harnesses.", evidence)
+        if used or synced:
+            return self.result("partial", "El corpus persistente se usa o sincroniza solo parcialmente.", evidence)
+        return self.result("not_fulfilled", "Las campañas parten únicamente del corpus semilla.", evidence)
 
 
 class HardeningEvaluator(_Evaluator):
@@ -225,15 +358,24 @@ class HardeningEvaluator(_Evaluator):
 
     def evaluate(self) -> ControlEvaluationResult:
         results = self.store.hardening_results
+        binary_artifacts = [
+            artifact
+            for artifact in self.store.artifacts
+            if artifact.artifact_type == "binary" or _contains_any(artifact.logical_name, ("elf", "bin", "firmware"))
+        ]
+        evidence = [self.metric("Resultados checksec", len(results)), self.metric("Artefactos binarios", len(binary_artifacts))]
+        if not results and not binary_artifacts:
+            return self.result("not_applicable", "No hay binario ELF aplicable en la ejecución.", evidence)
         if not results:
-            return self.result("not_fulfilled", "No hay resultados de hardening/checksec.")
+            return self.result("not_fulfilled", "Hay binarios, pero no hay resultados de hardening/checksec.", evidence)
         failures = [result for result in results if not result.passed]
         critical_failures = [result for result in failures if _has_critical_hardening_gap(result)]
+        evidence.extend([self.metric("Binarios evaluados", len(results)), self.metric("Fallos críticos", len(critical_failures))])
         if not failures:
-            return self.result("fulfilled", f"{len(results)} binarios superan la política de hardening.")
+            return self.result("fulfilled", f"{len(results)} binarios superan la política de hardening.", evidence)
         if not critical_failures:
-            return self.result("partial", f"{len(failures)} binarios tienen carencias no críticas.")
-        return self.result("not_fulfilled", f"{len(critical_failures)} binarios tienen carencias críticas de hardening.")
+            return self.result("partial", f"{len(failures)} binarios tienen carencias no críticas.", evidence)
+        return self.result("not_fulfilled", f"{len(critical_failures)} binarios tienen carencias críticas de hardening.", evidence)
 
 
 class MonitoringExecutionEvaluator(_Evaluator):
@@ -241,14 +383,16 @@ class MonitoringExecutionEvaluator(_Evaluator):
 
     def evaluate(self) -> ControlEvaluationResult:
         latest = self.store.latest_offline_reanalysis
+        evidence = [self.metric("Reevaluación offline detectada", "sí" if latest else "no")]
         if latest is None:
-            return self.result("not_fulfilled", "No hay reevaluaciones offline registradas para el proyecto.")
+            return self.result("not_fulfilled", "No hay reevaluaciones offline registradas para el proyecto.", evidence)
         age = self.store.reference_time - as_utc(latest.started_at)
+        evidence.extend([self.metric("Estado última reevaluación", latest.status), self.metric("Antigüedad", f"{age.days} días")])
         if latest.status == "success" and age <= RECENT_MONITORING_WINDOW:
-            return self.result("fulfilled", f"Última reevaluación correcta hace {age.days} días.")
+            return self.result("fulfilled", f"Última reevaluación correcta hace {age.days} días.", evidence)
         if latest.status in WARNING_EXECUTION_STATUSES or age > RECENT_MONITORING_WINDOW:
-            return self.result("partial", f"Última reevaluación: estado={latest.status}, antigüedad={age.days} días.")
-        return self.result("partial", f"Reevaluación registrada con estado {latest.status}.")
+            return self.result("partial", f"Última reevaluación: estado={latest.status}, antigüedad={age.days} días.", evidence)
+        return self.result("partial", f"Reevaluación registrada con estado {latest.status}.", evidence)
 
 
 class VulnerabilityBundleEvaluator(_Evaluator):
@@ -257,63 +401,73 @@ class VulnerabilityBundleEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         bundle = self.store.vulnerability_bundle
         if bundle is None:
-            return self.result("not_fulfilled", "La ejecución no referencia un bundle de vulnerabilidades.")
+            return self.result("not_fulfilled", "La ejecución no referencia un bundle de vulnerabilidades.", [self.metric("Bundle", "ausente")])
         valid_until = getattr(bundle, "valid_until", None)
         signature_verified = bool(getattr(bundle, "signature_verified", False))
         sha256 = getattr(bundle, "sha256", None)
         is_current = valid_until is not None and as_utc(valid_until) >= self.store.reference_time
+        evidence = [
+            self.metric("Vigente", "sí" if is_current else "no"),
+            self.metric("Firma verificada", "sí" if signature_verified else "no"),
+            self.metric("SHA-256", "presente" if sha256 else "ausente"),
+        ]
         if is_current and signature_verified and sha256:
-            return self.result("fulfilled", "Bundle vigente, con hash y firma verificada.")
+            return self.result("fulfilled", "Bundle vigente, con hash y firma verificada.", evidence)
         if is_current and sha256:
-            return self.result("partial", "Bundle vigente, pero sin verificación criptográfica completa.")
-        return self.result("not_fulfilled", "Bundle ausente, caducado o no verificable.")
+            return self.result("partial", "Bundle vigente, pero sin verificación criptográfica completa.", evidence)
+        return self.result("not_fulfilled", "Bundle ausente, caducado o no verificable.", evidence)
+
+
+class MonitoringRiskEvaluator(_SemiautomaticEvaluator):
+    control_id = "CTL-MON-03"
+
+    def evaluate(self) -> ControlEvaluationResult:
+        return _epss_cvss_result(self, _impacting_sca_findings(self.store), "reevaluación continua")
 
 
 class MonitoringAlertsEvaluator(_Evaluator):
     control_id = "CTL-MON-04"
 
     def evaluate(self) -> ControlEvaluationResult:
-        candidates = [
-            finding
-            for finding in self.store.sca_findings
-            if finding.product_impact
-            and finding.status in {"new", "unreviewed"}
-            and finding.reported_severity in HIGH_RISK_SEVERITIES
-        ]
-        overdue = _overdue_findings(
-            candidates,
-            self.store.first_seen_sca([finding.fingerprint for finding in candidates if finding.fingerprint]),
-            self.store.reference_time,
-        )
-        if overdue:
-            return self.result("not_fulfilled", f"{len(overdue)} alertas críticas/altas superan 7 días sin revisión.")
-        if candidates:
-            return self.result("partial", f"{len(candidates)} alertas críticas/altas pendientes dentro del SLA.")
-        return self.result("fulfilled", "No hay alertas críticas/altas nuevas o sin revisar.")
+        return _sca_review_sla_result(self, "alertas críticas/altas")
 
 
 EVALUATOR_CLASSES = (
+    PreCommitSecretsEvaluator,
     SecretPipelineEvaluator,
+    OpenSecretsEvaluator,
     SastExecutionEvaluator,
     SastRiskEvaluator,
     SastReviewSlaEvaluator,
+    CertComplianceEvaluator,
+    MisraComplianceEvaluator,
     SbomGeneratedEvaluator,
     SbomFormatEvaluator,
     ScaExecutionEvaluator,
+    ScaRiskEvaluator,
+    ScaReviewSlaEvaluator,
     FuzzingSurfaceEvaluator,
     FuzzingSanitizersEvaluator,
     FuzzingDurationEvaluator,
+    FuzzingCrashTriageEvaluator,
     FuzzingCorpusEvaluator,
     HardeningEvaluator,
     MonitoringExecutionEvaluator,
     VulnerabilityBundleEvaluator,
+    MonitoringRiskEvaluator,
     MonitoringAlertsEvaluator,
 )
 
 
-def evaluate_automatic_controls(db: Session, execution: dict) -> list[ControlEvaluationResult]:
+def evaluate_computed_controls(db: Session, execution: dict) -> list[ControlEvaluationResult]:
     store = SecurityControlEvidenceStore(db, execution)
     return [evaluator_class(store).evaluate() for evaluator_class in EVALUATOR_CLASSES]
+
+
+def _effective_statuses(store: SecurityControlEvidenceStore, finding_type: str, findings: Sequence[object]) -> list[str]:
+    fingerprints = [getattr(finding, "fingerprint", None) for finding in findings if getattr(finding, "fingerprint", None)]
+    triage = store.triage_statuses(finding_type, fingerprints)
+    return [triage.get(getattr(finding, "fingerprint", "") or "", getattr(finding, "status")) for finding in findings]
 
 
 def _successful_tool_families(tool_runs: Iterable[ToolRun], families: dict[str, tuple[str, ...]]) -> list[str]:
@@ -324,6 +478,48 @@ def _successful_tool_families(tool_runs: Iterable[ToolRun], families: dict[str, 
     return successful
 
 
+def _compliance_by_standard(findings: Iterable[ComplianceFinding], standard: str) -> list[ComplianceFinding]:
+    return [
+        finding
+        for finding in findings
+        if standard in f"{finding.standard} {finding.rule_id} {finding.rule_name}".lower()
+        and finding.status in OPEN_FINDING_STATUSES
+    ]
+
+
+def _compliance_threshold_result(
+    evaluator: _Evaluator,
+    findings: list[ComplianceFinding],
+    label: str,
+    fulfilled_requires_zero_critical: bool = False,
+) -> ControlEvaluationResult:
+    severities = [_compliance_severity(finding) for finding in findings]
+    critical = severities.count("critical")
+    high = severities.count("high")
+    evidence = [
+        evaluator.metric(f"Hallazgos {label} abiertos", len(findings)),
+        evaluator.metric("Críticos", critical),
+        evaluator.metric("Altos", high),
+    ]
+    rationale = f"{critical} críticos y {high} altos {label} abiertos."
+    if critical == 0 and high <= 3:
+        return evaluator.result("fulfilled", rationale, evidence)
+    if (critical == 0 if fulfilled_requires_zero_critical else critical <= 1) and high <= 8:
+        return evaluator.result("partial", rationale, evidence)
+    return evaluator.result("not_fulfilled", rationale, evidence)
+
+
+def _compliance_severity(finding: ComplianceFinding) -> str:
+    raw = f"{finding.severity} {finding.rule_name} {finding.message}".lower()
+    if "mandatory" in raw or "obligatoria" in raw:
+        return "critical"
+    if "required" in raw or "requerida" in raw:
+        return "high"
+    if finding.severity in {"critical", "high", "medium", "low"}:
+        return finding.severity
+    return "medium"
+
+
 def _sbom_artifacts(store: SecurityControlEvidenceStore):
     return [
         artifact
@@ -331,6 +527,62 @@ def _sbom_artifacts(store: SecurityControlEvidenceStore):
         if artifact.artifact_type == "sbom"
         or _contains_any(f"{artifact.logical_name} {artifact.storage_uri}", ("sbom", "cyclonedx", "spdx", "cdx"))
     ]
+
+
+def _impacting_sca_findings(store: SecurityControlEvidenceStore) -> list[ScaFinding]:
+    return [
+        finding
+        for finding, status in zip(
+            store.sca_findings,
+            _effective_statuses(store, "sca", store.sca_findings),
+            strict=True,
+        )
+        if finding.product_impact and status in OPEN_FINDING_STATUSES and finding.reported_severity in HIGH_RISK_SEVERITIES
+    ]
+
+
+def _epss_cvss_result(evaluator: _Evaluator, findings: list[ScaFinding], context: str) -> ControlEvaluationResult:
+    critical = sum(1 for finding in findings if finding.reported_severity == "critical")
+    high = sum(1 for finding in findings if finding.reported_severity == "high")
+    max_epss = max((_epss(finding) for finding in findings), default=0.0)
+    exploit_like = sum(1 for finding in findings if _has_exploit_reference(finding))
+    evidence = [
+        evaluator.metric("CVEs críticas", critical),
+        evaluator.metric("CVEs altas", high),
+        evaluator.metric("EPSS máximo", f"{max_epss * 100:.3f}%"),
+        evaluator.metric("Referencias KEV/exploit", exploit_like),
+    ]
+    rationale = f"{critical} críticas, {high} altas, EPSS máximo {max_epss * 100:.3f}% en {context}."
+    if max_epss >= 0.05 or critical > 3 or high > 10 or exploit_like:
+        return evaluator.result("not_fulfilled", rationale, evidence)
+    if max_epss >= 0.005 or critical == 3 or high > 5:
+        return evaluator.result("partial", rationale, evidence)
+    return evaluator.result("fulfilled", rationale, evidence)
+
+
+def _sca_review_sla_result(evaluator: _Evaluator, label: str) -> ControlEvaluationResult:
+    findings = [
+        finding
+        for finding, status in zip(
+            evaluator.store.sca_findings,
+            _effective_statuses(evaluator.store, "sca", evaluator.store.sca_findings),
+            strict=True,
+        )
+        if finding.product_impact
+        and status in {"new", "unreviewed"}
+        and finding.reported_severity in HIGH_RISK_SEVERITIES
+    ]
+    overdue = _overdue_findings(
+        findings,
+        evaluator.store.first_seen_sca([finding.fingerprint for finding in findings if finding.fingerprint]),
+        evaluator.store.reference_time,
+    )
+    evidence = [evaluator.metric("Pendientes", len(findings)), evaluator.metric("Fuera de SLA", len(overdue))]
+    if overdue:
+        return evaluator.result("not_fulfilled", f"{len(overdue)} {label} superan 7 días sin revisión.", evidence)
+    if findings:
+        return evaluator.result("partial", f"{len(findings)} {label} siguen pendientes dentro del SLA.", evidence)
+    return evaluator.result("fulfilled", f"No hay {label} nuevas o sin revisar.", evidence)
 
 
 def _contains_any(value: str, needles: tuple[str, ...]) -> bool:
@@ -349,7 +601,23 @@ def _sast_severity(finding: SastFinding) -> str:
     return finding.severity
 
 
-def _overdue_findings(findings: list[SastFinding] | list[ScaFinding], first_seen: dict[str, object], reference_time):
+def _epss(finding: ScaFinding) -> float:
+    value = getattr(finding.vulnerability, "epss_score", None)
+    return float(value or 0)
+
+
+def _has_exploit_reference(finding: ScaFinding) -> bool:
+    refs = getattr(finding.vulnerability, "reference_urls", None)
+    if not refs:
+        return False
+    if isinstance(refs, list):
+        haystack = " ".join(str(item) for item in refs)
+    else:
+        haystack = str(refs)
+    return _contains_any(haystack, ("known_exploited", "kev", "cisa", "exploit-db", "exploit"))
+
+
+def _overdue_findings(findings: Sequence[SastFinding] | Sequence[ScaFinding], first_seen: dict[str, object], reference_time):
     overdue = []
     for finding in findings:
         observed_at = first_seen.get(finding.fingerprint or "") or reference_time

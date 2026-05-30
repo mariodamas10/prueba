@@ -44,7 +44,8 @@ CREATE TYPE security_control_status AS ENUM (
     'fulfilled',
     'partial',
     'not_fulfilled',
-    'not_evaluated'
+    'not_evaluated',
+    'not_applicable'
 );
 
 CREATE TYPE review_status AS ENUM (
@@ -340,10 +341,10 @@ CREATE TABLE security_control_manual_assessment (
         UNIQUE (project_id, catalog_version, control_id)
 );
 
-COMMENT ON TABLE security_control_manual_assessment IS 'Evaluacion persistente, por proyecto, de controles de seguridad manuales. No almacena estados derivados de controles automaticos para evitar stale data.';
-COMMENT ON COLUMN security_control_manual_assessment.catalog_version IS 'Version del catalogo de controles contra la que se realizo la evaluacion manual.';
-COMMENT ON COLUMN security_control_manual_assessment.control_id IS 'Identificador estable del control manual del catalogo, por ejemplo CTL-GOV-01.';
-COMMENT ON COLUMN security_control_manual_assessment.status IS 'Estado asignado por el auditor: fulfilled, partial, not_fulfilled o not_evaluated.';
+COMMENT ON TABLE security_control_manual_assessment IS 'Evaluación persistente, por proyecto, de controles de seguridad manuales. No almacena estados derivados de controles automáticos para evitar stale data.';
+COMMENT ON COLUMN security_control_manual_assessment.catalog_version IS 'Versión del catálogo de controles contra la que se realizó la evaluación manual.';
+COMMENT ON COLUMN security_control_manual_assessment.control_id IS 'Identificador estable del control manual del catálogo, por ejemplo CTL-GOV-01.';
+COMMENT ON COLUMN security_control_manual_assessment.status IS 'Estado asignado por el auditor: fulfilled, partial, not_fulfilled, not_evaluated o not_applicable.';
 
 -- ============================================================
 -- vulnerability

@@ -597,20 +597,22 @@ details[open] > summary .disclosureIcon {
 }
 
 .drawerSections,
-.criteriaList {
+.criteriaList,
+.evaluationEvidenceList {
   display: grid;
   gap: 14px;
 }
 
 .drawerSection,
-.mockNote,
+.evaluationNote,
 .manualPanel {
   display: grid;
   gap: 10px;
 }
 
 .drawerSection p,
-.mockNote p {
+.evaluationNote p,
+.evaluationEvidenceItem p {
   margin: 0;
   color: var(--fg-2);
   line-height: 1.55;
@@ -718,11 +720,45 @@ details[open] > summary .disclosureIcon {
   line-height: 1.45;
 }
 
-.mockNote {
+.evaluationNote {
   padding: 10px;
   background: rgba(118, 170, 255, .08);
   border: 1px solid rgba(118, 170, 255, .16);
   border-radius: var(--radius);
+}
+
+.evaluationEvidenceList {
+  gap: 8px;
+}
+
+.evaluationEvidenceItem {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.evaluationEvidenceItem div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.evaluationEvidenceItem span {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.evaluationEvidenceItem strong {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
 }
 
 .manualPanel {

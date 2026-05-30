@@ -17,6 +17,7 @@ const statusLabels: Record<SecurityControlStatus, string> = {
   partial: "Parcial",
   not_fulfilled: "No cumplido",
   not_evaluated: "Sin evaluar",
+  not_applicable: "No aplicable",
 };
 
 const statusScores: Record<SecurityControlStatus, number> = {
@@ -24,6 +25,7 @@ const statusScores: Record<SecurityControlStatus, number> = {
   partial: 0.5,
   not_fulfilled: 0,
   not_evaluated: 0,
+  not_applicable: 0,
 };
 
 const typeLabels = {
@@ -125,7 +127,8 @@ function applyOverrideToControl(
     status: override.status,
     status_label: statusLabels[override.status],
     status_source: "manual_input",
-    score_points: control.max_score_points * statusScores[override.status],
+    score_points: override.status === "not_applicable" ? 0 : control.weight * statusScores[override.status],
+    max_score_points: override.status === "not_applicable" ? 0 : control.weight,
     reviewer_comment: override.reviewer_comment || null,
     reviewer: override.reviewer || null,
     updated_at: new Date().toISOString(),
@@ -140,10 +143,10 @@ function buildSummary(controls: SecurityControlRead[]): SecurityControlSummaryRe
     partial: 0,
     not_fulfilled: 0,
     not_evaluated: 0,
+    not_applicable: 0,
     manual_controls: 0,
     semiautomatic_controls: 0,
     automatic_controls: 0,
-    mocked_controls: 0,
     score: 0,
     score_points: 0,
     max_score_points: 0,
@@ -155,7 +158,6 @@ function buildSummary(controls: SecurityControlRead[]): SecurityControlSummaryRe
     if (control.control_type === "manual") summary.manual_controls += 1;
     if (control.control_type === "semiautomatic") summary.semiautomatic_controls += 1;
     if (control.control_type === "automatic") summary.automatic_controls += 1;
-    if (control.status_source === "mock") summary.mocked_controls += 1;
     summary.score_points += control.score_points;
     summary.max_score_points += control.max_score_points;
   });
@@ -201,9 +203,10 @@ function buildAttentionPoints(controls: SecurityControlRead[]) {
     partial: 1,
     not_evaluated: 2,
     fulfilled: 3,
+    not_applicable: 4,
   };
   return controls
-    .filter((control) => control.status !== "fulfilled")
+    .filter((control) => control.status !== "fulfilled" && control.status !== "not_applicable")
     .sort(
       (a, b) =>
         statusOrder[a.status] - statusOrder[b.status] ||
@@ -226,7 +229,8 @@ function buildExecutiveSummary(summary: SecurityControlSummaryRead, controls: Se
   const manualPending = controls.filter(
     (control) => control.control_type === "manual" && control.status === "not_evaluated",
   ).length;
-  return `El proyecto cumple ${summary.fulfilled} de ${summary.total_controls} controles del catálogo v4.0.0. Hay ${summary.partial} controles parciales, ${summary.not_fulfilled} no cumplidos y ${manualPending} manuales pendientes de evidencia.`;
+  const applicableControls = summary.total_controls - summary.not_applicable;
+  return `El proyecto cumple ${summary.fulfilled} de ${applicableControls} controles aplicables del catálogo v4.0.0. Hay ${summary.partial} controles parciales, ${summary.not_fulfilled} no cumplidos y ${manualPending} manuales pendientes de confirmación.`;
 }
 
 function frameworkKey(value: string): string {

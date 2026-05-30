@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app.schemas.common import OrmModel
 
 
-SecurityControlStatus = Literal["fulfilled", "partial", "not_fulfilled", "not_evaluated"]
+SecurityControlStatus = Literal["fulfilled", "partial", "not_fulfilled", "not_evaluated", "not_applicable"]
 SecurityControlType = Literal["manual", "semiautomatic", "automatic"]
 
 
@@ -15,6 +15,12 @@ class SecurityControlCriterionRead(BaseModel):
     status: SecurityControlStatus
     label: str
     description: str
+
+
+class SecurityControlEvaluationEvidenceRead(BaseModel):
+    label: str
+    value: str
+    detail: str | None = None
 
 
 class SecurityControlRead(BaseModel):
@@ -37,6 +43,7 @@ class SecurityControlRead(BaseModel):
     score_points: float
     max_score_points: float
     rationale: str | None = None
+    evaluation_evidence: list[SecurityControlEvaluationEvidenceRead] = Field(default_factory=list)
     reviewer_comment: str | None = None
     reviewer: str | None = None
     updated_at: datetime | None = None
@@ -49,10 +56,10 @@ class SecurityControlSummaryRead(BaseModel):
     partial: int
     not_fulfilled: int
     not_evaluated: int
+    not_applicable: int
     manual_controls: int
     semiautomatic_controls: int
     automatic_controls: int
-    mocked_controls: int
     score: int
     score_points: float
     max_score_points: float

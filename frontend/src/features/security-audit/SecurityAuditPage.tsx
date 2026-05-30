@@ -92,7 +92,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
   }
 
   const handleManualChange = (assessment: SecurityControlAssessmentInput) => {
-      setOverrides((current) => ({
+    setOverrides((current) => ({
       ...current,
       [assessment.control_id]: assessment,
     }));
@@ -158,7 +158,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
           {
             label: "Cumplidos",
             value: formatNumber(audit.summary.fulfilled),
-            sub: `de ${formatNumber(audit.summary.total_controls)} controles`,
+            sub: `de ${formatNumber(audit.summary.total_controls - audit.summary.not_applicable)} aplicables`,
             color: "var(--ok)",
           },
           {
@@ -176,9 +176,8 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
             value: manualPending(audit),
           },
           {
-            label: "Mockups",
-            value: formatNumber(audit.summary.mocked_controls),
-            sub: "semi/automáticos",
+            label: "No aplicables",
+            value: formatNumber(audit.summary.not_applicable),
           },
         ]}
       />

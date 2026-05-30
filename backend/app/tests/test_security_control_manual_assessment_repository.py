@@ -44,6 +44,16 @@ def test_security_control_manual_assessment_rejects_non_manual_control() -> None
         SecurityControlManualAssessmentRepository._normalize_payload(payload)
 
 
+def test_security_control_manual_assessment_rejects_status_not_defined_for_control() -> None:
+    payload = SecurityControlManualAssessmentUpsert(
+        control_id="CTL-GOV-01",
+        status="not_applicable",
+    )
+
+    with pytest.raises(ValueError, match="not valid for this manual security control"):
+        SecurityControlManualAssessmentRepository._normalize_payload(payload)
+
+
 def test_security_control_manual_assessment_normalizes_manual_payload() -> None:
     payload = SecurityControlManualAssessmentUpsert(
         control_id=" ctl-gov-01 ",

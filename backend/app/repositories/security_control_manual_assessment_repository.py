@@ -18,8 +18,11 @@ from app.security_controls.catalog import CONTROLS
 
 
 CATALOG_VERSION = "4.0.0"
+CONTROL_BY_ID = {control.id: control for control in CONTROLS}
 MANUAL_CONTROL_IDS = {
-    control.id for control in CONTROLS if control.control_type == "manual"
+    control_id
+    for control_id, control in CONTROL_BY_ID.items()
+    if control.control_type == "manual"
 }
 
 
@@ -130,6 +133,8 @@ class SecurityControlManualAssessmentRepository:
             raise ValueError("control_id is not a manual security control")
         if payload.status not in SECURITY_CONTROL_STATUSES:
             raise ValueError("invalid security control status")
+        if payload.status != "not_evaluated" and payload.status not in CONTROL_BY_ID[control_id].criteria:
+            raise ValueError("status is not valid for this manual security control")
         return {
             "control_id": control_id,
             "status": payload.status,

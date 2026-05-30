@@ -40,7 +40,7 @@
 
     <main data-reference="{{ report.reference }}">
       <section class="toc-page">
-        <h2>Indice</h2>
+        <h2>Índice</h2>
         <ul class="toc">
           {% for item in toc %}
           <li class="toc-level-{{ item.level }}{% if item.appendix %} toc-appendix{% endif %}">
@@ -52,12 +52,12 @@
       </section>
 
       <section id="summary">
-        <p class="eyebrow">Seccion 1</p>
+        <p class="eyebrow">Sección 1</p>
         <h2>Resumen ejecutivo</h2>
         <div class="exec-narrative">
           <p>{{ audit.executive_summary }}</p>
           <p>
-            El catalogo aplicado es la version {{ audit.catalog_version }}. El modelo de
+            El catálogo aplicado es la versión {{ audit.catalog_version }}. El modelo de
             scoring utilizado es: {{ audit.scoring_model }}
           </p>
         </div>
@@ -84,18 +84,18 @@
             <strong>{{ audit.summary.not_evaluated }}</strong>
           </article>
           <article>
-            <span>Mockups</span>
-            <strong>{{ audit.summary.mocked_controls }}</strong>
+            <span>No aplicables</span>
+            <strong>{{ audit.summary.not_applicable }}</strong>
           </article>
         </div>
 
         <div class="summary-section">
-          <h3>Puntos de atencion</h3>
+          <h3>Puntos de atención</h3>
           <table>
             <thead>
               <tr>
                 <th>Control</th>
-                <th>Categoria</th>
+                <th>Categoría</th>
                 <th>Estado</th>
                 <th>Peso</th>
                 <th>Origen</th>
@@ -117,7 +117,7 @@
       </section>
 
       <section id="frameworks">
-        <p class="eyebrow">Seccion 2</p>
+        <p class="eyebrow">Sección 2</p>
         <h2>Cumplimiento por framework</h2>
         <table>
           <thead>
@@ -143,7 +143,7 @@
 
       {% for category in audit.categories %}
       <section id="category-{{ category.id }}">
-        <p class="eyebrow">Categoria</p>
+        <p class="eyebrow">Categoría</p>
         <h2>{{ category.title }}</h2>
         <p>{{ category.description }}</p>
 
@@ -195,6 +195,16 @@
                 {% endif %}
                 {% if control.rationale %}
                 <br /><strong>Nota:</strong> {{ control.rationale }}
+                {% endif %}
+                {% if control.evaluation_evidence %}
+                <br /><strong>Evidencia de cálculo:</strong>
+                <ul>
+                  {% for item in control.evaluation_evidence %}
+                  <li>
+                    {{ item.label }}: {{ item.value }}{% if item.detail %} ({{ item.detail }}){% endif %}
+                  </li>
+                  {% endfor %}
+                </ul>
                 {% endif %}
               </td>
             </tr>

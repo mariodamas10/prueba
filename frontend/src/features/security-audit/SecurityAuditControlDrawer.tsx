@@ -56,6 +56,7 @@ export function SecurityAuditControlDrawer({
           : [
               { id: "detail", label: "Detalle" },
               { id: "criteria", label: "Criterios", count: control.criteria.length },
+              { id: "evidence", label: "Evidencia", count: control.evaluation_evidence.length },
             ]
       }
       activeTab={activeTab}
@@ -81,7 +82,6 @@ export function SecurityAuditControlDrawer({
               <AuditStatusPill status={control.status} />
               <span>{typeLabels[control.control_type]}</span>
               <span>{control.weight_label}</span>
-              {control.status_source === "mock" ? <span>Mock</span> : null}
             </div>
             <dl className={styles.kvTable}>
               <div>
@@ -111,8 +111,8 @@ export function SecurityAuditControlDrawer({
           </section>
 
           {control.rationale ? (
-            <section className={styles.mockNote}>
-              <span className={styles.eyebrow}>Nota de integración</span>
+            <section className={styles.evaluationNote}>
+              <span className={styles.eyebrow}>Nota de evaluación</span>
               <p>{control.rationale}</p>
             </section>
           ) : null}
@@ -121,19 +121,21 @@ export function SecurityAuditControlDrawer({
             <section className={styles.manualPanel}>
               <span className={styles.eyebrow}>Evaluación manual</span>
               <div className={styles.criteriaPicker} role="group" aria-label={`Estado ${control.id}`}>
-                {control.criteria.map((criterion) => (
-                  <button
-                    className={`${styles.criterionChoice} ${
-                      control.status === criterion.status ? styles.criterionChoiceActive : ""
-                    }`}
-                    key={criterion.status}
-                    onClick={() => updateManual({ status: criterion.status })}
-                    type="button"
-                  >
-                    <AuditStatusPill status={criterion.status} />
-                    <span>{criterion.description}</span>
-                  </button>
-                ))}
+                {control.criteria
+                  .filter((criterion) => criterion.status !== "not_evaluated")
+                  .map((criterion) => (
+                    <button
+                      className={`${styles.criterionChoice} ${
+                        control.status === criterion.status ? styles.criterionChoiceActive : ""
+                      }`}
+                      key={criterion.status}
+                      onClick={() => updateManual({ status: criterion.status })}
+                      type="button"
+                    >
+                      <AuditStatusPill status={criterion.status} />
+                      <span>{criterion.description}</span>
+                    </button>
+                  ))}
               </div>
               <label>
                 <span>Comentario del auditor</span>
@@ -150,12 +152,35 @@ export function SecurityAuditControlDrawer({
 
       {activeTab === "criteria" ? (
         <div className={styles.criteriaList}>
-          {control.criteria.map((criterion) => (
-            <article className={styles.criterion} key={criterion.status}>
-              <AuditStatusPill status={criterion.status} />
-              <p>{criterion.description}</p>
-            </article>
-          ))}
+          {control.criteria
+            .filter((criterion) => criterion.status !== "not_evaluated")
+            .map((criterion) => (
+              <article className={styles.criterion} key={criterion.status}>
+                <AuditStatusPill status={criterion.status} />
+                <p>{criterion.description}</p>
+              </article>
+            ))}
+        </div>
+      ) : null}
+
+      {activeTab === "evidence" ? (
+        <div className={styles.evaluationEvidenceList}>
+          {control.evaluation_evidence.length ? (
+            control.evaluation_evidence.map((item) => (
+              <article className={styles.evaluationEvidenceItem} key={`${item.label}-${item.value}`}>
+                <div>
+                  <span>{item.label}</span>
+                  <strong>{item.value}</strong>
+                </div>
+                {item.detail ? <p>{item.detail}</p> : null}
+              </article>
+            ))
+          ) : (
+            <section className={styles.drawerSection}>
+              <span className={styles.eyebrow}>Evidencia de cálculo</span>
+              <p>No hay métricas detalladas para este control.</p>
+            </section>
+          )}
         </div>
       ) : null}
     </Drawer>
