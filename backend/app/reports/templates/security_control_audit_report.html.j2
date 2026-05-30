@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ report.title }} - {{ execution.project_name }}</title>
+    <link rel="stylesheet" href="static/report.css" />
+  </head>
+  <body>
+    <section class="cover">
+      <img class="cover-art" src="static/cipherbit-cover.jpg" alt="" />
+      <img class="cover-logo" src="static/cipherbit-logo.png" alt="Cipherbit" />
+      <div class="cover-content">
+        <p class="classification">{{ report.classification }}</p>
+        <h1>{{ report.title }}</h1>
+        <p class="subtitle">{{ report.subtitle }}</p>
+        <dl class="cover-meta">
+          <div>
+            <dt>Proyecto</dt>
+            <dd>{{ execution.project_name }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            <dd>{{ execution.build_number | na }}</dd>
+          </div>
+          <div>
+            <dt>Commit</dt>
+            <dd>{{ execution.commit_sha | short_sha }}</dd>
+          </div>
+          <div>
+            <dt>Generado</dt>
+            <dd>{{ report.generated_at | datetime }} UTC</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <header class="page-logo">
+      <img src="static/cipherbit-logo-small.png" alt="Cipherbit" />
+    </header>
+
+    <main data-reference="{{ report.reference }}">
+      <section class="toc-page">
+        <h2>Indice</h2>
+        <ul class="toc">
+          {% for item in toc %}
+          <li class="toc-level-{{ item.level }}{% if item.appendix %} toc-appendix{% endif %}">
+            <span class="toc-num">{{ item.number }}</span>
+            <span class="toc-label"><a href="{{ item.href }}">{{ item.label }}</a></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="summary">
+        <p class="eyebrow">Seccion 1</p>
+        <h2>Resumen ejecutivo</h2>
+        <div class="exec-narrative">
+          <p>{{ audit.executive_summary }}</p>
+          <p>
+            El catalogo aplicado es la version {{ audit.catalog_version }}. El modelo de
+            scoring utilizado es: {{ audit.scoring_model }}
+          </p>
+        </div>
+
+        <div class="metric-grid">
+          <article>
+            <span>Score global</span>
+            <strong>{{ audit.summary.score }}/100</strong>
+          </article>
+          <article>
+            <span>Cumplidos</span>
+            <strong class="severity-low">{{ audit.summary.fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Parciales</span>
+            <strong class="severity-medium">{{ audit.summary.partial }}</strong>
+          </article>
+          <article>
+            <span>No cumplidos</span>
+            <strong class="severity-critical">{{ audit.summary.not_fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Sin evaluar</span>
+            <strong>{{ audit.summary.not_evaluated }}</strong>
+          </article>
+          <article>
+            <span>Mockups</span>
+            <strong>{{ audit.summary.mocked_controls }}</strong>
+          </article>
+        </div>
+
+        <div class="summary-section">
+          <h3>Puntos de atencion</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Control</th>
+                <th>Categoria</th>
+                <th>Estado</th>
+                <th>Peso</th>
+                <th>Origen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in audit.attention_points %}
+              <tr>
+                <td><strong>{{ item.id }}</strong> - {{ item.title }}</td>
+                <td>{{ item.category_title }}</td>
+                <td>{{ item.status_label }}</td>
+                <td>{{ item.weight_label }}</td>
+                <td>{{ item.status_source }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="frameworks">
+        <p class="eyebrow">Seccion 2</p>
+        <h2>Cumplimiento por framework</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Framework</th>
+              <th class="num">Controles</th>
+              <th class="num">Score</th>
+              <th class="num">Puntos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in audit.framework_summary %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="num">{{ row.total_controls }}</td>
+              <td class="num"><strong>{{ row.score }}%</strong></td>
+              <td class="num">{{ row.score_points }}/{{ row.max_score_points }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      {% for category in audit.categories %}
+      <section id="category-{{ category.id }}">
+        <p class="eyebrow">Categoria</p>
+        <h2>{{ category.title }}</h2>
+        <p>{{ category.description }}</p>
+
+        <div class="metric-grid">
+          <article>
+            <span>Score</span>
+            <strong>{{ category.summary.score }}%</strong>
+          </article>
+          <article>
+            <span>Cumplidos</span>
+            <strong class="severity-low">{{ category.summary.fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Parciales</span>
+            <strong class="severity-medium">{{ category.summary.partial }}</strong>
+          </article>
+          <article>
+            <span>No cumplidos</span>
+            <strong class="severity-critical">{{ category.summary.not_fulfilled }}</strong>
+          </article>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Peso</th>
+              <th>Evidencia / criterio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for control in category.controls %}
+            <tr>
+              <td>
+                <strong>{{ control.id }}</strong><br />
+                {{ control.title }}
+              </td>
+              <td>{{ control.control_type_label }}</td>
+              <td>{{ control.status_label }}</td>
+              <td>{{ control.weight_label }}</td>
+              <td>
+                <strong>Evidencia:</strong> {{ control.evidence }}<br />
+                <strong>Criterio cumplido:</strong>
+                {{ control.criteria[0].description }}
+                {% if control.evidence_note %}
+                <br /><strong>Evidencia aportada:</strong> {{ control.evidence_note }}
+                {% endif %}
+                {% if control.reviewer_comment %}
+                <br /><strong>Comentario:</strong> {{ control.reviewer_comment }}
+                {% endif %}
+                {% if control.rationale %}
+                <br /><strong>Nota:</strong> {{ control.rationale }}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endfor %}
+    </main>
+  </body>
+</html>
+

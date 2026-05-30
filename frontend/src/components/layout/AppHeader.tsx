@@ -282,6 +282,7 @@ function routeLabel(route: AppRoute): string {
     fuzzing: "Fuzzing",
     hardening: "Hardening",
     monitor: "Monitor CVE",
+    audit: "Auditoria",
   };
   return labels[route];
 }

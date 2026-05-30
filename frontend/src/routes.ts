@@ -1,4 +1,13 @@
-export type AppRoute = "overview" | "secrets" | "sast" | "sbom" | "sca" | "fuzzing" | "hardening" | "monitor";
+export type AppRoute =
+  | "overview"
+  | "secrets"
+  | "sast"
+  | "sbom"
+  | "sca"
+  | "fuzzing"
+  | "hardening"
+  | "monitor"
+  | "audit";
 
 export function routeFromHash(hash = window.location.hash): AppRoute {
   if (hash === "#/secrets") return "secrets";
@@ -8,6 +17,7 @@ export function routeFromHash(hash = window.location.hash): AppRoute {
   if (hash === "#/fuzzing") return "fuzzing";
   if (hash === "#/hardening") return "hardening";
   if (hash === "#/monitor") return "monitor";
+  if (hash === "#/audit") return "audit";
   return "overview";
 }
 
@@ -19,5 +29,6 @@ export function hashFromRoute(route: AppRoute): string {
   if (route === "fuzzing") return "#/fuzzing";
   if (route === "hardening") return "#/hardening";
   if (route === "monitor") return "#/monitor";
+  if (route === "audit") return "#/audit";
   return "#/";
 }

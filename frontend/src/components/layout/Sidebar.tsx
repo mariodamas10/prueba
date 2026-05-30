@@ -12,10 +12,8 @@ import {
 import type { AppRoute } from "../../routes";
 import styles from "./Sidebar.module.css";
 
-type SidebarRoute = AppRoute | "audit";
-
 const navItems: Array<{
-  route: SidebarRoute;
+  route: AppRoute;
   label: string;
   icon: typeof LayoutDashboard;
   group: "Proyecto" | "Capacidades" | "Cumplimiento";
@@ -29,7 +27,7 @@ const navItems: Array<{
   { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: true },
   { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: true },
   { route: "monitor", label: "Monitor CVE", icon: Radar, group: "Capacidades", enabled: true },
-  { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: false },
+  { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: true },
 ];
 
 interface SidebarProps {
@@ -59,7 +57,7 @@ export function Sidebar({ currentRoute, onNavigate }: SidebarProps) {
                 key={item.route}
                 className={currentRoute === item.route ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem}
                 disabled={!item.enabled}
-                onClick={() => item.enabled && onNavigate(item.route as AppRoute)}
+                onClick={() => item.enabled && onNavigate(item.route)}
                 type="button"
               >
                 <item.icon size={16} aria-hidden="true" />

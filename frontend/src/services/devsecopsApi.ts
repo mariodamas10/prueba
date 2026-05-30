@@ -15,6 +15,7 @@ import {
   fallbackScaPage,
   fallbackSecretPage,
   fallbackSecretSummary,
+  fallbackSecurityControlAudit,
   fallbackProject,
   fallbackSastPage,
   fallbackSastSummary,
@@ -39,6 +40,10 @@ import type {
   ScaFindingHistoryItem,
   ScaFindingRead,
   ScaSummary,
+  SecurityControlAuditExportRequest,
+  SecurityControlAuditRead,
+  SecurityControlManualAssessmentPayload,
+  SecurityControlManualAssessmentRead,
   HardeningFilters,
   HardeningResultRead,
   HardeningSummary,
@@ -55,7 +60,16 @@ import type {
   SastFindingRead,
   SastSummary,
 } from "../types/api";
-import { apiDelete, apiDownload, apiGet, apiPatch, apiPost, type ApiQueryParams } from "./apiClient";
+import {
+  apiDelete,
+  apiDownload,
+  apiDownloadPost,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  type ApiQueryParams,
+} from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -431,6 +445,56 @@ export function downloadCveMonitorReport(
     ? `/projects/${projectId}/cve-monitor/${monitorExecutionId}/report.pdf`
     : `/projects/${projectId}/cve-monitor/latest/report.pdf`;
   return apiDownload(path, { signal: options.signal });
+}
+
+export function getSecurityControlAudit(
+  executionId: string,
+  options: RequestOptions = {},
+): Promise<SecurityControlAuditRead> {
+  return withOptionalFallback(
+    apiGet<SecurityControlAuditRead>(`/executions/${executionId}/security-controls/audit`, {
+      signal: options.signal,
+    }),
+    {
+      ...fallbackSecurityControlAudit,
+      execution_id: executionId || fallbackSecurityControlAudit.execution_id,
+    },
+  );
+}
+
+export function downloadSecurityControlAuditReport(
+  executionId: string,
+  payload: SecurityControlAuditExportRequest,
+  options: RequestOptions = {},
+) {
+  return apiDownloadPost(`/executions/${executionId}/security-controls/audit/report.pdf`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function listSecurityControlManualAssessments(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<SecurityControlManualAssessmentRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityControlManualAssessmentRead[]>(
+      `/projects/${projectId}/security-control-assessments`,
+      { signal: options.signal },
+    ),
+    [],
+  );
+}
+
+export function saveSecurityControlManualAssessments(
+  projectId: string,
+  assessments: SecurityControlManualAssessmentPayload[],
+  options: RequestOptions = {},
+): Promise<SecurityControlManualAssessmentRead[]> {
+  return apiPut<SecurityControlManualAssessmentRead[]>(
+    `/projects/${projectId}/security-control-assessments`,
+    { assessments },
+    { signal: options.signal },
+  );
 }
 
 export function getHardeningSummary(executionId: string, options: RequestOptions = {}): Promise<HardeningSummary> {
