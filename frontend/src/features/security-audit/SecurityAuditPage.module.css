@@ -40,12 +40,14 @@
 
 .analyticsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, .98fr) minmax(280px, .94fr);
+  grid-template-columns: minmax(360px, 1.1fr) minmax(0, 1fr) minmax(280px, .92fr);
   gap: 12px;
 }
 
 .panel,
-.categoryCard {
+.categoryCard,
+.controlsPanel,
+.tablePanel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-l);
@@ -53,7 +55,7 @@
 }
 
 .panel {
-  min-height: 260px;
+  min-height: 300px;
   padding: 14px;
 }
 
@@ -125,6 +127,169 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.controlsPanel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+
+.controlsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.controlsHead h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.controlsHead span {
+  color: var(--fg-muted);
+}
+
+.quickFilters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.quickFilters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 9px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.quickFilters .filterActive {
+  color: var(--fg);
+  background: rgba(118, 170, 255, .15);
+  border-color: rgba(118, 170, 255, .38);
+}
+
+.quickFilters button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  color: var(--fg-2);
+  background: rgba(255, 255, 255, .04);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.tablePanel {
+  overflow: hidden;
+}
+
+.table {
+  display: grid;
+}
+
+.tableRow {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.35fr) minmax(140px, .7fr) 118px 128px 74px minmax(160px, .8fr) 34px;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.tableRow:first-child {
+  border-top: 0;
+}
+
+.tableRow:not(.headRow) {
+  cursor: pointer;
+}
+
+.tableRow:not(.headRow):hover,
+.selectedRow {
+  background: rgba(118, 170, 255, .07);
+}
+
+.headRow {
+  min-height: 38px;
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.controlCell,
+.frameworkCell {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.controlCell strong,
+.controlCell small,
+.categoryCell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.controlCell small {
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.categoryCell {
+  color: var(--fg-2);
+}
+
+.typePill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .1);
+  border: 1px solid rgba(118, 170, 255, .18);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.weightCell {
+  color: var(--fg-2);
+  font-weight: 700;
+}
+
+.frameworkCell small {
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.openCell {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--fg-muted);
 }
 
 .categoryCard {
@@ -314,6 +479,71 @@ details[open] > summary .disclosureIcon {
   padding: 0 14px 14px 46px;
 }
 
+.drawerSections,
+.criteriaList {
+  display: grid;
+  gap: 14px;
+}
+
+.drawerSection,
+.mockNote,
+.manualPanel {
+  display: grid;
+  gap: 10px;
+}
+
+.drawerSection p,
+.mockNote p {
+  margin: 0;
+  color: var(--fg-2);
+  line-height: 1.55;
+}
+
+.drawerPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drawerPills > span:not(.statusPill) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kvTable {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.kvTable div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.kvTable dt {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.kvTable dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .controlBody section {
   display: grid;
   gap: 6px;
@@ -333,7 +563,8 @@ details[open] > summary .disclosureIcon {
   color: var(--fg-2);
 }
 
-.criteriaGrid {
+.criteriaGrid,
+.criteriaList {
   display: grid;
   gap: 8px;
 }
@@ -408,6 +639,17 @@ details[open] > summary .disclosureIcon {
   font: inherit;
 }
 
+.drawerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawerFooter span {
+  color: var(--fg-muted);
+}
+
 .skeletonHeader,
 .skeletonPanel,
 .skeletonPanelLarge {
@@ -439,9 +681,38 @@ details[open] > summary .disclosureIcon {
   .categoryGrid {
     grid-template-columns: 1fr;
   }
+
+  .tableRow {
+    grid-template-columns: minmax(220px, 1.3fr) 118px 128px 34px;
+  }
+
+  .tableRow > span:nth-child(2),
+  .tableRow > span:nth-child(5),
+  .tableRow > span:nth-child(6) {
+    display: none;
+  }
 }
 
 @media (max-width: 720px) {
+  .controlsHead,
+  .drawerFooter {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .quickFilters {
+    justify-content: flex-start;
+  }
+
+  .tableRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tableRow > span:nth-child(3),
+  .tableRow > span:nth-child(4) {
+    display: none;
+  }
+
   .categorySummary,
   .controlSummary {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -458,7 +729,8 @@ details[open] > summary .disclosureIcon {
   }
 
   .criterion,
-  .segmented {
+  .segmented,
+  .kvTable div {
     grid-template-columns: 1fr;
   }
 }

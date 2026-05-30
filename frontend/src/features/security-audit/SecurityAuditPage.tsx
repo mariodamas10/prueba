@@ -2,6 +2,7 @@ import { Download, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { ComplianceBarList } from "../../components/charts/ComplianceBarList";
+import { RadarScoreChart } from "../../components/charts/RadarScoreChart";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import {
@@ -13,15 +14,18 @@ import type {
   ProjectRead,
   SecurityControlAssessmentInput,
   SecurityControlAuditRead,
+  SecurityControlRead,
 } from "../../types/api";
 import { formatNumber } from "../../utils/format";
-import { SecurityAuditCategoryCard } from "./SecurityAuditCategoryCard";
+import { SecurityAuditControlDrawer } from "./SecurityAuditControlDrawer";
+import { SecurityAuditControlsTable } from "./SecurityAuditControlsTable";
 import { useSecurityControlManualAssessments } from "./hooks/useSecurityControlManualAssessments";
 import { useSecurityAuditData } from "./hooks/useSecurityAuditData";
 import {
   applySecurityControlOverrides,
   buildManualAssessmentPayload,
   buildAssessmentPayload,
+  flattenControls,
   manualAssessmentsToOverrides,
   scoreTone,
   type SecurityControlOverrideMap,
@@ -40,6 +44,8 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
   const [exportLoading, setExportLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<ControlFilter>("all");
+  const [selectedControlId, setSelectedControlId] = useState<string | null>(null);
 
   useEffect(() => {
     setOverrides({});
@@ -56,6 +62,12 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
     () => (data ? applySecurityControlOverrides(data, overrides) : null),
     [data, overrides],
   );
+  const controls = useMemo(() => (audit ? flattenControls(audit.categories) : []), [audit]);
+  const filteredControls = useMemo(
+    () => filterControls(controls, activeFilter),
+    [controls, activeFilter],
+  );
+  const selectedControl = controls.find((control) => control.id === selectedControlId) || null;
 
   if (!execution) {
     return (
@@ -80,11 +92,12 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
   }
 
   const handleManualChange = (assessment: SecurityControlAssessmentInput) => {
-    setOverrides((current) => ({
+      setOverrides((current) => ({
       ...current,
       [assessment.control_id]: assessment,
     }));
     setDirty(true);
+    setSelectedControlId(assessment.control_id);
   };
 
   const handleSaveManuals = async () => {
@@ -180,11 +193,10 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
 
       <section className={styles.analyticsGrid}>
         <Panel title="Cobertura por capacidad" meta="% de cumplimiento">
-          <ComplianceBarList
-            items={audit.categories.map((category) => ({
+          <RadarScoreChart
+            points={audit.categories.map((category) => ({
               key: category.id,
               label: category.capability,
-              detail: `${category.summary.total_controls} controles`,
               value: category.summary.score,
             }))}
           />
@@ -219,15 +231,43 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
         </Panel>
       </section>
 
-      <section className={styles.categoryGrid} aria-label="Categorias de controles">
-        {audit.categories.map((category) => (
-          <SecurityAuditCategoryCard
-            category={category}
-            key={category.id}
-            onManualChange={handleManualChange}
-          />
-        ))}
+      <section className={styles.controlsPanel} aria-label="Controles de seguridad">
+        <div className={styles.controlsHead}>
+          <div>
+            <h2>Controles auditados</h2>
+            <span>{formatNumber(filteredControls.length)} controles visibles</span>
+          </div>
+          <div className={styles.quickFilters} role="tablist" aria-label="Filtros de controles">
+            {filterOptions.map((option) => (
+              <button
+                aria-selected={activeFilter === option.id}
+                className={activeFilter === option.id ? styles.filterActive : ""}
+                key={option.id}
+                onClick={() => setActiveFilter(option.id)}
+                role="tab"
+                type="button"
+              >
+                {option.label}
+                <span>{filterControls(controls, option.id).length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <SecurityAuditControlsTable
+          controls={filteredControls}
+          selectedControlId={selectedControlId}
+          onControlClick={(control) => setSelectedControlId(control.id)}
+        />
       </section>
+
+      <SecurityAuditControlDrawer
+        control={selectedControl}
+        dirty={dirty}
+        saveLoading={saveLoading}
+        onClose={() => setSelectedControlId(null)}
+        onManualChange={handleManualChange}
+        onSave={handleSaveManuals}
+      />
     </div>
   );
 }
@@ -289,4 +329,24 @@ function saveReport(report: { blob: Blob; filename?: string | null }, fallbackFi
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
+}
+
+type ControlFilter = "all" | "manual" | "pending" | "not_fulfilled" | "mock" | "critical";
+
+const filterOptions: Array<{ id: ControlFilter; label: string }> = [
+  { id: "all", label: "Todos" },
+  { id: "manual", label: "Manuales" },
+  { id: "pending", label: "Pendientes" },
+  { id: "not_fulfilled", label: "No cumplidos" },
+  { id: "mock", label: "Mockups" },
+  { id: "critical", label: "Criticos" },
+];
+
+function filterControls(controls: SecurityControlRead[], filter: ControlFilter): SecurityControlRead[] {
+  if (filter === "manual") return controls.filter((control) => control.control_type === "manual");
+  if (filter === "pending") return controls.filter((control) => control.status === "not_evaluated");
+  if (filter === "not_fulfilled") return controls.filter((control) => control.status === "not_fulfilled");
+  if (filter === "mock") return controls.filter((control) => control.status_source === "mock");
+  if (filter === "critical") return controls.filter((control) => control.weight_key === "critical");
+  return controls;
 }
