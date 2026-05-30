@@ -62,14 +62,13 @@ export function SecurityAuditControlDrawer({
       tabs={[
         { id: "detail", label: "Detalle" },
         { id: "criteria", label: "Criterios", count: control.criteria.length },
-        { id: "traceability", label: "Trazabilidad", count: control.frameworks.length },
       ]}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       footer={
         isManual ? (
           <div className={styles.drawerFooter}>
-            <span>{dirty ? "Hay cambios manuales sin guardar." : "Evaluacion manual sincronizada."}</span>
+            <span>{dirty ? "Hay cambios manuales sin guardar." : "Evaluación manual sincronizada."}</span>
             <button className={styles.saveButton} disabled={saveLoading || !dirty} onClick={onSave} type="button">
               <Save size={14} aria-hidden="true" />
               {saveLoading ? "Guardando" : "Guardar manuales"}
@@ -95,8 +94,14 @@ export function SecurityAuditControlDrawer({
                 <dd>{control.id}</dd>
               </div>
               <div>
-                <dt>Categoria</dt>
-                <dd>{control.category_title}</dd>
+                <dt>Trazabilidad</dt>
+                <dd>
+                  <div className={styles.frameworkTags}>
+                    {control.frameworks.map((framework) => (
+                      <span key={framework}>{framework}</span>
+                    ))}
+                  </div>
+                </dd>
               </div>
               <div>
                 <dt>Capacidad</dt>
@@ -118,14 +123,14 @@ export function SecurityAuditControlDrawer({
 
           {control.rationale ? (
             <section className={styles.mockNote}>
-              <span className={styles.eyebrow}>Nota de integracion</span>
+              <span className={styles.eyebrow}>Nota de integración</span>
               <p>{control.rationale}</p>
             </section>
           ) : null}
 
           {isManual ? (
             <section className={styles.manualPanel}>
-              <span className={styles.eyebrow}>Evaluacion manual</span>
+              <span className={styles.eyebrow}>Evaluación manual</span>
               <div className={styles.segmented} role="group" aria-label={`Estado ${control.id}`}>
                 {manualStatuses.map((status) => (
                   <button
@@ -142,7 +147,7 @@ export function SecurityAuditControlDrawer({
                 <span>Evidencia aportada</span>
                 <textarea
                   onChange={(event) => updateManual({ evidence_note: event.target.value })}
-                  placeholder="Referencia a documento, acta, enlace interno o decision registrada."
+                  placeholder="Referencia a documento, acta, enlace interno o decisión registrada."
                   value={control.evidence_note || ""}
                 />
               </label>
@@ -150,7 +155,7 @@ export function SecurityAuditControlDrawer({
                 <span>Comentario del auditor</span>
                 <textarea
                   onChange={(event) => updateManual({ reviewer_comment: event.target.value })}
-                  placeholder="Justificacion, desviacion aceptada o accion pendiente."
+                  placeholder="Justificación, desviación aceptada o acción pendiente."
                   value={control.reviewer_comment || ""}
                 />
               </label>
@@ -169,15 +174,6 @@ export function SecurityAuditControlDrawer({
           ))}
         </div>
       ) : null}
-
-      {activeTab === "traceability" ? (
-        <div className={styles.frameworkTags}>
-          {control.frameworks.map((framework) => (
-            <span key={framework}>{framework}</span>
-          ))}
-        </div>
-      ) : null}
     </Drawer>
   );
 }
-

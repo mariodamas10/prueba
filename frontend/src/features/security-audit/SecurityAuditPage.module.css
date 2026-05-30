@@ -210,18 +210,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  width: 100%;
   padding: 12px;
+  color: var(--fg);
   background:
     linear-gradient(90deg, rgba(118, 170, 255, .12), rgba(118, 170, 255, .03)),
     var(--surface-2);
   border-top: 1px solid var(--border);
+  border-right: 0;
   border-bottom: 1px solid var(--border);
+  border-left: 0;
+  font: inherit;
+  text-align: left;
 }
 
 .categoryDivider div {
   display: grid;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
   min-width: 0;
+}
+
+.categoryDivider svg {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--brand-link);
+  transition: transform .16s ease;
+}
+
+.categoryChevronCollapsed {
+  transform: rotate(-90deg);
 }
 
 .categoryDivider strong,
@@ -241,9 +259,39 @@
   font-size: 11px;
 }
 
-.categoryDivider small {
+.categoryMetric {
+  display: grid;
+  grid-template-columns: auto 90px auto;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.categoryMetric small {
   flex: none;
   font-family: var(--font-mono);
+}
+
+.categoryMetric i {
+  display: block;
+  width: 90px;
+  height: 7px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+.categoryMetric b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand-primary), var(--ok));
+  border-radius: inherit;
+}
+
+.categoryMetric strong {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 
 .tableRow {
@@ -616,12 +664,29 @@ details[open] > summary .disclosureIcon {
 
 .criterion {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  gap: 10px;
-  padding: 9px;
+  grid-template-columns: 126px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.criterion .statusPill {
+  justify-content: center;
+  width: 116px;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-width: 1px;
+  font-size: 12px;
+}
+
+.criterion p {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .mockNote {

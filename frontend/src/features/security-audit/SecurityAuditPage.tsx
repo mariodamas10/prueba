@@ -72,8 +72,8 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
   if (!execution) {
     return (
       <EmptyState
-        title="Sin ejecucion seleccionada"
-        detail="Selecciona una ejecucion CI para abrir la auditoria de controles."
+        title="Sin ejecución seleccionada"
+        detail="Selecciona una ejecución CI para abrir la auditoría de controles."
       />
     );
   }
@@ -128,7 +128,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
       });
       saveReport(report, `AUDITORIA_CONTROLES_${execution.build_number ?? execution.id}.pdf`);
     } catch {
-      window.alert("No se pudo generar el informe PDF de auditoria.");
+      window.alert("No se pudo generar el informe PDF de auditoría.");
     } finally {
       setExportLoading(false);
     }
@@ -138,7 +138,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
     <div className={styles.page}>
       <DetailHeader
         icon={ShieldCheck}
-        title="Auditoria de controles de seguridad"
+        title="Auditoría de controles de seguridad"
         subtitle="Trazabilidad SSDLC: NIST SSDF, ISO/IEC 27001, IEC 62443-4-1 y OWASP SAMM."
         tools={["NIST SSDF", "ISO/IEC 27001", "IEC 62443-4-1", "OWASP SAMM"]}
         actions={
@@ -186,7 +186,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
           {
             label: "Mockups",
             value: formatNumber(audit.summary.mocked_controls),
-            sub: "semi/automaticos",
+            sub: "semi/automáticos",
           },
         ]}
       />
@@ -194,7 +194,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
       <section className={styles.analyticsGrid}>
         <Panel title="Cobertura por capacidad" meta="% de cumplimiento">
           <RadarScoreChart
-            size={390}
+            size={450}
             points={audit.categories.map((category) => ({
               key: category.id,
               label: category.capability,
@@ -337,8 +337,8 @@ type ControlFilter = "all" | "manual" | "semiautomatic" | "automatic" | "pending
 const filterOptions: Array<{ id: ControlFilter; label: string }> = [
   { id: "all", label: "Todos" },
   { id: "manual", label: "Manuales" },
-  { id: "semiautomatic", label: "Semiautomaticos" },
-  { id: "automatic", label: "Automaticos" },
+  { id: "semiautomatic", label: "Semiautomáticos" },
+  { id: "automatic", label: "Automáticos" },
   { id: "pending", label: "Pendientes" },
   { id: "not_fulfilled", label: "No cumplidos" },
 ];

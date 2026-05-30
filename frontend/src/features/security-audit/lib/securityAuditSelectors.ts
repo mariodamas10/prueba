@@ -28,8 +28,8 @@ const statusScores: Record<SecurityControlStatus, number> = {
 
 const typeLabels = {
   manual: "Manual",
-  semiautomatic: "Semiautomatico",
-  automatic: "Automatico",
+  semiautomatic: "Semiautomático",
+  automatic: "Automático",
 };
 
 export function applySecurityControlOverrides(
@@ -230,7 +230,7 @@ function buildExecutiveSummary(summary: SecurityControlSummaryRead, controls: Se
   const manualPending = controls.filter(
     (control) => control.control_type === "manual" && control.status === "not_evaluated",
   ).length;
-  return `El proyecto cumple ${summary.fulfilled} de ${summary.total_controls} controles del catalogo v4.0.0. Hay ${summary.partial} controles parciales, ${summary.not_fulfilled} no cumplidos y ${manualPending} manuales pendientes de evidencia.`;
+  return `El proyecto cumple ${summary.fulfilled} de ${summary.total_controls} controles del catálogo v4.0.0. Hay ${summary.partial} controles parciales, ${summary.not_fulfilled} no cumplidos y ${manualPending} manuales pendientes de evidencia.`;
 }
 
 function frameworkKey(value: string): string {

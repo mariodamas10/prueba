@@ -1,4 +1,5 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import type { SecurityControlRead } from "../../types/api";
 import { AuditStatusPill } from "./AuditStatusPill";
@@ -16,7 +17,8 @@ export function SecurityAuditControlsTable({
   selectedControlId,
   onControlClick,
 }: SecurityAuditControlsTableProps) {
-  const groups = groupControlsByCategory(controls);
+  const groups = useMemo(() => groupControlsByCategory(controls), [controls]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
   if (!controls.length) {
     return (
@@ -32,7 +34,7 @@ export function SecurityAuditControlsTable({
       <div className={styles.table} role="table" aria-label="Controles de seguridad">
         <div className={`${styles.tableRow} ${styles.headRow}`} role="row">
           <span>Control</span>
-          <span>Categoria</span>
+          <span>Categoría</span>
           <span>Tipo</span>
           <span>Estado</span>
           <span>Peso</span>
@@ -41,14 +43,40 @@ export function SecurityAuditControlsTable({
         </div>
         {groups.map((group) => (
           <div className={styles.categoryGroup} key={group.key}>
-            <div className={styles.categoryDivider}>
+            <button
+              aria-expanded={!collapsedGroups.has(group.key)}
+              className={styles.categoryDivider}
+              onClick={() => {
+                setCollapsedGroups((current) => {
+                  const next = new Set(current);
+                  if (next.has(group.key)) {
+                    next.delete(group.key);
+                  } else {
+                    next.add(group.key);
+                  }
+                  return next;
+                });
+              }}
+              type="button"
+            >
               <div>
+                <ChevronDown
+                  className={collapsedGroups.has(group.key) ? styles.categoryChevronCollapsed : ""}
+                  size={16}
+                  aria-hidden="true"
+                />
                 <strong>{group.title}</strong>
                 <span>{group.capability}</span>
               </div>
-              <small>{group.controls.length} controles</small>
-            </div>
-            {group.controls.map((control) => (
+              <div className={styles.categoryMetric}>
+                <small>{group.controls.length} controles</small>
+                <i aria-hidden="true">
+                  <b style={{ width: `${group.score}%` }} />
+                </i>
+                <strong>{group.score}%</strong>
+              </div>
+            </button>
+            {collapsedGroups.has(group.key) ? null : group.controls.map((control) => (
               <article
                 className={`${styles.tableRow} ${selectedControlId === control.id ? styles.selectedRow : ""}`}
                 key={control.id}
@@ -95,16 +123,20 @@ export function SecurityAuditControlsTable({
 function groupControlsByCategory(controls: SecurityControlRead[]) {
   const groups = new Map<
     string,
-    { key: string; title: string; capability: string; controls: SecurityControlRead[] }
+    { key: string; title: string; capability: string; score: number; controls: SecurityControlRead[] }
   >();
   controls.forEach((control) => {
     const group = groups.get(control.category_id) || {
       key: control.category_id,
       title: control.category_title,
       capability: control.capability,
+      score: 0,
       controls: [],
     };
     group.controls.push(control);
+    const scorePoints = group.controls.reduce((total, item) => total + item.score_points, 0);
+    const maxScorePoints = group.controls.reduce((total, item) => total + item.max_score_points, 0);
+    group.score = maxScorePoints ? Math.round((scorePoints / maxScorePoints) * 100) : 0;
     groups.set(control.category_id, group);
   });
   return Array.from(groups.values());

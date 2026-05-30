@@ -1,7 +1,7 @@
 .chart {
   display: grid;
   place-items: center;
-  min-height: min(var(--radar-size), 430px);
+  min-height: min(var(--radar-size), 450px);
   padding: 10px 0 4px;
 }
 
