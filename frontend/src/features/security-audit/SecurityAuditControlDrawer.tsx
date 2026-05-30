@@ -4,10 +4,9 @@ import { Drawer } from "../../components/drawer/Drawer";
 import type {
   SecurityControlAssessmentInput,
   SecurityControlRead,
-  SecurityControlStatus,
 } from "../../types/api";
 import { AuditStatusPill } from "./AuditStatusPill";
-import { statusLabel, typeLabels } from "./lib/securityAuditSelectors";
+import { typeLabels } from "./lib/securityAuditSelectors";
 import styles from "./SecurityAuditPage.module.css";
 
 interface SecurityAuditControlDrawerProps {
@@ -18,13 +17,6 @@ interface SecurityAuditControlDrawerProps {
   onManualChange: (assessment: SecurityControlAssessmentInput) => void;
   onSave: () => void;
 }
-
-const manualStatuses: SecurityControlStatus[] = [
-  "fulfilled",
-  "partial",
-  "not_fulfilled",
-  "not_evaluated",
-];
 
 export function SecurityAuditControlDrawer({
   control,
@@ -59,10 +51,14 @@ export function SecurityAuditControlDrawer({
       title={control.title}
       subtitle={`${control.id} - ${control.category_title}`}
       icon={FileText}
-      tabs={[
-        { id: "detail", label: "Detalle" },
-        { id: "criteria", label: "Criterios", count: control.criteria.length },
-      ]}
+      tabs={
+        isManual
+          ? [{ id: "detail", label: "Detalle" }]
+          : [
+              { id: "detail", label: "Detalle" },
+              { id: "criteria", label: "Criterios", count: control.criteria.length },
+            ]
+      }
       activeTab={activeTab}
       onTabChange={setActiveTab}
       footer={
@@ -71,7 +67,7 @@ export function SecurityAuditControlDrawer({
             <span>{dirty ? "Hay cambios manuales sin guardar." : "Evaluación manual sincronizada."}</span>
             <button className={styles.saveButton} disabled={saveLoading || !dirty} onClick={onSave} type="button">
               <Save size={14} aria-hidden="true" />
-              {saveLoading ? "Guardando" : "Guardar manuales"}
+              {saveLoading ? "Guardando" : "Guardar"}
             </button>
           </div>
         ) : null
@@ -95,13 +91,7 @@ export function SecurityAuditControlDrawer({
               </div>
               <div>
                 <dt>Trazabilidad</dt>
-                <dd>
-                  <div className={styles.frameworkTags}>
-                    {control.frameworks.map((framework) => (
-                      <span key={framework}>{framework}</span>
-                    ))}
-                  </div>
-                </dd>
+                <dd className={styles.traceabilityText}>{control.frameworks.join(", ")}</dd>
               </div>
               <div>
                 <dt>Capacidad</dt>
@@ -131,26 +121,21 @@ export function SecurityAuditControlDrawer({
           {isManual ? (
             <section className={styles.manualPanel}>
               <span className={styles.eyebrow}>Evaluación manual</span>
-              <div className={styles.segmented} role="group" aria-label={`Estado ${control.id}`}>
-                {manualStatuses.map((status) => (
+              <div className={styles.criteriaPicker} role="group" aria-label={`Estado ${control.id}`}>
+                {control.criteria.map((criterion) => (
                   <button
-                    className={control.status === status ? styles.segmentActive : ""}
-                    key={status}
-                    onClick={() => updateManual({ status })}
+                    className={`${styles.criterionChoice} ${
+                      control.status === criterion.status ? styles.criterionChoiceActive : ""
+                    }`}
+                    key={criterion.status}
+                    onClick={() => updateManual({ status: criterion.status })}
                     type="button"
                   >
-                    {statusLabel(status)}
+                    <AuditStatusPill status={criterion.status} />
+                    <span>{criterion.description}</span>
                   </button>
                 ))}
               </div>
-              <label>
-                <span>Evidencia aportada</span>
-                <textarea
-                  onChange={(event) => updateManual({ evidence_note: event.target.value })}
-                  placeholder="Referencia a documento, acta, enlace interno o decisión registrada."
-                  value={control.evidence_note || ""}
-                />
-              </label>
               <label>
                 <span>Comentario del auditor</span>
                 <textarea

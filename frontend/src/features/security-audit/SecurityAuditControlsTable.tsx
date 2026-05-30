@@ -8,12 +8,14 @@ import styles from "./SecurityAuditPage.module.css";
 
 interface SecurityAuditControlsTableProps {
   controls: SecurityControlRead[];
+  showCategoryScore?: boolean;
   selectedControlId?: string | null;
   onControlClick: (control: SecurityControlRead) => void;
 }
 
 export function SecurityAuditControlsTable({
   controls,
+  showCategoryScore = false,
   selectedControlId,
   onControlClick,
 }: SecurityAuditControlsTableProps) {
@@ -59,7 +61,7 @@ export function SecurityAuditControlsTable({
               }}
               type="button"
             >
-              <div>
+              <div className={styles.categoryLabel}>
                 <ChevronDown
                   className={collapsedGroups.has(group.key) ? styles.categoryChevronCollapsed : ""}
                   size={16}
@@ -68,12 +70,16 @@ export function SecurityAuditControlsTable({
                 <strong>{group.title}</strong>
                 <span>{group.capability}</span>
               </div>
-              <div className={styles.categoryMetric}>
+              <div className={styles.categoryMeta}>
                 <small>{group.controls.length} controles</small>
-                <i aria-hidden="true">
-                  <b style={{ width: `${group.score}%` }} />
-                </i>
-                <strong>{group.score}%</strong>
+                {showCategoryScore ? (
+                  <span className={`${styles.categoryMetric} ${styles[categoryScoreTone(group.score)]}`}>
+                    <i aria-hidden="true">
+                      <b style={{ width: `${group.score}%` }} />
+                    </i>
+                    <strong>{group.score}%</strong>
+                  </span>
+                ) : null}
               </div>
             </button>
             {collapsedGroups.has(group.key) ? null : group.controls.map((control) => (
@@ -140,4 +146,10 @@ function groupControlsByCategory(controls: SecurityControlRead[]) {
     groups.set(control.category_id, group);
   });
   return Array.from(groups.values());
+}
+
+function categoryScoreTone(score: number): "categoryMetricBad" | "categoryMetricWarn" | "categoryMetricOk" {
+  if (score < 40) return "categoryMetricBad";
+  if (score < 70) return "categoryMetricWarn";
+  return "categoryMetricOk";
 }

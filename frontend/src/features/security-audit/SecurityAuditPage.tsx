@@ -143,14 +143,6 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
         tools={["NIST SSDF", "ISO/IEC 27001", "IEC 62443-4-1", "OWASP SAMM"]}
         actions={
           <div className={styles.headerActions}>
-            <button
-              className={styles.saveButton}
-              disabled={saveLoading || !dirty}
-              onClick={handleSaveManuals}
-              type="button"
-            >
-              {saveLoading ? "Guardando" : dirty ? "Guardar manuales" : "Manuales guardados"}
-            </button>
             <button className={styles.exportButton} disabled={exportLoading} onClick={handleExport} type="button">
               <Download size={14} aria-hidden="true" />
               {exportLoading ? "Generando" : "Exportar PDF"}
@@ -256,6 +248,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
         </div>
         <SecurityAuditControlsTable
           controls={filteredControls}
+          showCategoryScore={activeFilter === "all"}
           selectedControlId={selectedControlId}
           onControlClick={(control) => setSelectedControlId(control.id)}
         />
