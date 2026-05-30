@@ -14,8 +14,8 @@ interface RadarScoreChartProps {
 
 export function RadarScoreChart({ points, size = 300 }: RadarScoreChartProps) {
   const center = size / 2;
-  const radius = size * 0.28;
-  const labelRadius = size * 0.43;
+  const radius = size * 0.34;
+  const labelRadius = size * 0.46;
   const resolvedPoints = points.length ? points : [];
   const polygon = buildPolygon(resolvedPoints, center, radius);
   const rings = [0.25, 0.5, 0.75, 1];

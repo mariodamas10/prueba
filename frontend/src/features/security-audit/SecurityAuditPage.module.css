@@ -40,7 +40,7 @@
 
 .analyticsGrid {
   display: grid;
-  grid-template-columns: minmax(360px, 1.1fr) minmax(0, 1fr) minmax(280px, .92fr);
+  grid-template-columns: minmax(430px, 1.18fr) minmax(0, .92fr) minmax(280px, .9fr);
   gap: 12px;
 }
 
@@ -55,7 +55,7 @@
 }
 
 .panel {
-  min-height: 300px;
+  min-height: 360px;
   padding: 14px;
 }
 
@@ -199,6 +199,51 @@
 
 .table {
   display: grid;
+}
+
+.categoryGroup {
+  display: grid;
+}
+
+.categoryDivider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background:
+    linear-gradient(90deg, rgba(118, 170, 255, .12), rgba(118, 170, 255, .03)),
+    var(--surface-2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.categoryDivider div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.categoryDivider strong,
+.categoryDivider span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.categoryDivider strong {
+  font-size: 13px;
+}
+
+.categoryDivider span,
+.categoryDivider small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.categoryDivider small {
+  flex: none;
+  font-family: var(--font-mono);
 }
 
 .tableRow {

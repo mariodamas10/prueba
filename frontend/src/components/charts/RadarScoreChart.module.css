@@ -1,7 +1,8 @@
 .chart {
   display: grid;
   place-items: center;
-  min-height: min(var(--radar-size), 360px);
+  min-height: min(var(--radar-size), 430px);
+  padding: 10px 0 4px;
 }
 
 .chart svg {
@@ -50,4 +51,3 @@
   stroke: rgba(11, 14, 19, .78);
   stroke-width: 3px;
 }
-

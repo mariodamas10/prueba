@@ -194,6 +194,7 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
       <section className={styles.analyticsGrid}>
         <Panel title="Cobertura por capacidad" meta="% de cumplimiento">
           <RadarScoreChart
+            size={390}
             points={audit.categories.map((category) => ({
               key: category.id,
               label: category.capability,
@@ -331,22 +332,22 @@ function saveReport(report: { blob: Blob; filename?: string | null }, fallbackFi
   window.URL.revokeObjectURL(url);
 }
 
-type ControlFilter = "all" | "manual" | "pending" | "not_fulfilled" | "mock" | "critical";
+type ControlFilter = "all" | "manual" | "semiautomatic" | "automatic" | "pending" | "not_fulfilled";
 
 const filterOptions: Array<{ id: ControlFilter; label: string }> = [
   { id: "all", label: "Todos" },
   { id: "manual", label: "Manuales" },
+  { id: "semiautomatic", label: "Semiautomaticos" },
+  { id: "automatic", label: "Automaticos" },
   { id: "pending", label: "Pendientes" },
   { id: "not_fulfilled", label: "No cumplidos" },
-  { id: "mock", label: "Mockups" },
-  { id: "critical", label: "Criticos" },
 ];
 
 function filterControls(controls: SecurityControlRead[], filter: ControlFilter): SecurityControlRead[] {
   if (filter === "manual") return controls.filter((control) => control.control_type === "manual");
+  if (filter === "semiautomatic") return controls.filter((control) => control.control_type === "semiautomatic");
+  if (filter === "automatic") return controls.filter((control) => control.control_type === "automatic");
   if (filter === "pending") return controls.filter((control) => control.status === "not_evaluated");
   if (filter === "not_fulfilled") return controls.filter((control) => control.status === "not_fulfilled");
-  if (filter === "mock") return controls.filter((control) => control.status_source === "mock");
-  if (filter === "critical") return controls.filter((control) => control.weight_key === "critical");
   return controls;
 }

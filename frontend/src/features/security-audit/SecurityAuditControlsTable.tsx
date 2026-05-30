@@ -16,6 +16,8 @@ export function SecurityAuditControlsTable({
   selectedControlId,
   onControlClick,
 }: SecurityAuditControlsTableProps) {
+  const groups = groupControlsByCategory(controls);
+
   if (!controls.length) {
     return (
       <EmptyState
@@ -37,45 +39,73 @@ export function SecurityAuditControlsTable({
           <span>Frameworks</span>
           <span />
         </div>
-        {controls.map((control) => (
-          <article
-            className={`${styles.tableRow} ${selectedControlId === control.id ? styles.selectedRow : ""}`}
-            key={control.id}
-            onClick={() => onControlClick(control)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onControlClick(control);
-              }
-            }}
-            role="row"
-            tabIndex={0}
-          >
-            <span className={styles.controlCell}>
-              <strong>{control.title}</strong>
-              <small>{control.id}</small>
-            </span>
-            <span className={styles.categoryCell}>{control.capability}</span>
-            <span>
-              <span className={styles.typePill}>{typeLabels[control.control_type]}</span>
-            </span>
-            <span>
-              <AuditStatusPill status={control.status} />
-            </span>
-            <span className={styles.weightCell}>{control.weight_label}</span>
-            <span className={styles.frameworkCell}>
-              {control.frameworks.slice(0, 2).map((framework) => (
-                <small key={framework}>{framework}</small>
-              ))}
-              {control.frameworks.length > 2 ? <small>+{control.frameworks.length - 2}</small> : null}
-            </span>
-            <span className={styles.openCell}>
-              <ChevronRight size={16} aria-hidden="true" />
-            </span>
-          </article>
+        {groups.map((group) => (
+          <div className={styles.categoryGroup} key={group.key}>
+            <div className={styles.categoryDivider}>
+              <div>
+                <strong>{group.title}</strong>
+                <span>{group.capability}</span>
+              </div>
+              <small>{group.controls.length} controles</small>
+            </div>
+            {group.controls.map((control) => (
+              <article
+                className={`${styles.tableRow} ${selectedControlId === control.id ? styles.selectedRow : ""}`}
+                key={control.id}
+                onClick={() => onControlClick(control)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onControlClick(control);
+                  }
+                }}
+                role="row"
+                tabIndex={0}
+              >
+                <span className={styles.controlCell}>
+                  <strong>{control.title}</strong>
+                  <small>{control.id}</small>
+                </span>
+                <span className={styles.categoryCell}>{control.capability}</span>
+                <span>
+                  <span className={styles.typePill}>{typeLabels[control.control_type]}</span>
+                </span>
+                <span>
+                  <AuditStatusPill status={control.status} />
+                </span>
+                <span className={styles.weightCell}>{control.weight_label}</span>
+                <span className={styles.frameworkCell}>
+                  {control.frameworks.slice(0, 2).map((framework) => (
+                    <small key={framework}>{framework}</small>
+                  ))}
+                  {control.frameworks.length > 2 ? <small>+{control.frameworks.length - 2}</small> : null}
+                </span>
+                <span className={styles.openCell}>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </span>
+              </article>
+            ))}
+          </div>
         ))}
       </div>
     </section>
   );
 }
 
+function groupControlsByCategory(controls: SecurityControlRead[]) {
+  const groups = new Map<
+    string,
+    { key: string; title: string; capability: string; controls: SecurityControlRead[] }
+  >();
+  controls.forEach((control) => {
+    const group = groups.get(control.category_id) || {
+      key: control.category_id,
+      title: control.category_title,
+      capability: control.capability,
+      controls: [],
+    };
+    group.controls.push(control);
+    groups.set(control.category_id, group);
+  });
+  return Array.from(groups.values());
+}
