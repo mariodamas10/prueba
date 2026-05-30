@@ -48,7 +48,6 @@ def test_security_control_manual_assessment_normalizes_manual_payload() -> None:
     payload = SecurityControlManualAssessmentUpsert(
         control_id=" ctl-gov-01 ",
         status="partial",
-        evidence_note="  Threat model incompleto  ",
         reviewer_comment="  Falta revisar superficie OTA  ",
         reviewed_by="  auditor  ",
     )
@@ -58,8 +57,6 @@ def test_security_control_manual_assessment_normalizes_manual_payload() -> None:
     assert normalized == {
         "control_id": "CTL-GOV-01",
         "status": "partial",
-        "evidence_note": "Threat model incompleto",
         "reviewer_comment": "Falta revisar superficie OTA",
         "reviewed_by": "auditor",
     }
-

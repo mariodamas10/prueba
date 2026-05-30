@@ -320,7 +320,6 @@ Evaluacion persistente, por proyecto, de los controles de seguridad manuales del
 | `catalog_version` | VARCHAR(40) | No | Version del catalogo de controles usada en la evaluacion |
 | `control_id` | VARCHAR(40) | No | Identificador estable del control manual, por ejemplo `CTL-GOV-01` |
 | `status` | security_control_status | No | Estado asignado por el auditor: `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated` |
-| `evidence_note` | TEXT | Si | Referencia a evidencia documental, acta, decision registrada o justificacion |
 | `reviewer_comment` | TEXT | Si | Comentario del auditor |
 | `reviewed_by` | VARCHAR(160) | Si | Usuario o rol que reviso el control |
 | `reviewed_at` | TIMESTAMPTZ | No | Momento de la revision |

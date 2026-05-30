@@ -133,7 +133,6 @@ class SecurityControlManualAssessmentRepository:
         return {
             "control_id": control_id,
             "status": payload.status,
-            "evidence_note": _normalize_optional(payload.evidence_note),
             "reviewer_comment": _normalize_optional(payload.reviewer_comment),
             "reviewed_by": _normalize_optional(payload.reviewed_by),
         }
@@ -145,7 +144,6 @@ def _assessment_to_override(
     return ControlAssessmentOverride(
         control_id=assessment.control_id,
         status=assessment.status,
-        evidence_note=assessment.evidence_note,
         reviewer_comment=assessment.reviewer_comment,
         reviewer=assessment.reviewed_by,
     )
@@ -156,4 +154,3 @@ def _normalize_optional(value: object) -> str | None:
         return None
     normalized = str(value).strip()
     return normalized or None
-

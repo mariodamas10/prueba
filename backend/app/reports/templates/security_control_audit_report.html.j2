@@ -190,9 +190,6 @@
                 <strong>Evidencia:</strong> {{ control.evidence }}<br />
                 <strong>Criterio cumplido:</strong>
                 {{ control.criteria[0].description }}
-                {% if control.evidence_note %}
-                <br /><strong>Evidencia aportada:</strong> {{ control.evidence_note }}
-                {% endif %}
                 {% if control.reviewer_comment %}
                 <br /><strong>Comentario:</strong> {{ control.reviewer_comment }}
                 {% endif %}
@@ -209,4 +206,3 @@
     </main>
   </body>
 </html>
-

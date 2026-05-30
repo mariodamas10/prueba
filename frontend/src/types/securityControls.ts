@@ -27,7 +27,6 @@ export interface SecurityControlRead {
   score_points: number;
   max_score_points: number;
   rationale: string | null;
-  evidence_note: string | null;
   reviewer_comment: string | null;
   reviewer: string | null;
   updated_at: string | null;
@@ -94,7 +93,6 @@ export interface SecurityControlAuditRead {
 export interface SecurityControlAssessmentInput {
   control_id: string;
   status: SecurityControlStatus;
-  evidence_note?: string | null;
   reviewer_comment?: string | null;
   reviewer?: string | null;
 }
@@ -102,7 +100,6 @@ export interface SecurityControlAssessmentInput {
 export interface SecurityControlManualAssessmentPayload {
   control_id: string;
   status: SecurityControlStatus;
-  evidence_note?: string | null;
   reviewer_comment?: string | null;
   reviewed_by?: string | null;
 }
@@ -113,7 +110,6 @@ export interface SecurityControlManualAssessmentRead {
   catalog_version: string;
   control_id: string;
   status: SecurityControlStatus;
-  evidence_note: string | null;
   reviewer_comment: string | null;
   reviewed_by: string | null;
   reviewed_at: string;

@@ -304,7 +304,6 @@ class SecurityControlManualAssessment(Base):
     catalog_version: Mapped[str] = mapped_column(String(40), nullable=False)
     control_id: Mapped[str] = mapped_column(String(40), nullable=False)
     status: Mapped[str] = mapped_column(security_control_status_enum, nullable=False)
-    evidence_note: Mapped[str | None] = mapped_column(Text)
     reviewer_comment: Mapped[str | None] = mapped_column(Text)
     reviewed_by: Mapped[str | None] = mapped_column(String(160))
     reviewed_at: Mapped[datetime] = mapped_column(nullable=False)

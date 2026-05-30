@@ -39,7 +39,6 @@ export function SecurityAuditControlDrawer({
     onManualChange({
       control_id: control.id,
       status: control.status,
-      evidence_note: control.evidence_note,
       reviewer_comment: control.reviewer_comment,
       reviewer: control.reviewer,
       ...patch,

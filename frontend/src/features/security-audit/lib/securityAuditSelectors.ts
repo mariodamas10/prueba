@@ -62,7 +62,6 @@ export function buildAssessmentPayload(categories: SecurityControlCategoryRead[]
     .map((control) => ({
       control_id: control.id,
       status: control.status,
-      evidence_note: control.evidence_note || null,
       reviewer_comment: control.reviewer_comment || null,
       reviewer: control.reviewer || null,
     }));
@@ -75,7 +74,6 @@ export function manualAssessmentsToOverrides(
     overrides[assessment.control_id] = {
       control_id: assessment.control_id,
       status: assessment.status,
-      evidence_note: assessment.evidence_note,
       reviewer_comment: assessment.reviewer_comment,
       reviewer: assessment.reviewed_by,
     };
@@ -91,7 +89,6 @@ export function buildManualAssessmentPayload(
     .map((control) => ({
       control_id: control.id,
       status: control.status,
-      evidence_note: control.evidence_note || null,
       reviewer_comment: control.reviewer_comment || null,
       reviewed_by: control.reviewer || null,
     }));
@@ -129,7 +126,6 @@ function applyOverrideToControl(
     status_label: statusLabels[override.status],
     status_source: "manual_input",
     score_points: control.max_score_points * statusScores[override.status],
-    evidence_note: override.evidence_note || null,
     reviewer_comment: override.reviewer_comment || null,
     reviewer: override.reviewer || null,
     updated_at: new Date().toISOString(),

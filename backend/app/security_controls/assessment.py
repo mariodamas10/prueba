@@ -16,13 +16,13 @@ from app.security_controls.catalog import (
     ControlStatus,
     SecurityControlSpec,
 )
+from app.security_controls.evaluators.base import ControlEvaluationResult
 
 
 @dataclass(frozen=True)
 class ControlAssessmentOverride:
     control_id: str
     status: ControlStatus
-    evidence_note: str | None = None
     reviewer_comment: str | None = None
     reviewer: str | None = None
 
@@ -30,9 +30,18 @@ class ControlAssessmentOverride:
 def build_security_control_audit(
     execution: dict[str, Any],
     overrides: list[ControlAssessmentOverride] | None = None,
+    automatic_results: list[ControlEvaluationResult] | None = None,
 ) -> dict[str, Any]:
     override_by_id = {override.control_id: override for override in overrides or []}
-    control_rows = [_build_control_row(control, override_by_id.get(control.id)) for control in CONTROLS]
+    automatic_by_id = {result.control_id: result for result in automatic_results or []}
+    control_rows = [
+        _build_control_row(
+            control,
+            override_by_id.get(control.id),
+            automatic_by_id.get(control.id),
+        )
+        for control in CONTROLS
+    ]
     categories = _build_categories(control_rows)
     framework_summary = _build_framework_summary(control_rows)
     summary = _build_summary(control_rows)
@@ -55,21 +64,24 @@ def build_security_control_audit(
 def _build_control_row(
     control: SecurityControlSpec,
     override: ControlAssessmentOverride | None,
+    automatic_result: ControlEvaluationResult | None,
 ) -> dict[str, Any]:
     category = CATEGORY_BY_ID[control.category_id]
     status_source = "pending_manual"
     status: ControlStatus = "not_evaluated"
     rationale: str | None = None
-    evidence_note: str | None = None
     reviewer_comment: str | None = None
     reviewer: str | None = None
 
     if control.control_type == "manual" and override:
         status = override.status
         status_source = "manual_input"
-        evidence_note = override.evidence_note
         reviewer_comment = override.reviewer_comment
         reviewer = override.reviewer
+    elif control.control_type == "automatic" and automatic_result:
+        status = automatic_result.status
+        status_source = automatic_result.source
+        rationale = automatic_result.rationale
     elif control.control_type != "manual" and control.mock_status:
         status = control.mock_status
         status_source = "mock"
@@ -100,7 +112,6 @@ def _build_control_row(
         "score_points": score_points,
         "max_score_points": WEIGHT_VALUES[control.weight],
         "rationale": rationale,
-        "evidence_note": evidence_note,
         "reviewer_comment": reviewer_comment,
         "reviewer": reviewer,
         "updated_at": datetime.now(UTC) if override else None,
@@ -216,19 +227,19 @@ def _build_executive_summary(summary: dict[str, Any], controls: list[dict[str, A
         if control["control_type"] == "manual" and control["status"] == "not_evaluated"
     )
     return (
-        f"El proyecto cumple {fulfilled} de {total} controles evaluados en el catalogo "
+        f"El proyecto cumple {fulfilled} de {total} controles evaluados en el catálogo "
         f"v4.0.0, con {partial} controles parciales y {not_fulfilled} no cumplidos. "
-        f"Los controles semiautomaticos y automaticos se muestran como mockups en esta "
-        f"iteracion. Quedan {manual_pending} controles manuales pendientes de evidencia "
-        f"o confirmacion por el auditor."
+        f"Los controles automáticos se calculan desde la BBDD y los semiautomáticos "
+        f"permanecen como mockups hasta su integración. Quedan {manual_pending} "
+        f"controles manuales pendientes de confirmación por el auditor."
     )
 
 
 def _control_type_label(control_type: str) -> str:
     labels = {
         "manual": "Manual",
-        "semiautomatic": "Semiautomatico",
-        "automatic": "Automatico",
+        "semiautomatic": "Semiautomático",
+        "automatic": "Automático",
     }
     return labels.get(control_type, control_type)
 
@@ -241,4 +252,3 @@ def _framework_key(framework: str) -> str:
         .replace(".", "")
         .replace("+", "plus")
     )
-

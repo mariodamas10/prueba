@@ -330,7 +330,6 @@ CREATE TABLE security_control_manual_assessment (
     catalog_version   VARCHAR(40)             NOT NULL,
     control_id        VARCHAR(40)             NOT NULL,
     status            security_control_status NOT NULL DEFAULT 'not_evaluated',
-    evidence_note     TEXT,
     reviewer_comment  TEXT,
     reviewed_by       VARCHAR(160),
     reviewed_at       TIMESTAMPTZ             NOT NULL DEFAULT now(),
@@ -345,7 +344,6 @@ COMMENT ON TABLE security_control_manual_assessment IS 'Evaluacion persistente, 
 COMMENT ON COLUMN security_control_manual_assessment.catalog_version IS 'Version del catalogo de controles contra la que se realizo la evaluacion manual.';
 COMMENT ON COLUMN security_control_manual_assessment.control_id IS 'Identificador estable del control manual del catalogo, por ejemplo CTL-GOV-01.';
 COMMENT ON COLUMN security_control_manual_assessment.status IS 'Estado asignado por el auditor: fulfilled, partial, not_fulfilled o not_evaluated.';
-COMMENT ON COLUMN security_control_manual_assessment.evidence_note IS 'Referencia humana a evidencia documental: acta, decision registrada, ruta interna, enlace o justificacion.';
 
 -- ============================================================
 -- vulnerability

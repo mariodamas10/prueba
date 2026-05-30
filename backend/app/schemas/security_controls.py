@@ -37,7 +37,6 @@ class SecurityControlRead(BaseModel):
     score_points: float
     max_score_points: float
     rationale: str | None = None
-    evidence_note: str | None = None
     reviewer_comment: str | None = None
     reviewer: str | None = None
     updated_at: datetime | None = None
@@ -104,7 +103,6 @@ class SecurityControlAuditRead(BaseModel):
 class SecurityControlAssessmentInput(BaseModel):
     control_id: str
     status: SecurityControlStatus
-    evidence_note: str | None = Field(default=None, max_length=4000)
     reviewer_comment: str | None = Field(default=None, max_length=4000)
     reviewer: str | None = Field(default=None, max_length=160)
 
@@ -112,7 +110,6 @@ class SecurityControlAssessmentInput(BaseModel):
 class SecurityControlManualAssessmentUpsert(BaseModel):
     control_id: str
     status: SecurityControlStatus
-    evidence_note: str | None = Field(default=None, max_length=4000)
     reviewer_comment: str | None = Field(default=None, max_length=4000)
     reviewed_by: str | None = Field(default=None, max_length=160)
 
@@ -127,7 +124,6 @@ class SecurityControlManualAssessmentRead(OrmModel):
     catalog_version: str
     control_id: str
     status: SecurityControlStatus
-    evidence_note: str | None = None
     reviewer_comment: str | None = None
     reviewed_by: str | None = None
     reviewed_at: datetime
