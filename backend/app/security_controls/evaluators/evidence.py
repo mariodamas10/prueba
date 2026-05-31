@@ -25,6 +25,7 @@ from app.db.models import (
     SecretFinding,
     ToolRun,
 )
+from app.repositories.cve_monitor_repository import CveMonitorRepository
 
 T = TypeVar("T")
 
@@ -109,6 +110,13 @@ class SecurityControlEvidenceStore:
         if self.monitoring_execution is None:
             return []
         return self.sca_findings_for_execution(self.monitoring_execution.id)
+
+    @cached_property
+    def monitoring_visible_sca_findings(self) -> list[ScaFinding]:
+        monitor_execution = self.monitoring_execution
+        if monitor_execution is None:
+            return []
+        return CveMonitorRepository(self.db).visible_findings_for_monitor_execution(monitor_execution)
 
     @property
     def monitoring_reference_time(self) -> datetime:
@@ -226,6 +234,7 @@ class SecurityControlEvidenceStore:
             .options(joinedload(ScaFinding.vulnerability))
             .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
             .where(ToolRun.execution_id == execution_id)
+            .order_by(ScaFinding.id)
         )
         return list(self.db.scalars(statement).all())
 

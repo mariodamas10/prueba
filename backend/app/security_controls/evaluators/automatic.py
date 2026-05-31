@@ -5,6 +5,7 @@ from datetime import timedelta
 from decimal import Decimal
 import re
 from typing import Iterable, Sequence
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,7 @@ HIGH_RISK_SEVERITIES = {"critical", "high"}
 WARNING_EXECUTION_STATUSES = {"unstable", "failed", "timeout", "canceled"}
 RECENT_MONITORING_WINDOW = timedelta(days=30)
 REVIEW_SLA = timedelta(days=7)
+MADRID_TZ = ZoneInfo("Europe/Madrid")
 
 
 class _Evaluator:
@@ -431,15 +433,17 @@ class VulnerabilityBundleEvaluator(_Evaluator):
         signature_verified = bool(getattr(bundle, "signature_verified", False))
         sha256 = getattr(bundle, "sha256", None)
         is_current = valid_until is not None and as_utc(valid_until) >= self.store.reference_time
+        valid_until_text = _format_madrid_datetime(valid_until) if valid_until else "N/A"
         evidence = [
             self.metric("Vigente", "sí" if is_current else "no"),
+            self.metric("Vigente hasta", valid_until_text),
             self.metric("Firma verificada", "sí" if signature_verified else "no"),
             self.metric("SHA-256", "presente" if sha256 else "ausente"),
         ]
         if is_current and signature_verified and sha256:
-            return self.result("fulfilled", "Bundle vigente, con hash y firma verificada.", evidence)
+            return self.result("fulfilled", f"Bundle vigente hasta {valid_until_text}, con hash y firma verificada.", evidence)
         if is_current and sha256:
-            return self.result("partial", "Bundle vigente, pero sin verificación criptográfica completa.", evidence)
+            return self.result("partial", f"Bundle vigente hasta {valid_until_text}, pero sin verificación criptográfica completa.", evidence)
         return self.result("not_fulfilled", "Bundle ausente, caducado o no verificable.", evidence)
 
 
@@ -456,8 +460,8 @@ class MonitoringRiskEvaluator(_SemiautomaticEvaluator):
             )
         result = _epss_cvss_result(
             self,
-            _impacting_sca_findings(self.store, self.store.monitoring_sca_findings),
-            "reevaluación continua",
+            _impacting_sca_findings(self.store, self.store.monitoring_visible_sca_findings),
+            "CVEs nuevas visibles en monitorización continua",
         )
         return result.with_context(
             rationale_suffix=_monitoring_context_note(self.store),
@@ -479,7 +483,7 @@ class MonitoringAlertsEvaluator(_Evaluator):
         result = _sca_review_sla_result(
             self,
             "alertas críticas/altas",
-            findings=self.store.monitoring_sca_findings,
+            findings=self.store.monitoring_visible_sca_findings,
             reference_time=self.store.monitoring_reference_time,
         )
         return result.with_context(
@@ -743,33 +747,33 @@ def _format_harness_durations(durations: Sequence[tuple[str, float]]) -> str:
     return ", ".join(f"{harness}: {round(duration)} s" for harness, duration in durations)
 
 
+def _format_madrid_datetime(value) -> str:
+    return as_utc(value).astimezone(MADRID_TZ).strftime("%d/%m/%Y %H:%M Europe/Madrid")
+
+
 def _monitoring_context_note(store: SecurityControlEvidenceStore) -> str:
     execution = store.monitoring_execution
     if execution is None:
         return ""
     build = f"build {execution.build_number}" if execution.build_number is not None else "build N/A"
-    bundle = store.monitoring_vulnerability_bundle
-    valid_until = getattr(bundle, "valid_until", None)
-    if valid_until is None:
-        bundle_note = "Bundle sin fecha de vigencia registrada."
-    else:
-        bundle_note = f"Bundle vigente hasta {as_utc(valid_until).date().isoformat()}."
-    return f"Evaluado sobre la reevaluación offline {build}. {bundle_note}"
+    visible = len(store.monitoring_visible_sca_findings)
+    return f"Evaluado sobre {visible} CVEs nuevas visibles de la reevaluación offline {build}."
 
 
 def _monitoring_context_evidence(evaluator: _Evaluator) -> tuple[ControlEvaluationEvidence, ...]:
     execution = evaluator.store.monitoring_execution
     if execution is None:
         return ()
-    bundle = evaluator.store.monitoring_vulnerability_bundle
-    valid_until = getattr(bundle, "valid_until", None)
+    build = execution.build_number or "N/A"
+    started_at = getattr(execution, "started_at", None)
+    if started_at is not None:
+        timestamp = _format_madrid_datetime(started_at)
+        execution_label = f"Build {build} · {timestamp}"
+    else:
+        execution_label = f"Build {build}"
     return (
-        evaluator.metric("Ejecución monitorizada", str(execution.id)),
-        evaluator.metric("Build monitorizada", execution.build_number or "N/A"),
-        evaluator.metric(
-            "Bundle vigente hasta",
-            as_utc(valid_until).date().isoformat() if valid_until else "N/A",
-        ),
+        evaluator.metric("Ejecución monitorizada", execution_label),
+        evaluator.metric("CVEs nuevas visibles", len(evaluator.store.monitoring_visible_sca_findings)),
     )
 
 

@@ -1,13 +1,12 @@
 from app.reports.security_control_audit_report import (
     DONUT_CIRCUMFERENCE,
     DONUT_START_OFFSET,
-    STATUS_ORDER,
     _build_automation_donut,
     _build_capability_radar,
     _build_framework_compliance,
-    _build_risk_matrix,
     _flatten_controls,
 )
+from app.security_controls.catalog import CONTROLS, FRAMEWORK_LABELS
 
 
 def _control(
@@ -84,6 +83,28 @@ def test_framework_compliance_handles_controls_spanning_multiple_frameworks() ->
     assert rows["NIST SSDF"]["score"] == 100
     assert rows["ISO 27001"]["score"] == 50
     assert rows["ISO 27001"]["total_controls"] == 2
+
+
+def test_framework_compliance_uses_full_framework_names() -> None:
+    controls = [
+        _control(
+            control_id="A",
+            status="fulfilled",
+            frameworks=("SSDF-PW",),
+            score_points=3,
+            max_score_points=3,
+        )
+    ]
+
+    [row] = _build_framework_compliance(controls)
+
+    assert row["framework_key"] == "SSDF-PW"
+    assert row["label"] == "NIST SSDF: producción de software seguro (PW)"
+
+
+def test_all_catalog_frameworks_have_report_labels() -> None:
+    catalog_frameworks = {framework for control in CONTROLS for framework in control.frameworks}
+    assert catalog_frameworks <= set(FRAMEWORK_LABELS)
 
 
 # ---------------------------------------------------------------------------
@@ -203,38 +224,6 @@ def test_automation_donut_counts_manual_pending() -> None:
 
 def test_automation_donut_returns_none_when_no_controls() -> None:
     assert _build_automation_donut({"total_controls": 0}, controls=[]) is None
-
-
-# ---------------------------------------------------------------------------
-# risk_matrix
-# ---------------------------------------------------------------------------
-
-def test_risk_matrix_flags_critical_and_high_gaps_only() -> None:
-    controls = [
-        _control(control_id="A", status="not_fulfilled", weight_key="critical"),
-        _control(control_id="B", status="partial", weight_key="high"),
-        _control(control_id="C", status="not_fulfilled", weight_key="medium"),  # not a gap
-        _control(control_id="D", status="not_evaluated", weight_key="critical"),  # not gap status
-        _control(control_id="E", status="fulfilled", weight_key="critical"),
-    ]
-
-    matrix = _build_risk_matrix(controls)
-
-    # Only A and B should count as gaps
-    assert matrix["critical_gap_total"] == 2
-    rows_by_weight = {row["weight_key"]: row for row in matrix["rows"]}
-    critical_cells = {cell["status_key"]: cell for cell in rows_by_weight["critical"]["cells"]}
-    assert critical_cells["not_fulfilled"]["is_gap"] is True
-    assert critical_cells["fulfilled"]["is_gap"] is False
-    medium_cells = {cell["status_key"]: cell for cell in rows_by_weight["medium"]["cells"]}
-    assert medium_cells["not_fulfilled"]["is_gap"] is False
-
-
-def test_risk_matrix_status_order_matches_module_constant() -> None:
-    matrix = _build_risk_matrix([])
-    assert [s["key"] for s in matrix["statuses"]] == list(STATUS_ORDER)
-    for row in matrix["rows"]:
-        assert [cell["status_key"] for cell in row["cells"]] == list(STATUS_ORDER)
 
 
 # ---------------------------------------------------------------------------

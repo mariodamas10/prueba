@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.repositories.execution_repository import ExecutionRepository
 from app.repositories.security_control_repository import SecurityControlRepository
 from app.schemas.security_controls import SecurityControlAuditExportRequest
-from app.security_controls.catalog import STATUS_LABELS
+from app.security_controls.catalog import STATUS_LABELS, framework_display_name
 from app.reports.common import (
     build_hierarchical_toc,
     build_report_filename,
@@ -36,12 +36,39 @@ STATUS_COLOR_KEY = {
     "not_applicable": "info",
 }
 
-WEIGHT_ORDER = (
-    ("critical", "Crítico", 4),
-    ("high", "Alto", 3),
-    ("medium", "Medio", 2),
-    ("low", "Bajo", 1),
-)
+# Hex colors mirror :root vars in report.css. Duplicated here because WeasyPrint
+# does not reliably apply external CSS to inline <svg> children, so the SVG
+# elements get all visual attributes inline.
+HEX = {
+    "low": "#4f8f2f",
+    "medium": "#b7791f",
+    "high": "#e24a2d",
+    "critical": "#b91c1c",
+    "info": "#087fa9",
+    "na": "#5c6773",
+    "brand": "#003a5c",
+    "brand_2": "#00557c",
+    "ink": "#0f1820",
+    "muted": "#5c6773",
+    "rule_soft": "#e3e8ed",
+    "paper": "#ffffff",
+}
+
+
+def _status_color_hex(status: str) -> str:
+    return HEX[STATUS_COLOR_KEY[status]]
+
+
+# Short labels for the radar — full capability names overflow the 78mm chart.
+RADAR_LABEL_OVERRIDES = {
+    "Secretos y seguridad temprana": "Secretos & temprano",
+    "SBOM y SCA": "SBOM / SCA",
+    "Fuzzing y sanitizers": "Fuzzing / sanit.",
+}
+
+
+def _radar_label(text: str) -> str:
+    return RADAR_LABEL_OVERRIDES.get(text, text)
 
 
 def build_security_control_audit_report_pdf(
@@ -78,9 +105,13 @@ def build_security_control_audit_report_context(
         "framework_compliance": _build_framework_compliance(controls),
         "capability_radar": _build_capability_radar(audit["categories"]),
         "automation_donut": _build_automation_donut(audit.get("summary") or {}, controls),
-        "risk_matrix": _build_risk_matrix(controls),
         "status_legend": [
-            {"key": key, "label": STATUS_LABEL_ES[key], "color": STATUS_COLOR_KEY[key]}
+            {
+                "key": key,
+                "label": STATUS_LABEL_ES[key],
+                "color": STATUS_COLOR_KEY[key],
+                "color_hex": _status_color_hex(key),
+            }
             for key in STATUS_ORDER
         ],
         "toc": build_toc(audit),
@@ -122,7 +153,7 @@ def _build_framework_compliance(controls: list[dict[str, Any]]) -> list[dict[str
             grouped.setdefault(framework, []).append(control)
 
     rows: list[dict[str, Any]] = []
-    for label, framework_controls in grouped.items():
+    for framework, framework_controls in grouped.items():
         total = len(framework_controls)
         counts = {status: 0 for status in STATUS_ORDER}
         for control in framework_controls:
@@ -135,6 +166,7 @@ def _build_framework_compliance(controls: list[dict[str, Any]]) -> list[dict[str
                 "value": counts[status],
                 "pct": round(counts[status] / total * 100, 1) if total else 0,
                 "color": STATUS_COLOR_KEY[status],
+                "color_hex": _status_color_hex(status),
             }
             for status in STATUS_ORDER
             if counts[status] > 0
@@ -146,7 +178,8 @@ def _build_framework_compliance(controls: list[dict[str, Any]]) -> list[dict[str
 
         rows.append(
             {
-                "label": label,
+                "label": framework_display_name(framework),
+                "framework_key": framework,
                 "total_controls": total,
                 "score": score,
                 "score_band": _score_band(score),
@@ -169,9 +202,9 @@ def _score_band(score: int) -> str:
     return "critical"
 
 
-RADAR_SIZE = 78
-RADAR_RADIUS = 28
-RADAR_LABEL_GAP = 7
+RADAR_SIZE = 100
+RADAR_RADIUS = 32
+RADAR_LABEL_GAP = 9
 RADAR_RING_PCTS = (25, 50, 75, 100)
 RADAR_TARGET_PCT = 80
 
@@ -231,8 +264,7 @@ def _build_capability_radar(categories: list[dict[str, Any]]) -> dict[str, Any] 
                 "x": round(lx, 2),
                 "y": round(ly, 2),
                 "anchor": anchor,
-                "text": category.get("capability") or category["title"],
-                "score": score,
+                "text": _radar_label(category.get("capability") or category["title"]),
             }
         )
 
@@ -256,6 +288,15 @@ def _build_capability_radar(categories: list[dict[str, Any]]) -> dict[str, Any] 
         "average_score": average_score,
         "weakest_label": labels[weakest_index]["text"],
         "weakest_score": weakest_score,
+        "colors": {
+            "ring": HEX["rule_soft"],
+            "axis": HEX["rule_soft"],
+            "target": HEX["low"],
+            "polygon_fill": HEX["brand_2"],
+            "polygon_stroke": HEX["brand_2"],
+            "vertex": HEX["brand"],
+            "label": HEX["ink"],
+        },
     }
 
 
@@ -292,6 +333,7 @@ def _build_automation_donut(
                 "dasharray": f"{pct:.2f} {DONUT_CIRCUMFERENCE - pct:.2f}",
                 "dashoffset": round(DONUT_START_OFFSET - accumulated, 2),
                 "color": color,
+                "color_hex": HEX[color],
             }
         )
         accumulated += pct
@@ -308,52 +350,9 @@ def _build_automation_donut(
         "total": total,
         "manuals_pending": manuals_pending,
         "automation_pct": automation_pct,
-    }
-
-
-GAP_STATUSES = frozenset({"not_fulfilled", "partial"})
-HIGH_WEIGHTS = frozenset({"critical", "high"})
-
-
-def _build_risk_matrix(controls: list[dict[str, Any]]) -> dict[str, Any]:
-    grid: dict[tuple[str, str], int] = {}
-    for control in controls:
-        key = (control["weight_key"], control["status"])
-        grid[key] = grid.get(key, 0) + 1
-
-    rows: list[dict[str, Any]] = []
-    critical_gap_total = 0
-    for w_key, w_label, _w_val in WEIGHT_ORDER:
-        cells = []
-        row_total = 0
-        for status in STATUS_ORDER:
-            count = grid.get((w_key, status), 0)
-            row_total += count
-            is_critical_gap = (
-                count > 0 and status in GAP_STATUSES and w_key in HIGH_WEIGHTS
-            )
-            if is_critical_gap:
-                critical_gap_total += count
-            cells.append(
-                {
-                    "count": count,
-                    "status_key": status,
-                    "status_label": STATUS_LABEL_ES[status],
-                    "color": STATUS_COLOR_KEY[status],
-                    "is_gap": is_critical_gap,
-                }
-            )
-        rows.append(
-            {
-                "weight_key": w_key,
-                "weight_label": w_label,
-                "total": row_total,
-                "cells": cells,
-            }
-        )
-
-    return {
-        "statuses": [{"key": s, "label": STATUS_LABEL_ES[s]} for s in STATUS_ORDER],
-        "rows": rows,
-        "critical_gap_total": critical_gap_total,
+        "colors": {
+            "track": HEX["rule_soft"],
+            "value": HEX["ink"],
+            "label": HEX["muted"],
+        },
     }

@@ -1032,7 +1032,7 @@ td { background: transparent; }
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: 6mm;
-  margin: 6mm 0 8mm;
+  margin: 6mm 0 4mm;
 }
 
 .audit-chart-card {
@@ -1043,9 +1043,7 @@ td { background: transparent; }
   page-break-inside: avoid;
 }
 
-.audit-chart-card > header {
-  margin-bottom: 4mm;
-}
+.audit-chart-card > header { margin-bottom: 4mm; }
 
 .audit-chart-card h3 {
   margin: 0 0 1mm;
@@ -1062,63 +1060,13 @@ td { background: transparent; }
   line-height: 1.35;
 }
 
-/* ---------- Radar ---------- */
-.radar-wrapper {
+/* ---------- Radar / Donut wrappers (only HTML around the SVG) ---------- */
+.radar-wrapper,
+.donut-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4mm;
-}
-
-.radar-chart {
-  width: 78mm;
-  height: 78mm;
-  max-width: 100%;
-}
-
-.radar-ring {
-  fill: none;
-  stroke: var(--rule-soft);
-  stroke-width: 0.25;
-}
-
-.radar-target {
-  fill: none;
-  stroke: var(--low);
-  stroke-width: 0.5;
-  stroke-dasharray: 1.2 0.8;
-}
-
-.radar-axis {
-  stroke: var(--rule-soft);
-  stroke-width: 0.2;
-}
-
-.radar-polygon {
-  fill: var(--brand-2);
-  fill-opacity: 0.22;
-  stroke: var(--brand-2);
-  stroke-width: 0.7;
-  stroke-linejoin: round;
-}
-
-.radar-vertex {
-  fill: var(--brand);
-  stroke: var(--paper);
-  stroke-width: 0.3;
-}
-
-.radar-label {
-  font-family: var(--font-sans);
-  font-size: 2.3pt;
-  font-weight: 600;
-  fill: var(--ink);
-}
-
-.radar-label-score {
-  font-family: var(--font-mono);
-  font-size: 2pt;
-  fill: var(--muted);
 }
 
 .radar-stats {
@@ -1127,7 +1075,6 @@ td { background: transparent; }
   margin: 0;
   font-family: var(--font-sans);
 }
-
 .radar-stats > div { margin: 0; }
 .radar-stats dt {
   margin: 0;
@@ -1143,52 +1090,6 @@ td { background: transparent; }
   color: var(--ink);
 }
 
-/* ---------- Donut ---------- */
-.donut-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3mm;
-}
-
-.donut-chart {
-  width: 50mm;
-  height: 50mm;
-}
-
-.donut-track {
-  fill: none;
-  stroke: var(--rule-soft);
-  stroke-width: 4.2;
-}
-
-.donut-segment {
-  fill: none;
-  stroke-width: 4.2;
-}
-
-.donut-segment.severity-low      { stroke: var(--low); }
-.donut-segment.severity-medium   { stroke: var(--medium); }
-.donut-segment.severity-info     { stroke: var(--info); }
-.donut-segment.severity-critical { stroke: var(--critical); }
-.donut-segment.severity-na       { stroke: var(--na); }
-
-.donut-center-value {
-  font-family: var(--font-sans);
-  font-size: 6pt;
-  font-weight: 800;
-  fill: var(--ink);
-  text-anchor: middle;
-}
-
-.donut-center-label {
-  font-family: var(--font-sans);
-  font-size: 2.5pt;
-  fill: var(--muted);
-  text-anchor: middle;
-  letter-spacing: 0.04em;
-}
-
 .donut-legend {
   list-style: none;
   margin: 0;
@@ -1198,7 +1099,6 @@ td { background: transparent; }
   flex-direction: column;
   gap: 1.2mm;
 }
-
 .donut-legend li {
   display: flex;
   align-items: center;
@@ -1206,7 +1106,6 @@ td { background: transparent; }
   font-size: 8pt;
   color: var(--ink-2);
 }
-
 .donut-legend .legend-label { flex: 1; }
 .donut-legend .legend-value {
   font-family: var(--font-mono);
@@ -1227,14 +1126,13 @@ td { background: transparent; }
   border-radius: 1.5mm;
   background: var(--soft);
 }
-
 .donut-callout.is-warning {
   color: var(--medium);
   background: var(--medium-soft);
   font-weight: 600;
 }
 
-/* ---------- Legend dots (compartido) ---------- */
+/* ---------- Legend dots (compartido HTML) ---------- */
 .legend-dot {
   display: inline-block;
   width: 2.4mm;
@@ -1242,105 +1140,15 @@ td { background: transparent; }
   border-radius: 50%;
   flex-shrink: 0;
 }
-.legend-dot.severity-low      { background: var(--low); }
-.legend-dot.severity-medium   { background: var(--medium); }
-.legend-dot.severity-critical { background: var(--critical); }
-.legend-dot.severity-info     { background: var(--info); }
-.legend-dot.severity-na       { background: var(--na); }
-.legend-dot.severity-high     { background: var(--high); }
-
-/* ---------- Risk matrix ---------- */
-.risk-matrix-card {
-  margin-top: 0;
-}
-
-.risk-matrix {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 1mm;
-  font-size: 8pt;
-  font-family: var(--font-sans);
-}
-
-.risk-matrix thead th {
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 7.4pt;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 1.5mm 1mm;
-  text-align: center;
-  border: none;
-}
-
-.risk-matrix-corner {
-  text-align: left !important;
-  color: var(--ink-2) !important;
-}
-
-.risk-matrix .risk-weight {
-  text-align: left;
-  font-weight: 700;
-  font-size: 8.4pt;
-  padding: 2.5mm 2.5mm;
-  border-radius: 1.5mm;
-  background: var(--soft);
-  color: var(--ink);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.risk-matrix .risk-weight-critical { border-left: 1mm solid var(--critical); }
-.risk-matrix .risk-weight-high     { border-left: 1mm solid var(--high); }
-.risk-matrix .risk-weight-medium   { border-left: 1mm solid var(--medium); }
-.risk-matrix .risk-weight-low      { border-left: 1mm solid var(--low); }
-
-.risk-matrix .risk-cell {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10.5pt;
-  font-weight: 700;
-  padding: 3mm 2mm;
-  border-radius: 1.5mm;
-  min-width: 16mm;
-}
-
-.risk-matrix .risk-cell.severity-low      { background: var(--low-soft);      color: var(--low); }
-.risk-matrix .risk-cell.severity-medium   { background: var(--medium-soft);   color: var(--medium); }
-.risk-matrix .risk-cell.severity-critical { background: var(--critical-soft); color: var(--critical); }
-.risk-matrix .risk-cell.severity-info     { background: var(--info-soft);     color: var(--info); }
-.risk-matrix .risk-cell.severity-na       { background: var(--na-soft);       color: var(--na); }
-
-.risk-matrix .risk-cell.is-empty {
-  background: var(--rule-ghost);
-  color: var(--muted-2);
-  font-weight: 400;
-}
-
-.risk-matrix .risk-cell.is-gap {
-  border: 0.6mm solid var(--critical);
-}
-
-.risk-matrix .risk-total {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 9pt;
-  font-weight: 700;
-  color: var(--ink);
-  background: var(--brand-soft);
-  border-radius: 1.5mm;
-}
 
 /* ============================================================
-   Audit report — cumplimiento por framework
+   Audit report — cumplimiento por framework (compact rows)
    ============================================================ */
 .compliance-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 4mm;
-  margin: 4mm 0 5mm;
+  margin: 3mm 0 4mm;
 }
 
 .legend-chip {
@@ -1352,121 +1160,60 @@ td { background: transparent; }
   font-family: var(--font-sans);
 }
 
-.compliance-bar-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4mm;
-}
-
-.compliance-bar-row {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5mm;
-  padding: 3mm 4mm;
-  border: 0.5pt solid var(--rule-soft);
-  border-radius: 2mm;
-  background: var(--paper);
-  page-break-inside: avoid;
-}
-
-.compliance-bar-head {
-  display: flex;
-  align-items: baseline;
-  gap: 3mm;
-}
-
-.compliance-bar-label {
+.compliance-table {
+  width: 100%;
+  border-collapse: collapse;
   font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 10pt;
+}
+
+.compliance-table td {
+  padding: 1.6mm 2mm;
+  vertical-align: middle;
+  border-bottom: 0.3pt solid var(--rule-soft);
+}
+
+.compliance-cell-label {
+  width: 70mm;
+  font-weight: 600;
+  font-size: 7.8pt;
+  line-height: 1.25;
   color: var(--ink);
-  flex: 1;
 }
 
-.compliance-bar-meta {
-  font-size: 7.6pt;
-  color: var(--muted);
+.compliance-cell-bar { padding-right: 3mm; }
+
+.compliance-cell-meta {
+  width: 16mm;
+  text-align: right;
   font-family: var(--font-mono);
+  font-size: 7.2pt;
+  color: var(--muted);
 }
 
-.compliance-bar-score {
+.compliance-cell-score {
+  width: 14mm;
+  text-align: right;
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: 11pt;
-  padding: 0.6mm 2.4mm;
-  border-radius: 1.2mm;
+  font-size: 9.5pt;
 }
-
-.compliance-bar-score.severity-low      { background: var(--low-soft);      color: var(--low); }
-.compliance-bar-score.severity-medium   { background: var(--medium-soft);   color: var(--medium); }
-.compliance-bar-score.severity-high     { background: var(--high-soft);     color: var(--high); }
-.compliance-bar-score.severity-critical { background: var(--critical-soft); color: var(--critical); }
+.compliance-cell-score.severity-low      { color: var(--low); }
+.compliance-cell-score.severity-medium   { color: var(--medium); }
+.compliance-cell-score.severity-high     { color: var(--high); }
+.compliance-cell-score.severity-critical { color: var(--critical); }
 
 .compliance-bar-track {
   display: flex;
   width: 100%;
-  height: 5mm;
-  border-radius: 1mm;
+  height: 3.6mm;
+  border-radius: 0.8mm;
   overflow: hidden;
   background: var(--rule-soft);
 }
 
-.compliance-bar-segment {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 7.2pt;
-  font-weight: 700;
-  min-width: 0;
-}
+.compliance-bar-segment { min-width: 0; }
 
-.compliance-bar-segment.severity-low      { background: var(--low); }
-.compliance-bar-segment.severity-medium   { background: var(--medium); }
-.compliance-bar-segment.severity-critical { background: var(--critical); }
-.compliance-bar-segment.severity-info     { background: var(--info); }
-.compliance-bar-segment.severity-na       { background: var(--na); }
-
-.compliance-bar-foot {
-  font-size: 7.4pt;
-  color: var(--muted);
-  font-family: var(--font-mono);
-}
-
-.framework-data-table {
-  width: 100%;
-  margin-top: 6mm;
-  font-size: 8pt;
-  border-collapse: collapse;
-}
-
-.framework-data-table caption {
-  caption-side: top;
-  text-align: left;
-  font-size: 7.4pt;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  padding-bottom: 1.5mm;
-}
-
-.framework-data-table th,
-.framework-data-table td {
-  border-bottom: 0.4pt solid var(--rule-soft);
-  padding: 2mm 2.5mm;
-}
-
-.framework-data-table th {
-  font-size: 7.4pt;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  text-align: left;
-}
-
-.framework-data-table th.num,
-.framework-data-table td.num { text-align: right; }
+/* ============================================================
+   Audit report — page break por categoría
+   ============================================================ */
+.audit-category-section { break-before: page; }

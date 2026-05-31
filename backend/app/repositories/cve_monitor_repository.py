@@ -142,6 +142,36 @@ class CveMonitorRepository:
             status=status,
         )
 
+    def visible_findings_for_monitor_execution(
+        self,
+        monitor_execution: AnalysisExecution,
+    ) -> list[ScaFinding]:
+        comparison_execution = self._comparison_execution(monitor_execution)
+        finding_ids = list(
+            self.db.scalars(
+                self._build_new_finding_id_statement(
+                    monitor_execution=monitor_execution,
+                    comparison_execution=comparison_execution,
+                )
+            ).all()
+        )
+        if not finding_ids:
+            return []
+
+        statement = (
+            select(ScaFinding)
+            .options(
+                joinedload(ScaFinding.tool_run),
+                joinedload(ScaFinding.component),
+                joinedload(ScaFinding.vulnerability),
+            )
+            .where(ScaFinding.id.in_(finding_ids))
+        )
+        findings_by_id = {
+            finding.id: finding for finding in self.db.scalars(statement).unique().all()
+        }
+        return [findings_by_id[finding_id] for finding_id in finding_ids if finding_id in findings_by_id]
+
     def _monitor_payload(
         self,
         *,

@@ -11,6 +11,8 @@ from app.security_controls.evaluators.automatic import (
     FuzzingCorpusEvaluator,
     FuzzingDurationEvaluator,
     FuzzingSanitizersEvaluator,
+    MonitoringRiskEvaluator,
+    VulnerabilityBundleEvaluator,
 )
 from app.security_controls.evaluators.base import (
     ControlEvaluationEvidence,
@@ -214,3 +216,53 @@ def test_fuzzing_sanitizers_evaluator_accepts_runtime_options_summary() -> None:
     result = evaluator.evaluate()
 
     assert result.status == "fulfilled"
+
+
+def test_vulnerability_bundle_evaluator_reports_valid_until_in_madrid_time() -> None:
+    evaluator = VulnerabilityBundleEvaluator(
+        SimpleNamespace(
+            vulnerability_bundle=SimpleNamespace(
+                valid_until=datetime(2026, 6, 1, 10, 0, tzinfo=UTC),
+                signature_verified=True,
+                sha256="abc123",
+            ),
+            reference_time=datetime(2026, 5, 31, 10, 0, tzinfo=UTC),
+        )
+    )
+
+    result = evaluator.evaluate()
+
+    assert result.status == "fulfilled"
+    assert "01/06/2026 12:00 Europe/Madrid" in (result.rationale or "")
+    assert any(
+        item.label == "Vigente hasta" and item.value == "01/06/2026 12:00 Europe/Madrid"
+        for item in result.evidence
+    )
+
+
+def test_monitoring_risk_uses_visible_monitoring_findings_only() -> None:
+    hidden_duplicate = SimpleNamespace(
+        product_impact=True,
+        status="new",
+        fingerprint="duplicate",
+        reported_severity="critical",
+        vulnerability=SimpleNamespace(epss_score=Decimal("0.900"), reference_urls=(), vulnerability_id="CVE-1"),
+    )
+    evaluator = MonitoringRiskEvaluator(
+        SimpleNamespace(
+            monitoring_execution=SimpleNamespace(
+                id=uuid4(),
+                build_number=72,
+                started_at=datetime(2026, 5, 31, 9, 0, tzinfo=UTC),
+            ),
+            monitoring_sca_findings=[hidden_duplicate],
+            monitoring_visible_sca_findings=[],
+            triage_statuses=lambda finding_type, fingerprints: {},
+        )
+    )
+
+    result = evaluator.evaluate()
+
+    assert result.status == "fulfilled"
+    assert "0 críticas, 0 altas" in (result.rationale or "")
+    assert any(item.label == "CVEs nuevas visibles" and item.value == "0" for item in result.evidence)
