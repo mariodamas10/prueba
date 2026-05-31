@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -22,6 +22,8 @@ from app.reports.common import (
     render_pdf,
     render_template,
     severity_legend,
+    now_report_datetime,
+    REPORT_TIMEZONE_LABEL,
 )
 
 
@@ -62,7 +64,8 @@ def build_sast_report_context(db: Session, execution_id: UUID) -> dict[str, Any]
             "subtitle": "Análisis estático de código con trazabilidad a regla, CWE, archivo y estado",
             "classification": "Confidencial",
             "reference": build_report_reference(execution, "SAST"),
-            "generated_at": datetime.now(UTC),
+            "generated_at": now_report_datetime(),
+            "timezone_label": REPORT_TIMEZONE_LABEL,
         },
         "execution": execution,
         "summary": summary,

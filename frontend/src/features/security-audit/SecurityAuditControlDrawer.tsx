@@ -56,7 +56,6 @@ export function SecurityAuditControlDrawer({
           : [
               { id: "detail", label: "Detalle" },
               { id: "criteria", label: "Criterios", count: control.criteria.length },
-              { id: "evidence", label: "Evidencia", count: control.evaluation_evidence.length },
             ]
       }
       activeTab={activeTab}
@@ -163,26 +162,6 @@ export function SecurityAuditControlDrawer({
         </div>
       ) : null}
 
-      {activeTab === "evidence" ? (
-        <div className={styles.evaluationEvidenceList}>
-          {control.evaluation_evidence.length ? (
-            control.evaluation_evidence.map((item) => (
-              <article className={styles.evaluationEvidenceItem} key={`${item.label}-${item.value}`}>
-                <div>
-                  <span>{item.label}</span>
-                  <strong>{item.value}</strong>
-                </div>
-                {item.detail ? <p>{item.detail}</p> : null}
-              </article>
-            ))
-          ) : (
-            <section className={styles.drawerSection}>
-              <span className={styles.eyebrow}>Evidencia de cálculo</span>
-              <p>No hay métricas detalladas para este control.</p>
-            </section>
-          )}
-        </div>
-      ) : null}
     </Drawer>
   );
 }

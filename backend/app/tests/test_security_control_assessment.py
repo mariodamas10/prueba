@@ -1,13 +1,22 @@
+from datetime import UTC, datetime
+from decimal import Decimal
+from types import SimpleNamespace
 from uuid import uuid4
 
 from app.security_controls.assessment import (
     ControlAssessmentOverride,
     build_security_control_audit,
 )
+from app.security_controls.evaluators.automatic import (
+    FuzzingCorpusEvaluator,
+    FuzzingDurationEvaluator,
+    FuzzingSanitizersEvaluator,
+)
 from app.security_controls.evaluators.base import (
     ControlEvaluationEvidence,
     ControlEvaluationResult,
 )
+from app.security_controls.evaluators.evidence import FuzzingRunEvidence
 
 
 def _execution() -> dict:
@@ -119,3 +128,89 @@ def test_security_control_audit_excludes_not_applicable_from_score_denominator()
     assert control["score_points"] == 0
     assert control["max_score_points"] == 0
     assert audit["summary"]["not_applicable"] == 1
+
+
+def test_fuzzing_duration_prefers_execution_rate_over_zero_tool_run_delta() -> None:
+    evaluator = FuzzingDurationEvaluator(
+        SimpleNamespace(
+            fuzzing_evidence=[
+                FuzzingRunEvidence(
+                    result=SimpleNamespace(
+                        harness_name="fuzz_packet",
+                        execs_total=12_000,
+                        execs_per_sec=Decimal("120"),
+                    ),
+                    tool_run=SimpleNamespace(
+                        started_at=datetime(2026, 5, 30, 10, 0, tzinfo=UTC),
+                        finished_at=datetime(2026, 5, 30, 10, 0, tzinfo=UTC),
+                    ),
+                )
+            ]
+        )
+    )
+
+    result = evaluator.evaluate()
+
+    assert result.status == "partial"
+    assert "100 s" in (result.rationale or "")
+
+
+def test_fuzzing_corpus_rationale_reports_used_and_synced_ratios() -> None:
+    evaluator = FuzzingCorpusEvaluator(
+        SimpleNamespace(
+            fuzzing_evidence=[
+                FuzzingRunEvidence(
+                    result=SimpleNamespace(
+                        persistent_corpus_used=True,
+                        persistent_synced=True,
+                    ),
+                    tool_run=SimpleNamespace(),
+                ),
+                FuzzingRunEvidence(
+                    result=SimpleNamespace(
+                        persistent_corpus_used=False,
+                        persistent_synced=True,
+                    ),
+                    tool_run=SimpleNamespace(),
+                ),
+            ]
+        )
+    )
+
+    result = evaluator.evaluate()
+
+    assert result.status == "partial"
+    assert result.rationale == "2/2 corpus sincronizados; 1/2 usan corpus persistente."
+
+
+def test_fuzzing_sanitizers_evaluator_accepts_normalized_summary() -> None:
+    store = SimpleNamespace(
+        tool_runs_matching=lambda *terms: [
+            SimpleNamespace(command_summary="fuzzing project hook; sanitizers=address,undefined")
+        ],
+        fuzzing_evidence=[],
+    )
+    evaluator = FuzzingSanitizersEvaluator(store)
+
+    result = evaluator.evaluate()
+
+    assert result.status == "fulfilled"
+
+
+def test_fuzzing_sanitizers_evaluator_accepts_runtime_options_summary() -> None:
+    store = SimpleNamespace(
+        tool_runs_matching=lambda *terms: [
+            SimpleNamespace(
+                command_summary=(
+                    "fuzzing project hook; ASAN_OPTIONS: abort_on_error=1; "
+                    "UBSAN_OPTIONS: print_stacktrace=1"
+                )
+            )
+        ],
+        fuzzing_evidence=[],
+    )
+    evaluator = FuzzingSanitizersEvaluator(store)
+
+    result = evaluator.evaluate()
+
+    assert result.status == "fulfilled"

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -24,6 +24,8 @@ from app.reports.common import (
     render_template,
     severity_legend,
     short_sha,
+    now_report_datetime,
+    REPORT_TIMEZONE_LABEL,
 )
 from app.reports.sca_report import group_sca_findings
 
@@ -93,7 +95,8 @@ def build_cve_monitor_report_context(
             "subtitle": "Nuevas vulnerabilidades detectadas en reevaluación offline e historial de persistencia",
             "classification": "Confidencial",
             "reference": build_report_reference(execution, "MONITOR-CVE"),
-            "generated_at": datetime.now(UTC),
+            "generated_at": now_report_datetime(),
+            "timezone_label": REPORT_TIMEZONE_LABEL,
         },
         "execution": execution,
         "comparison_execution": comparison_execution,

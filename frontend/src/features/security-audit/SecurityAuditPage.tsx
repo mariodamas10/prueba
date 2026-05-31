@@ -143,8 +143,8 @@ export function SecurityAuditPage({ execution, project }: SecurityAuditPageProps
         tools={["NIST SSDF", "ISO/IEC 27001", "IEC 62443-4-1", "OWASP SAMM"]}
         actions={
           <div className={styles.headerActions}>
-            <button className={styles.exportButton} disabled={exportLoading} onClick={handleExport} type="button">
-              <Download size={14} aria-hidden="true" />
+            <button className={styles.reportButton} disabled={exportLoading} onClick={handleExport} type="button">
+              <Download size={15} aria-hidden="true" />
               {exportLoading ? "Generando" : "Exportar PDF"}
             </button>
           </div>

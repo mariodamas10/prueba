@@ -51,6 +51,18 @@ class SecurityControlEvidenceStore:
         return self.execution["project_id"]
 
     @property
+    def execution_type(self) -> str:
+        return self.execution["execution_type"]
+
+    @property
+    def build_number(self) -> int | None:
+        return self.execution.get("build_number")
+
+    @property
+    def pipeline_id(self) -> str | None:
+        return self.execution.get("pipeline_id")
+
+    @property
     def reference_time(self) -> datetime:
         value = self.execution.get("finished_at") or self.execution.get("started_at") or datetime.now(UTC)
         return as_utc(value)
@@ -80,13 +92,37 @@ class SecurityControlEvidenceStore:
 
     @cached_property
     def sca_findings(self) -> list[ScaFinding]:
-        statement = (
-            select(ScaFinding)
-            .options(joinedload(ScaFinding.vulnerability))
-            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
-            .where(ToolRun.execution_id == self.execution_id)
-        )
-        return list(self.db.scalars(statement).all())
+        return self.sca_findings_for_execution(self.execution_id)
+
+    @cached_property
+    def monitoring_execution(self) -> AnalysisExecution | None:
+        if self.execution_type == "offline_reanalysis":
+            return self._execution_by_id(self.execution_id)
+
+        exact_match = self._offline_reanalysis_for_source_execution()
+        if exact_match is not None:
+            return exact_match
+        return self._latest_offline_reanalysis()
+
+    @cached_property
+    def monitoring_sca_findings(self) -> list[ScaFinding]:
+        if self.monitoring_execution is None:
+            return []
+        return self.sca_findings_for_execution(self.monitoring_execution.id)
+
+    @property
+    def monitoring_reference_time(self) -> datetime:
+        execution = self.monitoring_execution
+        if execution is None:
+            return self.reference_time
+        return as_utc(execution.finished_at or execution.started_at)
+
+    @property
+    def monitoring_vulnerability_bundle(self) -> object | None:
+        execution = self.monitoring_execution
+        if execution is None:
+            return None
+        return execution.vulnerability_bundle
 
     @cached_property
     def compliance_findings(self) -> list[ComplianceFinding]:
@@ -151,16 +187,7 @@ class SecurityControlEvidenceStore:
 
     @cached_property
     def latest_offline_reanalysis(self) -> AnalysisExecution | None:
-        statement = (
-            select(AnalysisExecution)
-            .where(
-                AnalysisExecution.project_id == self.project_id,
-                AnalysisExecution.execution_type == "offline_reanalysis",
-                AnalysisExecution.started_at <= self.reference_time,
-            )
-            .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
-        )
-        return self.db.scalars(statement).first()
+        return self._latest_offline_reanalysis(before_or_at=self.reference_time)
 
     @property
     def vulnerability_bundle(self) -> object | None:
@@ -192,6 +219,55 @@ class SecurityControlEvidenceStore:
             FindingTriage.fingerprint.in_(set(fingerprints)),
         )
         return {triage.fingerprint: triage.status for triage in self.db.scalars(statement).all()}
+
+    def sca_findings_for_execution(self, execution_id: UUID) -> list[ScaFinding]:
+        statement = (
+            select(ScaFinding)
+            .options(joinedload(ScaFinding.vulnerability))
+            .join(ToolRun, ToolRun.id == ScaFinding.tool_run_id)
+            .where(ToolRun.execution_id == execution_id)
+        )
+        return list(self.db.scalars(statement).all())
+
+    def _execution_by_id(self, execution_id: UUID) -> AnalysisExecution | None:
+        statement = select(AnalysisExecution).where(AnalysisExecution.id == execution_id)
+        return self.db.scalar(statement)
+
+    def _offline_reanalysis_for_source_execution(self) -> AnalysisExecution | None:
+        source_filters = []
+        if self.build_number is not None:
+            source_filters.append(AnalysisExecution.source_build_number == self.build_number)
+        if self.pipeline_id:
+            source_filters.append(AnalysisExecution.source_pipeline_id == self.pipeline_id)
+        if not source_filters:
+            return None
+
+        statement = (
+            select(AnalysisExecution)
+            .where(
+                AnalysisExecution.project_id == self.project_id,
+                AnalysisExecution.execution_type == "offline_reanalysis",
+                *source_filters,
+            )
+            .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
+            .limit(1)
+        )
+        return self.db.scalar(statement)
+
+    def _latest_offline_reanalysis(self, before_or_at: datetime | None = None) -> AnalysisExecution | None:
+        filters = [
+            AnalysisExecution.project_id == self.project_id,
+            AnalysisExecution.execution_type == "offline_reanalysis",
+        ]
+        if before_or_at is not None:
+            filters.append(AnalysisExecution.started_at <= before_or_at)
+        statement = (
+            select(AnalysisExecution)
+            .where(*filters)
+            .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
+            .limit(1)
+        )
+        return self.db.scalar(statement)
 
     def _findings_for_execution(self, statement: Select[tuple[T]]) -> list[T]:
         return list(self.db.scalars(statement.where(ToolRun.execution_id == self.execution_id)).all())

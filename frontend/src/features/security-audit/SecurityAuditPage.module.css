@@ -11,31 +11,36 @@
   gap: 8px;
 }
 
-.exportButton,
+.reportButton,
 .saveButton {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 6px;
   min-height: 30px;
-  padding: 0 11px;
-  color: var(--fg);
-  background: var(--surface-2);
-  border: 1px solid var(--border-2);
+  padding: 5px 10px;
   border-radius: var(--radius);
-  font: inherit;
   font-weight: 650;
+}
+
+.reportButton {
+  color: var(--surface);
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
 }
 
 .saveButton {
   color: var(--brand-link);
   background: rgba(118, 170, 255, .1);
+  border: 1px solid rgba(118, 170, 255, .24);
   border-color: rgba(118, 170, 255, .24);
+  font: inherit;
 }
 
-.exportButton:disabled,
+.reportButton:disabled,
 .saveButton:disabled {
-  cursor: progress;
-  opacity: .65;
+  cursor: not-allowed;
+  opacity: .62;
 }
 
 .analyticsGrid {
@@ -597,8 +602,7 @@ details[open] > summary .disclosureIcon {
 }
 
 .drawerSections,
-.criteriaList,
-.evaluationEvidenceList {
+.criteriaList {
   display: grid;
   gap: 14px;
 }
@@ -611,8 +615,7 @@ details[open] > summary .disclosureIcon {
 }
 
 .drawerSection p,
-.evaluationNote p,
-.evaluationEvidenceItem p {
+.evaluationNote p {
   margin: 0;
   color: var(--fg-2);
   line-height: 1.55;
@@ -725,40 +728,6 @@ details[open] > summary .disclosureIcon {
   background: rgba(118, 170, 255, .08);
   border: 1px solid rgba(118, 170, 255, .16);
   border-radius: var(--radius);
-}
-
-.evaluationEvidenceList {
-  gap: 8px;
-}
-
-.evaluationEvidenceItem {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.evaluationEvidenceItem div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.evaluationEvidenceItem span {
-  color: var(--fg-muted);
-  font-size: 11px;
-  font-weight: 750;
-  text-transform: uppercase;
-}
-
-.evaluationEvidenceItem strong {
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: right;
 }
 
 .manualPanel {

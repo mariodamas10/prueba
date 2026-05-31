@@ -28,7 +28,7 @@
           </div>
           <div>
             <dt>Generado</dt>
-            <dd>{{ report.generated_at | datetime }} UTC</dd>
+            <dd>{{ report.generated_at | datetime }} {{ report.timezone_label }}</dd>
           </div>
         </dl>
       </div>
@@ -116,23 +116,193 @@
         </div>
       </section>
 
-      <section id="frameworks">
+      <section id="global-view" class="audit-global-view">
         <p class="eyebrow">Sección 2</p>
+        <h2>Vista global de cumplimiento</h2>
+        <p class="exec-narrative">
+          Esta sección consolida el estado del SSDLC en tres ángulos complementarios:
+          <strong>cobertura por capacidad</strong> frente al umbral objetivo del 80 %,
+          <strong>madurez de automatización</strong> de los controles y
+          <strong>concentración de riesgo</strong> según el peso de cada control.
+        </p>
+
+        <div class="audit-charts-grid">
+          {% if capability_radar %}
+          <article class="audit-chart-card">
+            <header>
+              <h3>Cobertura por capacidad</h3>
+              <p>Score por capacidad SSDLC frente a anillo objetivo 80 %.</p>
+            </header>
+            <div class="radar-wrapper">
+              <svg class="radar-chart" viewBox="0 0 {{ capability_radar.size }} {{ capability_radar.size }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                {% for ring in capability_radar.rings %}
+                <circle class="radar-ring" cx="{{ capability_radar.cx }}" cy="{{ capability_radar.cy }}" r="{{ ring.r }}" />
+                {% endfor %}
+                <circle class="radar-target" cx="{{ capability_radar.cx }}" cy="{{ capability_radar.cy }}" r="{{ capability_radar.target_ring.r }}" />
+                {% for axis in capability_radar.axes %}
+                <line class="radar-axis" x1="{{ capability_radar.cx }}" y1="{{ capability_radar.cy }}" x2="{{ axis.x2 }}" y2="{{ axis.y2 }}" />
+                {% endfor %}
+                <polygon class="radar-polygon" points="{{ capability_radar.polygon }}" />
+                {% for point in capability_radar.score_points %}
+                <circle class="radar-vertex" cx="{{ point.cx }}" cy="{{ point.cy }}" r="0.9" />
+                {% endfor %}
+                {% for label in capability_radar.labels %}
+                <text class="radar-label" x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" dominant-baseline="middle">{{ label.text }}</text>
+                <text class="radar-label-score" x="{{ label.x }}" y="{{ label.y + 2.8 }}" text-anchor="{{ label.anchor }}" dominant-baseline="middle">{{ label.score }}%</text>
+                {% endfor %}
+              </svg>
+              <dl class="radar-stats">
+                <div>
+                  <dt>Score promedio</dt>
+                  <dd>{{ capability_radar.average_score }}%</dd>
+                </div>
+                <div>
+                  <dt>Capacidad más débil</dt>
+                  <dd>{{ capability_radar.weakest_label }} ({{ capability_radar.weakest_score }}%)</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+          {% endif %}
+
+          {% if automation_donut %}
+          <article class="audit-chart-card">
+            <header>
+              <h3>Madurez de automatización</h3>
+              <p>Reparto de controles por tipo de evaluación.</p>
+            </header>
+            <div class="donut-wrapper">
+              <svg class="donut-chart" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle class="donut-track" transform="rotate(-90 21 21)" cx="21" cy="21" r="15.9155" />
+                {% for segment in automation_donut.segments %}
+                <circle class="donut-segment severity-{{ segment.color }}"
+                        transform="rotate(-90 21 21)"
+                        cx="21" cy="21" r="15.9155"
+                        stroke-dasharray="{{ segment.dasharray }}"
+                        stroke-dashoffset="{{ segment.dashoffset }}" />
+                {% endfor %}
+                <text class="donut-center-value" x="21" y="21" text-anchor="middle" dy="0.35em">{{ automation_donut.automation_pct }}%</text>
+                <text class="donut-center-label" x="21" y="26" text-anchor="middle">automatizable</text>
+              </svg>
+              <ul class="donut-legend">
+                {% for segment in automation_donut.segments %}
+                <li>
+                  <span class="legend-dot severity-{{ segment.color }}"></span>
+                  <span class="legend-label">{{ segment.label }}</span>
+                  <span class="legend-value">{{ segment.value }} <small>({{ segment.pct }}%)</small></span>
+                </li>
+                {% endfor %}
+              </ul>
+              <p class="donut-callout {% if automation_donut.manuals_pending %}is-warning{% endif %}">
+                {{ automation_donut.manuals_pending }} controles manuales pendientes de evaluación
+              </p>
+            </div>
+          </article>
+          {% endif %}
+        </div>
+
+        <article class="audit-chart-card risk-matrix-card">
+          <header>
+            <h3>Matriz de riesgo: peso del control × estado de cumplimiento</h3>
+            <p>
+              Localiza la concentración de incumplimientos en controles de mayor peso.
+              {% if risk_matrix.critical_gap_total %}
+              Las celdas marcadas indican <strong>{{ risk_matrix.critical_gap_total }}</strong>
+              controles críticos o altos sin cumplir o parciales que requieren atención prioritaria.
+              {% else %}
+              No se han detectado gaps en los controles críticos o altos.
+              {% endif %}
+            </p>
+          </header>
+          <table class="risk-matrix">
+            <thead>
+              <tr>
+                <th class="risk-matrix-corner">Peso \ Estado</th>
+                {% for status in risk_matrix.statuses %}
+                <th>{{ status.label }}</th>
+                {% endfor %}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in risk_matrix.rows %}
+              <tr>
+                <th class="risk-weight risk-weight-{{ row.weight_key }}">{{ row.weight_label }}</th>
+                {% for cell in row.cells %}
+                <td class="risk-cell severity-{{ cell.color }}{% if cell.count == 0 %} is-empty{% endif %}{% if cell.is_gap %} is-gap{% endif %}">
+                  {{ cell.count }}
+                </td>
+                {% endfor %}
+                <td class="risk-total">{{ row.total }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </article>
+      </section>
+
+      <section id="frameworks">
+        <p class="eyebrow">Sección 3</p>
         <h2>Cumplimiento por framework</h2>
-        <table>
+        <p class="exec-narrative">
+          Cada barra muestra la distribución de estados sobre el total de controles
+          mapeados a cada framework. El badge a la derecha indica el score ponderado
+          (puntos cumplidos sobre el máximo aplicable).
+        </p>
+
+        <div class="compliance-legend">
+          {% for item in status_legend %}
+          <span class="legend-chip">
+            <span class="legend-dot severity-{{ item.color }}"></span>{{ item.label }}
+          </span>
+          {% endfor %}
+        </div>
+
+        <ul class="compliance-bar-list">
+          {% for row in framework_compliance %}
+          <li class="compliance-bar-row">
+            <div class="compliance-bar-head">
+              <span class="compliance-bar-label">{{ row.label }}</span>
+              <span class="compliance-bar-meta">{{ row.total_controls }} controles</span>
+              <span class="compliance-bar-score severity-{{ row.score_band }}">{{ row.score }}%</span>
+            </div>
+            <div class="compliance-bar-track">
+              {% for segment in row.segments %}
+              <span class="compliance-bar-segment severity-{{ segment.color }}"
+                    style="flex: {{ segment.value }} 0 0;"
+                    title="{{ segment.label }}: {{ segment.value }} ({{ segment.pct }}%)">
+                {% if segment.pct >= 12 %}{{ segment.value }}{% endif %}
+              </span>
+              {% endfor %}
+            </div>
+            <div class="compliance-bar-foot">
+              {{ row.score_points }} / {{ row.max_score_points }} puntos aplicables
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <table class="framework-data-table">
+          <caption>Datos de cumplimiento por framework</caption>
           <thead>
             <tr>
               <th>Framework</th>
               <th class="num">Controles</th>
+              <th class="num">Cumplidos</th>
+              <th class="num">Parciales</th>
+              <th class="num">No cumplidos</th>
               <th class="num">Score</th>
               <th class="num">Puntos</th>
             </tr>
           </thead>
           <tbody>
-            {% for row in audit.framework_summary %}
+            {% for row in framework_compliance %}
             <tr>
               <td>{{ row.label }}</td>
               <td class="num">{{ row.total_controls }}</td>
+              <td class="num">{{ row.status_counts.fulfilled }}</td>
+              <td class="num">{{ row.status_counts.partial }}</td>
+              <td class="num">{{ row.status_counts.not_fulfilled }}</td>
               <td class="num"><strong>{{ row.score }}%</strong></td>
               <td class="num">{{ row.score_points }}/{{ row.max_score_points }}</td>
             </tr>

@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import { formatExecutionType } from "../../features/executions/lib/executionLabels";
 import type { AppRoute } from "../../routes";
-import { downloadCveMonitorReport, downloadSastReport, downloadScaReport } from "../../services/devsecopsApi";
+import {
+  downloadCveMonitorReport,
+  downloadSastReport,
+  downloadScaReport,
+  downloadSecurityControlAuditReport,
+} from "../../services/devsecopsApi";
 import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
 import { formatDateTime, formatDuration, shortSha } from "../../utils/format";
 import styles from "./AppHeader.module.css";
@@ -28,7 +33,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | null>(null);
+  const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,7 +56,7 @@ export function AppHeader({
     };
   }, [exportMenuOpen]);
 
-  const handleReportDownload = async (kind: "sca" | "sast" | "monitor") => {
+  const handleReportDownload = async (kind: "sca" | "sast" | "monitor" | "audit") => {
     if (exportingReport) return;
     if (kind !== "monitor" && !execution) return;
     if (kind === "monitor" && !project) return;
@@ -60,18 +65,33 @@ export function AppHeader({
 
     try {
       const monitorProject = project;
-      const report = kind === "monitor" && monitorProject
-        ? await downloadCveMonitorReport(monitorProject.id)
-        : kind === "sca"
-          ? await downloadScaReport(execution!.id)
-          : await downloadSastReport(execution!.id);
-      const fallbackName = kind === "monitor" && monitorProject
-        ? `MONITOR_CVE_${monitorProject.name}.pdf`
-        : `${kind.toUpperCase()}_${execution!.build_number ?? execution!.id}.pdf`;
+      let report;
+      let fallbackName;
+      if (kind === "monitor" && monitorProject) {
+        report = await downloadCveMonitorReport(monitorProject.id);
+        fallbackName = `MONITOR_CVE_${monitorProject.name}.pdf`;
+      } else if (kind === "sca") {
+        report = await downloadScaReport(execution!.id);
+        fallbackName = `SCA_${execution!.build_number ?? execution!.id}.pdf`;
+      } else if (kind === "sast") {
+        report = await downloadSastReport(execution!.id);
+        fallbackName = `SAST_${execution!.build_number ?? execution!.id}.pdf`;
+      } else {
+        report = await downloadSecurityControlAuditReport(execution!.id, {
+          assessments: [],
+          generated_by: "DevSecOps Console",
+        });
+        fallbackName = `AUDITORIA_CONTROLES_${execution!.build_number ?? execution!.id}.pdf`;
+      }
       saveReport(report, fallbackName);
     } catch {
-      const label = kind === "monitor" ? "Monitor CVE" : kind.toUpperCase();
-      window.alert(`No se pudo generar el informe PDF de ${label}.`);
+      const labels: Record<typeof kind, string> = {
+        sca: "SCA",
+        sast: "SAST",
+        monitor: "Monitor CVE",
+        audit: "Auditoría de controles",
+      };
+      window.alert(`No se pudo generar el informe PDF de ${labels[kind]}.`);
     } finally {
       setExportingReport(null);
     }
@@ -103,7 +123,7 @@ export function AppHeader({
               type="button"
             >
               <Download size={14} aria-hidden="true" />
-              {exportingReport ? `Generando ${exportingReport.toUpperCase()}` : "Exportar"}
+              {exportingReport ? `Generando ${exportingReportLabel(exportingReport)}` : "Exportar"}
               <ChevronDown
                 className={exportMenuOpen ? styles.chevronOpen : ""}
                 size={13}
@@ -112,9 +132,15 @@ export function AppHeader({
             </button>
             {exportMenuOpen ? (
               <div className={styles.exportDropdown} role="menu">
-                <button className={styles.exportItem} disabled role="menuitem" type="button">
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("audit")}
+                  role="menuitem"
+                  type="button"
+                >
                   Exportar Resumen Ejecutivo
-                  <span>Próximamente</span>
+                  <span>Auditoría de controles</span>
                 </button>
                 <button
                   className={styles.exportItem}
@@ -199,6 +225,16 @@ export function AppHeader({
       <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
     </header>
   );
+}
+
+function exportingReportLabel(kind: "sca" | "sast" | "monitor" | "audit"): string {
+  const labels: Record<typeof kind, string> = {
+    sca: "SCA",
+    sast: "SAST",
+    monitor: "Monitor CVE",
+    audit: "Auditoría",
+  };
+  return labels[kind];
 }
 
 function saveReport(report: { blob: Blob; filename?: string | null }, fallbackFilename: string) {

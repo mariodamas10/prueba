@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
+import re
 from typing import Iterable, Sequence
 
 from sqlalchemy.orm import Session
@@ -291,11 +292,12 @@ class FuzzingSanitizersEvaluator(_Evaluator):
     def evaluate(self) -> ControlEvaluationResult:
         runs = self.store.tool_runs_matching("fuzz", "libfuzzer")
         commands = " ".join(run.command_summary or "" for run in runs).lower()
-        has_asan = "asan" in commands or "addresssanitizer" in commands
-        has_ubsan = "ubsan" in commands or "undefined" in commands
+        sanitizers = _configured_sanitizers(commands)
+        has_asan = "address" in sanitizers
+        has_ubsan = "undefined" in sanitizers
         evidence = [self.metric("ASan detectado", "sí" if has_asan else "no"), self.metric("UBSan detectado", "sí" if has_ubsan else "no")]
         if has_asan and has_ubsan:
-            return self.result("fulfilled", "Los comandos de fuzzing evidencian ASan y UBSan.", evidence)
+            return self.result("fulfilled", "La ejecución de fuzzing evidencia ASan y UBSan en el resumen o entorno registrado.", evidence)
         if has_asan or has_ubsan:
             return self.result("partial", "Solo se evidencia un sanitizer en los comandos de fuzzing.", evidence)
         if self.store.fuzzing_evidence:
@@ -307,18 +309,32 @@ class FuzzingDurationEvaluator(_Evaluator):
     control_id = "CTL-FUZ-03"
 
     def evaluate(self) -> ControlEvaluationResult:
-        durations = [_duration_seconds(item.result, item.tool_run) for item in self.store.fuzzing_evidence]
-        durations = [duration for duration in durations if duration is not None]
-        evidence = [self.metric("Campañas con duración calculable", len(durations))]
-        if not durations:
+        duration_rows = [
+            (item.result.harness_name, _duration_seconds(item.result, item.tool_run))
+            for item in self.store.fuzzing_evidence
+        ]
+        calculated = [(harness, duration) for harness, duration in duration_rows if duration is not None]
+        evidence = [self.metric("Campañas con duración calculable", len(calculated))]
+        if not calculated:
             return self.result("not_fulfilled", "No hay duración calculable de campañas de fuzzing.", evidence)
-        minimum = min(durations)
+        minimum = min(duration for _, duration in calculated)
+        shortest_harnesses = [harness for harness, duration in calculated if duration == minimum]
         evidence.append(self.metric("Duración mínima", f"{round(minimum)} s"))
+        evidence.append(
+            self.metric(
+                "Duración por harness",
+                _format_harness_durations(calculated),
+            )
+        )
+        rationale = (
+            f"Duración mínima de fuzzing: {round(minimum)} s "
+            f"en {', '.join(shortest_harnesses)}."
+        )
         if minimum >= 600:
-            return self.result("fulfilled", f"Duración mínima de fuzzing: {round(minimum)} s.", evidence)
+            return self.result("fulfilled", rationale, evidence)
         if minimum >= 60:
-            return self.result("partial", f"Duración mínima de fuzzing como smoke test: {round(minimum)} s.", evidence)
-        return self.result("not_fulfilled", f"Duración mínima de fuzzing insuficiente: {round(minimum)} s.", evidence)
+            return self.result("partial", f"{rationale} Cumple como smoke test.", evidence)
+        return self.result("not_fulfilled", f"{rationale} Duración insuficiente.", evidence)
 
 
 class FuzzingCrashTriageEvaluator(_SemiautomaticEvaluator):
@@ -343,14 +359,23 @@ class FuzzingCorpusEvaluator(_Evaluator):
         results = [item.result for item in self.store.fuzzing_evidence]
         used = sum(1 for result in results if result.persistent_corpus_used)
         synced = sum(1 for result in results if result.persistent_synced)
-        evidence = [self.metric("Harnesses", len(results)), self.metric("Usan corpus persistente", used), self.metric("Sincronizan corpus", synced)]
+        total = len(results)
+        evidence = [
+            self.metric("Harnesses", total),
+            self.metric("Usan corpus persistente", f"{used}/{total}" if total else 0),
+            self.metric("Sincronizan corpus", f"{synced}/{total}" if total else 0),
+        ]
         if not results:
             return self.result("not_fulfilled", "No hay resultados de fuzzing para verificar corpus.", evidence)
+        rationale = (
+            f"{synced}/{total} corpus sincronizados; "
+            f"{used}/{total} usan corpus persistente."
+        )
         if all(result.persistent_corpus_used and result.persistent_synced for result in results):
-            return self.result("fulfilled", f"Corpus persistente usado y sincronizado en {len(results)} harnesses.", evidence)
+            return self.result("fulfilled", rationale, evidence)
         if used or synced:
-            return self.result("partial", "El corpus persistente se usa o sincroniza solo parcialmente.", evidence)
-        return self.result("not_fulfilled", "Las campañas parten únicamente del corpus semilla.", evidence)
+            return self.result("partial", rationale, evidence)
+        return self.result("not_fulfilled", f"{rationale} Las campañas parten del corpus semilla.", evidence)
 
 
 class HardeningEvaluator(_Evaluator):
@@ -422,14 +447,45 @@ class MonitoringRiskEvaluator(_SemiautomaticEvaluator):
     control_id = "CTL-MON-03"
 
     def evaluate(self) -> ControlEvaluationResult:
-        return _epss_cvss_result(self, _impacting_sca_findings(self.store), "reevaluación continua")
+        monitor_execution = self.store.monitoring_execution
+        if monitor_execution is None:
+            return self.result(
+                "not_fulfilled",
+                "No hay reevaluación offline disponible para evaluar nuevas CVEs.",
+                [self.metric("Ejecución monitorizada", "ausente")],
+            )
+        result = _epss_cvss_result(
+            self,
+            _impacting_sca_findings(self.store, self.store.monitoring_sca_findings),
+            "reevaluación continua",
+        )
+        return result.with_context(
+            rationale_suffix=_monitoring_context_note(self.store),
+            evidence=_monitoring_context_evidence(self),
+        )
 
 
 class MonitoringAlertsEvaluator(_Evaluator):
     control_id = "CTL-MON-04"
 
     def evaluate(self) -> ControlEvaluationResult:
-        return _sca_review_sla_result(self, "alertas críticas/altas")
+        monitor_execution = self.store.monitoring_execution
+        if monitor_execution is None:
+            return self.result(
+                "not_fulfilled",
+                "No hay reevaluación offline disponible para evaluar alertas.",
+                [self.metric("Ejecución monitorizada", "ausente")],
+            )
+        result = _sca_review_sla_result(
+            self,
+            "alertas críticas/altas",
+            findings=self.store.monitoring_sca_findings,
+            reference_time=self.store.monitoring_reference_time,
+        )
+        return result.with_context(
+            rationale_suffix=_monitoring_context_note(self.store),
+            evidence=_monitoring_context_evidence(self),
+        )
 
 
 EVALUATOR_CLASSES = (
@@ -529,12 +585,16 @@ def _sbom_artifacts(store: SecurityControlEvidenceStore):
     ]
 
 
-def _impacting_sca_findings(store: SecurityControlEvidenceStore) -> list[ScaFinding]:
+def _impacting_sca_findings(
+    store: SecurityControlEvidenceStore,
+    findings: Sequence[ScaFinding] | None = None,
+) -> list[ScaFinding]:
+    findings = list(findings if findings is not None else store.sca_findings)
     return [
         finding
         for finding, status in zip(
-            store.sca_findings,
-            _effective_statuses(store, "sca", store.sca_findings),
+            findings,
+            _effective_statuses(store, "sca", findings),
             strict=True,
         )
         if finding.product_impact and status in OPEN_FINDING_STATUSES and finding.reported_severity in HIGH_RISK_SEVERITIES
@@ -560,12 +620,19 @@ def _epss_cvss_result(evaluator: _Evaluator, findings: list[ScaFinding], context
     return evaluator.result("fulfilled", rationale, evidence)
 
 
-def _sca_review_sla_result(evaluator: _Evaluator, label: str) -> ControlEvaluationResult:
+def _sca_review_sla_result(
+    evaluator: _Evaluator,
+    label: str,
+    findings: Sequence[ScaFinding] | None = None,
+    reference_time=None,
+) -> ControlEvaluationResult:
+    findings = list(findings if findings is not None else evaluator.store.sca_findings)
+    reference_time = reference_time or evaluator.store.reference_time
     findings = [
         finding
         for finding, status in zip(
-            evaluator.store.sca_findings,
-            _effective_statuses(evaluator.store, "sca", evaluator.store.sca_findings),
+            findings,
+            _effective_statuses(evaluator.store, "sca", findings),
             strict=True,
         )
         if finding.product_impact
@@ -575,7 +642,7 @@ def _sca_review_sla_result(evaluator: _Evaluator, label: str) -> ControlEvaluati
     overdue = _overdue_findings(
         findings,
         evaluator.store.first_seen_sca([finding.fingerprint for finding in findings if finding.fingerprint]),
-        evaluator.store.reference_time,
+        reference_time,
     )
     evidence = [evaluator.metric("Pendientes", len(findings)), evaluator.metric("Fuera de SLA", len(overdue))]
     if overdue:
@@ -626,12 +693,84 @@ def _overdue_findings(findings: Sequence[SastFinding] | Sequence[ScaFinding], fi
     return overdue
 
 
+def _configured_sanitizers(text: str) -> set[str]:
+    aliases = {
+        "address": "address",
+        "asan": "address",
+        "addresssanitizer": "address",
+        "undefined": "undefined",
+        "ubsan": "undefined",
+        "undefinedbehaviorsanitizer": "undefined",
+        "memory": "memory",
+        "msan": "memory",
+        "memorysanitizer": "memory",
+    }
+    detected: set[str] = set()
+    runtime_options = {
+        "asan_options": "address",
+        "ubsan_options": "undefined",
+        "msan_options": "memory",
+    }
+    for token, normalized in runtime_options.items():
+        if re.search(rf"(?:^|[\s;]){token}\s*:", text):
+            detected.add(normalized)
+    for match in re.finditer(r"(?:-f)?sanitizers?\s*[:=]\s*([a-z0-9_,+-]+)", text):
+        for token in re.split(r"[,+\s]+", match.group(1)):
+            normalized = aliases.get(token.strip())
+            if normalized:
+                detected.add(normalized)
+    for match in re.finditer(r"-fsanitize=([a-z0-9_,+-]+)", text):
+        for token in re.split(r"[,+\s]+", match.group(1)):
+            normalized = aliases.get(token.strip())
+            if normalized:
+                detected.add(normalized)
+    for token, normalized in aliases.items():
+        if token in text:
+            detected.add(normalized)
+    return detected
+
+
 def _duration_seconds(result: FuzzingResult, tool_run: ToolRun) -> float | None:
-    if tool_run.started_at and tool_run.finished_at:
-        return max(0.0, (as_utc(tool_run.finished_at) - as_utc(tool_run.started_at)).total_seconds())
     if result.execs_per_sec and Decimal(result.execs_per_sec) > 0:
         return float(Decimal(result.execs_total) / Decimal(result.execs_per_sec))
+    if tool_run.started_at and tool_run.finished_at:
+        duration = (as_utc(tool_run.finished_at) - as_utc(tool_run.started_at)).total_seconds()
+        return duration if duration > 0 else None
     return None
+
+
+def _format_harness_durations(durations: Sequence[tuple[str, float]]) -> str:
+    return ", ".join(f"{harness}: {round(duration)} s" for harness, duration in durations)
+
+
+def _monitoring_context_note(store: SecurityControlEvidenceStore) -> str:
+    execution = store.monitoring_execution
+    if execution is None:
+        return ""
+    build = f"build {execution.build_number}" if execution.build_number is not None else "build N/A"
+    bundle = store.monitoring_vulnerability_bundle
+    valid_until = getattr(bundle, "valid_until", None)
+    if valid_until is None:
+        bundle_note = "Bundle sin fecha de vigencia registrada."
+    else:
+        bundle_note = f"Bundle vigente hasta {as_utc(valid_until).date().isoformat()}."
+    return f"Evaluado sobre la reevaluación offline {build}. {bundle_note}"
+
+
+def _monitoring_context_evidence(evaluator: _Evaluator) -> tuple[ControlEvaluationEvidence, ...]:
+    execution = evaluator.store.monitoring_execution
+    if execution is None:
+        return ()
+    bundle = evaluator.store.monitoring_vulnerability_bundle
+    valid_until = getattr(bundle, "valid_until", None)
+    return (
+        evaluator.metric("Ejecución monitorizada", str(execution.id)),
+        evaluator.metric("Build monitorizada", execution.build_number or "N/A"),
+        evaluator.metric(
+            "Bundle vigente hasta",
+            as_utc(valid_until).date().isoformat() if valid_until else "N/A",
+        ),
+    )
 
 
 def _has_critical_hardening_gap(result: HardeningResult) -> bool:

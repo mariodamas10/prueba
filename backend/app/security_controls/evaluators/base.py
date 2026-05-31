@@ -21,6 +21,23 @@ class ControlEvaluationResult:
     rationale: str | None = None
     evidence: tuple[ControlEvaluationEvidence, ...] = ()
 
+    def with_context(
+        self,
+        *,
+        rationale_suffix: str | None = None,
+        evidence: tuple[ControlEvaluationEvidence, ...] = (),
+    ) -> ControlEvaluationResult:
+        rationale = self.rationale
+        if rationale_suffix:
+            rationale = f"{rationale} {rationale_suffix}" if rationale else rationale_suffix
+        return ControlEvaluationResult(
+            control_id=self.control_id,
+            status=self.status,
+            source=self.source,
+            rationale=rationale,
+            evidence=(*self.evidence, *evidence),
+        )
+
 
 class ComputedControlEvaluator(Protocol):
     control_id: str

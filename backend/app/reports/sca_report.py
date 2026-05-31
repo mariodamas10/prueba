@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -24,6 +24,8 @@ from app.reports.common import (
     render_pdf,
     render_template,
     severity_legend,
+    now_report_datetime,
+    REPORT_TIMEZONE_LABEL,
 )
 
 
@@ -79,7 +81,8 @@ def build_sca_report_context(db: Session, execution_id: UUID) -> dict[str, Any]:
             "subtitle": "Análisis de vulnerabilidades en componentes y dependencias",
             "classification": "Confidencial",
             "reference": build_report_reference(execution, "SCA"),
-            "generated_at": datetime.now(UTC),
+            "generated_at": now_report_datetime(),
+            "timezone_label": REPORT_TIMEZONE_LABEL,
         },
         "execution": execution,
         "bundle": execution.get("vulnerability_bundle"),
