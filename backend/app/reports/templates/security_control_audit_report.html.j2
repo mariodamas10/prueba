@@ -135,7 +135,7 @@
               <p>Score por capacidad SSDLC frente a anillo objetivo 80 %.</p>
             </header>
             <div class="radar-wrapper">
-              <svg width="80mm" height="80mm" viewBox="0 0 {{ r.size }} {{ r.size }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+              <svg width="90mm" height="90mm" viewBox="0 0 {{ r.size }} {{ r.size }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
                 {% for ring in r.rings %}
                 <circle cx="{{ r.cx }}" cy="{{ r.cy }}" r="{{ ring.r }}" fill="none" stroke="{{ c.ring }}" stroke-width="0.25" />
                 {% endfor %}
@@ -148,7 +148,7 @@
                 <circle cx="{{ point.cx }}" cy="{{ point.cy }}" r="1.1" fill="{{ c.vertex }}" stroke="#ffffff" stroke-width="0.3" />
                 {% endfor %}
                 {% for label in r.labels %}
-                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" font-family="Helvetica, Arial, sans-serif" font-size="3.2" font-weight="600" fill="{{ c.label }}" dy="0.35em">{{ label.text }}</text>
+                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="600" fill="{{ c.label }}" dy="0.35em">{{ label.text }}</text>
                 {% endfor %}
               </svg>
               <dl class="radar-stats">
@@ -202,7 +202,7 @@
         </div>
       </section>
 
-      <section id="frameworks">
+      <section id="frameworks" class="audit-frameworks-section">
         <p class="eyebrow">Sección 3</p>
         <h2>Cumplimiento por framework</h2>
         <p class="exec-narrative">

@@ -15,6 +15,7 @@ from app.security_controls.catalog import (
     WEIGHT_VALUES,
     ControlStatus,
     SecurityControlSpec,
+    framework_display_name,
 )
 from app.security_controls.evaluators.base import ControlEvaluationResult
 
@@ -154,7 +155,7 @@ def _build_framework_summary(controls: list[dict[str, Any]]) -> list[dict[str, A
         rows.append(
             {
                 "key": key,
-                "label": label,
+                "label": framework_display_name(label),
                 "total_controls": summary["total_controls"],
                 "score": summary["score"],
                 "score_points": summary["score_points"],

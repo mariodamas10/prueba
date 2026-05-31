@@ -34,6 +34,31 @@ const typeLabels = {
   automatic: "Automático",
 };
 
+const frameworkLabels: Record<string, string> = {
+  "SSDF-PO": "NIST SSDF: preparación de la organización (PO)",
+  "SSDF-PS": "NIST SSDF: protección del software e integridad (PS)",
+  "SSDF-PW": "NIST SSDF: producción de software seguro (PW)",
+  "SSDF-RV": "NIST SSDF: respuesta ante vulnerabilidades (RV)",
+  "SAMM-DES": "OWASP SAMM: diseño, arquitectura y modelado de amenazas",
+  "SAMM-IMP": "OWASP SAMM: implementación y construcción segura",
+  "SAMM-VER": "OWASP SAMM: verificación y pruebas de seguridad",
+  "SAMM-OPS": "OWASP SAMM: operación y gestión de vulnerabilidades",
+  "ISO8.8": "ISO/IEC 27002:2023, control 8.8, gestión de vulnerabilidades técnicas",
+  "ISO8.9": "ISO/IEC 27002:2023, control 8.9, gestión de la configuración",
+  "ISO8.25": "ISO/IEC 27002:2023, control 8.25, ciclo de vida de desarrollo seguro",
+  "ISO8.29": "ISO/IEC 27002:2023, control 8.29, pruebas de seguridad en desarrollo",
+  "IEC-SVV": "IEC 62443-4-1, verificación y validación de seguridad (SVV)",
+  MISRA: "MISRA C/C++, reglas de codificación segura y fiable para C/C++",
+  CERT: "SEI CERT C/C++, estándares de codificación segura para C y C++",
+  SBOM: "Inventario de componentes: NTIA SBOM Minimum Elements, CycloneDX, SPDX",
+  "CWE/CVSS": "MITRE CWE y FIRST CVSS: taxonomías de debilidades y métricas de severidad",
+  "NVD/CPE": "Correlación de componentes y vulnerabilidades: NVD, CPE Dictionary, PURL",
+  "CC-AVA": "Common Criteria / ISO/IEC 15408, familia AVA_VAN, análisis de vulnerabilidad",
+  "SP800-193": "NIST SP 800-193, resiliencia e integridad de firmware de plataforma",
+  EPSS: "FIRST EPSS, probabilidad de explotación de CVEs en los próximos 30 días",
+  OSSFUZZ: "OSS-Fuzz / CIFuzz, referencia operativa de fuzzing continuo en CI",
+};
+
 export function applySecurityControlOverrides(
   audit: SecurityControlAuditRead,
   overrides: SecurityControlOverrideMap,
@@ -186,7 +211,7 @@ function buildFrameworkSummary(controls: SecurityControlRead[]): SecurityControl
       const summary = buildSummary(frameworkControls);
       return {
         key,
-        label: labels.get(key) || key,
+        label: frameworkLabel(labels.get(key) || key),
         total_controls: summary.total_controls,
         score: summary.score,
         score_points: summary.score_points,
@@ -235,6 +260,10 @@ function buildExecutiveSummary(summary: SecurityControlSummaryRead, controls: Se
 
 function frameworkKey(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function frameworkLabel(value: string): string {
+  return frameworkLabels[value] || value;
 }
 
 function round(value: number): number {

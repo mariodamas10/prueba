@@ -1146,18 +1146,20 @@ td { background: transparent; }
    ============================================================ */
 .compliance-legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4mm;
+  flex-wrap: nowrap;
+  gap: 3mm;
   margin: 3mm 0 4mm;
+  white-space: nowrap;
 }
 
 .legend-chip {
   display: inline-flex;
   align-items: center;
-  gap: 1.6mm;
-  font-size: 7.8pt;
+  gap: 1.4mm;
+  font-size: 7pt;
   color: var(--ink-2);
   font-family: var(--font-sans);
+  white-space: nowrap;
 }
 
 .compliance-table {
@@ -1216,4 +1218,5 @@ td { background: transparent; }
 /* ============================================================
    Audit report — page break por categoría
    ============================================================ */
+.audit-frameworks-section { break-before: page; }
 .audit-category-section { break-before: page; }

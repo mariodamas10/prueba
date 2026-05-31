@@ -59,9 +59,11 @@ def _status_color_hex(status: str) -> str:
     return HEX[STATUS_COLOR_KEY[status]]
 
 
-# Short labels for the radar — full capability names overflow the 78mm chart.
+# Short labels for the radar — full capability names overflow the chart canvas.
 RADAR_LABEL_OVERRIDES = {
-    "Secretos y seguridad temprana": "Secretos & temprano",
+    "Gobernanza SSDLC": "Gobernanza",
+    "Secretos y seguridad temprana": "Detección temprana",
+    "Análisis estático": "Análisis SAST",
     "SBOM y SCA": "SBOM / SCA",
     "Fuzzing y sanitizers": "Fuzzing / sanit.",
 }
@@ -202,9 +204,9 @@ def _score_band(score: int) -> str:
     return "critical"
 
 
-RADAR_SIZE = 100
-RADAR_RADIUS = 32
-RADAR_LABEL_GAP = 9
+RADAR_SIZE = 160
+RADAR_RADIUS = 40
+RADAR_LABEL_GAP = 15
 RADAR_RING_PCTS = (25, 50, 75, 100)
 RADAR_TARGET_PCT = 80
 

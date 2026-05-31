@@ -132,6 +132,13 @@ def test_security_control_audit_excludes_not_applicable_from_score_denominator()
     assert audit["summary"]["not_applicable"] == 1
 
 
+def test_security_control_audit_framework_summary_uses_full_names() -> None:
+    audit = build_security_control_audit(_execution())
+    labels = {framework["key"]: framework["label"] for framework in audit["framework_summary"]}
+
+    assert labels["ssdf-pw"] == "NIST SSDF: producción de software seguro (PW)"
+
+
 def test_fuzzing_duration_prefers_execution_rate_over_zero_tool_run_delta() -> None:
     evaluator = FuzzingDurationEvaluator(
         SimpleNamespace(
