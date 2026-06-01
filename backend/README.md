@@ -1,7 +1,9 @@
 # DevSecOps Visualization Backend
 
-Backend FastAPI read-only para consultar los datos persistidos por el microservicio `ingestor`.
-No crea tablas, no ejecuta migraciones, no lanza pipelines y no modifica datos.
+Backend FastAPI para consultar los datos persistidos por el microservicio `ingestor`.
+No crea tablas ni ejecuta migraciones. Opcionalmente puede lanzar jobs Jenkins
+configurados por entorno; la persistencia de nuevos resultados sigue ocurriendo
+en el pipeline mediante `RUN_ETL`.
 
 ## Requisitos
 
@@ -26,6 +28,33 @@ CORS_ORIGINS=http://localhost:5173,http://localhost:3000
 
 El prefijo `postgresql+psycopg://` es intencionado: esta API usa `psycopg` v3.
 No uses `postgresql://`, porque SQLAlchemy lo interpreta como el driver antiguo `psycopg2`.
+
+### Jenkins
+
+La API puede lanzar jobs Jenkins de forma opcional. Las credenciales viven solo
+en el backend y el frontend consume un contrato normalizado de jobs y parametros:
+
+```env
+JENKINS_BASE_URL=http://localhost:8080
+JENKINS_USERNAME=admin
+JENKINS_API_TOKEN=jenkins-api-token
+JENKINS_REQUEST_TIMEOUT_SECONDS=15
+JENKINS_JOB_GENERAL=mosquitto-devsecops-local
+JENKINS_JOB_MONITORING=mosquitto-vulnerability-monitoring
+```
+
+Endpoints iniciales:
+
+- `GET /api/v1/pipeline/jobs`: devuelve los jobs disponibles, sus nombres reales
+  configurados en Jenkins y el contrato de parametros.
+- `POST /api/v1/pipeline/runs`: lanza un job parametrizado mediante
+  `buildWithParameters` y devuelve la URL del item de cola cuando Jenkins la
+  informa.
+
+El backend solicita automaticamente el crumb CSRF de Jenkins si el servidor lo
+expone en `/crumbIssuer/api/json`. Los resultados apareceran en la plataforma
+cuando el propio job ejecute `RUN_ETL` y persista una nueva ejecucion en
+PostgreSQL.
 
 ## Instalacion local
 

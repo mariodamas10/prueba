@@ -1,0 +1,62 @@
+"""Endpoints para consultar y lanzar jobs Jenkins de DevSecOps."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.core.config import Settings, get_settings
+from app.integrations.jenkins import JenkinsClient, JenkinsConfigurationError, JenkinsRequestError
+from app.pipelines.catalog import list_pipeline_jobs
+from app.pipelines.service import (
+    PipelineConfigurationError,
+    PipelineRunService,
+    PipelineValidationError,
+)
+from app.schemas.pipeline import PipelineJobsRead, PipelineRunCreate, PipelineRunQueued
+
+
+router = APIRouter(prefix="/pipeline")
+
+
+def get_jenkins_client(settings: Annotated[Settings, Depends(get_settings)]) -> JenkinsClient:
+    return JenkinsClient(
+        base_url=settings.jenkins_base_url,
+        username=settings.jenkins_username,
+        api_token=settings.jenkins_api_token,
+        timeout_seconds=settings.jenkins_request_timeout_seconds,
+    )
+
+
+def get_pipeline_run_service(
+    settings: Annotated[Settings, Depends(get_settings)],
+    jenkins_client: Annotated[JenkinsClient, Depends(get_jenkins_client)],
+) -> PipelineRunService:
+    return PipelineRunService(settings=settings, jenkins_client=jenkins_client)
+
+
+@router.get("/jobs", response_model=PipelineJobsRead)
+def list_jobs(settings: Annotated[Settings, Depends(get_settings)]) -> PipelineJobsRead:
+    return PipelineJobsRead(jobs=list_pipeline_jobs(settings))
+
+
+@router.post("/runs", response_model=PipelineRunQueued, status_code=202)
+def trigger_run(
+    payload: PipelineRunCreate,
+    service: Annotated[PipelineRunService, Depends(get_pipeline_run_service)],
+) -> PipelineRunQueued:
+    try:
+        jenkins_job_name, queued_build = service.trigger(payload.job_key, payload.parameters)
+    except PipelineValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (PipelineConfigurationError, JenkinsConfigurationError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except JenkinsRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return PipelineRunQueued(
+        job_key=payload.job_key,
+        jenkins_job_name=jenkins_job_name,
+        queue_url=queued_build.queue_url,
+        status_code=queued_build.status_code,
+        message="Job enviado a Jenkins",
+    )

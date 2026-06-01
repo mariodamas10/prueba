@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     hardening,
     health,
     overview,
+    pipeline,
     projects,
     reports,
     sast,
@@ -26,6 +27,7 @@ api_router.include_router(projects.router, tags=["projects"])
 api_router.include_router(cve_monitor.router, tags=["cve-monitor"])
 api_router.include_router(executions.router, tags=["executions"])
 api_router.include_router(overview.router, tags=["overview"])
+api_router.include_router(pipeline.router, tags=["pipeline"])
 api_router.include_router(sast.router, tags=["sast"])
 api_router.include_router(sca.router, tags=["sca"])
 api_router.include_router(reports.router, tags=["reports"])

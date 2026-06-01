@@ -29,6 +29,19 @@ class Settings(BaseSettings):
     api_title: str = Field(default="DevSecOps Visualization API", validation_alias="API_TITLE")
     api_version: str = Field(default="0.1.0", validation_alias="API_VERSION")
     cors_origins: str = Field(default="", validation_alias="CORS_ORIGINS")
+    jenkins_base_url: str | None = Field(default=None, validation_alias="JENKINS_BASE_URL")
+    jenkins_username: str | None = Field(default=None, validation_alias="JENKINS_USERNAME")
+    jenkins_api_token: str | None = Field(default=None, validation_alias="JENKINS_API_TOKEN")
+    jenkins_request_timeout_seconds: float = Field(
+        default=15.0,
+        gt=0,
+        validation_alias="JENKINS_REQUEST_TIMEOUT_SECONDS",
+    )
+    jenkins_job_general: str | None = Field(default=None, validation_alias="JENKINS_JOB_GENERAL")
+    jenkins_job_monitoring: str | None = Field(
+        default=None,
+        validation_alias="JENKINS_JOB_MONITORING",
+    )
 
     @field_validator("db_dsn", mode="before")
     @classmethod
@@ -47,6 +60,15 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """Devuelve los orígenes CORS como lista limpia."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def jenkins_job_map(self) -> dict[str, str]:
+        """Mapea claves funcionales de la UI a nombres reales de jobs Jenkins."""
+        jobs = {
+            "general": self.jenkins_job_general,
+            "monitoring": self.jenkins_job_monitoring,
+        }
+        return {key: value.strip() for key, value in jobs.items() if value and value.strip()}
 
 
 @lru_cache

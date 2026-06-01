@@ -1,0 +1,49 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+PipelineJobKey = Literal["general", "monitoring"]
+PipelineParameterType = Literal["boolean", "string", "choice"]
+PipelineParameterGroup = Literal["project", "tool", "compliance", "execution", "ingestion"]
+
+
+class PipelineParameterOption(BaseModel):
+    value: str
+    label: str
+
+
+class PipelineParameterRead(BaseModel):
+    name: str
+    label: str
+    description: str
+    type: PipelineParameterType
+    group: PipelineParameterGroup
+    default: bool | str
+    options: list[PipelineParameterOption] = Field(default_factory=list)
+
+
+class PipelineJobRead(BaseModel):
+    key: PipelineJobKey
+    label: str
+    description: str
+    jenkins_job_name: str | None
+    configured: bool
+    parameters: list[PipelineParameterRead]
+
+
+class PipelineJobsRead(BaseModel):
+    jobs: list[PipelineJobRead]
+
+
+class PipelineRunCreate(BaseModel):
+    job_key: PipelineJobKey
+    parameters: dict[str, bool | str] = Field(default_factory=dict)
+
+
+class PipelineRunQueued(BaseModel):
+    job_key: PipelineJobKey
+    jenkins_job_name: str
+    queue_url: str | None
+    status_code: int
+    message: str

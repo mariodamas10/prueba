@@ -1,0 +1,64 @@
+from fastapi.testclient import TestClient
+
+from app.api.v1.endpoints.pipeline import get_pipeline_run_service
+from app.core.config import Settings, get_settings
+from app.integrations.jenkins import JenkinsQueuedBuild
+from app.main import app
+
+
+def _settings() -> Settings:
+    return Settings(
+        jenkins_base_url="http://localhost:8080",
+        jenkins_username="jenkins-user",
+        jenkins_api_token="jenkins-token",
+        jenkins_job_general="mosquitto-devsecops-local",
+        jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
+    )
+
+
+def test_pipeline_jobs_expose_configured_jenkins_names() -> None:
+    app.dependency_overrides[get_settings] = _settings
+    try:
+        client = TestClient(app)
+        response = client.get("/api/v1/pipeline/jobs")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    jobs = {job["key"]: job for job in response.json()["jobs"]}
+    assert jobs["general"]["jenkins_job_name"] == "mosquitto-devsecops-local"
+    assert jobs["general"]["configured"] is True
+    assert jobs["monitoring"]["jenkins_job_name"] == "mosquitto-vulnerability-monitoring"
+    assert "RUN_COVERITY_CERT" in {parameter["name"] for parameter in jobs["general"]["parameters"]}
+    assert "RUN_COVERITY_MISRA" in {parameter["name"] for parameter in jobs["general"]["parameters"]}
+
+
+class _FakePipelineRunService:
+    def trigger(self, job_key: str, parameters: dict[str, bool | str]) -> tuple[str, JenkinsQueuedBuild]:
+        assert job_key == "general"
+        assert parameters == {"RUN_COVERITY_MISRA": True}
+        return "mosquitto-devsecops-local", JenkinsQueuedBuild(
+            queue_url="http://localhost:8080/queue/item/42/",
+            status_code=201,
+        )
+
+
+def test_pipeline_run_endpoint_queues_job() -> None:
+    app.dependency_overrides[get_pipeline_run_service] = lambda: _FakePipelineRunService()
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/v1/pipeline/runs",
+            json={"job_key": "general", "parameters": {"RUN_COVERITY_MISRA": True}},
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 202
+    assert response.json() == {
+        "job_key": "general",
+        "jenkins_job_name": "mosquitto-devsecops-local",
+        "queue_url": "http://localhost:8080/queue/item/42/",
+        "status_code": 201,
+        "message": "Job enviado a Jenkins",
+    }

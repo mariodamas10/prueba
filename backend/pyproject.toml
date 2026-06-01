@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "devsecops-visualization-backend"
 version = "0.1.0"
-description = "Read-only FastAPI backend for DevSecOps analytics dashboards"
+description = "FastAPI backend for DevSecOps analytics dashboards and controlled Jenkins triggers"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
