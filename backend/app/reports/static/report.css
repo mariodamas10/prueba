@@ -1030,7 +1030,7 @@ td { background: transparent; }
 
 .audit-charts-grid {
   display: grid;
-  grid-template-columns: 1.22fr 0.78fr;
+  grid-template-columns: 1.35fr 0.65fr;
   gap: 6mm;
   margin: 6mm 0 4mm;
 }

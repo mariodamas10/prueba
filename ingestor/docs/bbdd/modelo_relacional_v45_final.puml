@@ -142,6 +142,22 @@ entity "finding_triage" as FT {
   UNIQUE(project_id, finding_type, fingerprint)
 }
 
+entity "security_control_manual_assessment" as SCMA {
+  * id               : UUID <<PK>>
+  --
+  * project_id       : UUID <<FK>>
+  * catalog_version  : VARCHAR(40)
+  * control_id       : VARCHAR(40)
+  * status           : SecurityControlStatus
+    reviewer_comment : TEXT
+    reviewed_by      : VARCHAR(160)
+  * reviewed_at      : TIMESTAMP
+  * created_at       : TIMESTAMP
+  * updated_at       : TIMESTAMP
+  --
+  UNIQUE(project_id, catalog_version, control_id)
+}
+
 '------------------------------------------------------
 ' RANGO 2 — Motor central
 '------------------------------------------------------
@@ -364,6 +380,7 @@ entity "sca_finding" as SCAF {
 P    ||--o{  AE    : ""
 P    ||--o{  MC    : ""
 P    ||--o{  FT    : ""
+P    ||--o{  SCMA  : ""
 VB   |o--o{  AE    : ""
 
 ' -- Rango 1 → 2 --
@@ -404,9 +421,10 @@ V    ||--o{  SCAF  : ""
 ' Rango 0: P (izq) | VB (izq-centro) — V flota a la dcha naturalmente junto a SCAF
 P   -[hidden]right- VB
 
-' Rango 1: AE | MC | FT
+' Rango 1: AE | MC | FT | SCMA
 AE  -[hidden]right- MC
 MC  -[hidden]right- FT
+FT  -[hidden]right- SCMA
 
 ' Rango 2: TR (izq) | PC (dcha)
 TR  -[hidden]right- PC
