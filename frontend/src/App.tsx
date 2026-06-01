@@ -7,6 +7,7 @@ import { HardeningPage } from "./features/hardening/HardeningPage";
 import { OverviewPage } from "./features/overview/OverviewPage";
 import { ScaPage } from "./features/sca/ScaPage";
 import { SecretPage } from "./features/secret-detection/SecretPage";
+import { SecurityAuditPage } from "./features/security-audit/SecurityAuditPage";
 import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
@@ -74,6 +75,9 @@ export function App() {
       ) : null}
       {route === "monitor" ? (
         <CveMonitorPage project={activeProject} />
+      ) : null}
+      {route === "audit" ? (
+        <SecurityAuditPage execution={activeExecution} project={activeProject} />
       ) : null}
     </AppShell>
   );

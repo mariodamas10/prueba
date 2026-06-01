@@ -6,6 +6,7 @@ from app.reports.sast_report import (
     line_range,
     split_cwes,
 )
+from app.reports.common import format_datetime
 
 
 def test_sast_report_splits_cwes() -> None:
@@ -43,3 +44,7 @@ def test_sast_report_filename_uses_project_build_and_date() -> None:
     )
 
     assert filename == "Proyecto_Demo_SAST_72_20260526.pdf"
+
+
+def test_report_datetime_is_rendered_in_madrid_timezone() -> None:
+    assert format_datetime(datetime(2026, 5, 26, 10, 15, tzinfo=UTC)) == "26/05/2026 12:15"

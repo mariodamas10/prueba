@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -76,6 +76,16 @@ class ParsedResultsBuilder:
                 path=str(path),
             )
         )
+
+    def append_command_summary_detail(self, run_key: str, detail: str | None) -> None:
+        if not detail:
+            return
+        self.ensure_tool(run_key)
+        plan = self.tool_runs[run_key]
+        current = (plan.command_summary or plan.tool_name).strip()
+        if detail.lower() in current.lower():
+            return
+        self.tool_runs[run_key] = replace(plan, command_summary=f"{current}; {detail}")
 
 
 def load_tool_run_metadata(results_dir: Path) -> dict[str, dict]:

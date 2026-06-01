@@ -30,6 +30,13 @@ FINDING_STATUSES = (
     "accepted_risk",
     "fixed",
 )
+SECURITY_CONTROL_STATUSES = (
+    "fulfilled",
+    "partial",
+    "not_fulfilled",
+    "not_evaluated",
+    "not_applicable",
+)
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")
 ARTIFACT_TYPES = (
     "binary",
@@ -64,6 +71,11 @@ SEVERITY_LEVELS = ("critical", "high", "medium", "low", "info", "negligible", "u
 execution_type_enum = ENUM(*EXECUTION_TYPES, name="execution_type", create_type=False)
 execution_status_enum = ENUM(*EXECUTION_STATUSES, name="execution_status", create_type=False)
 finding_status_enum = ENUM(*FINDING_STATUSES, name="finding_status", create_type=False)
+security_control_status_enum = ENUM(
+    *SECURITY_CONTROL_STATUSES,
+    name="security_control_status",
+    create_type=False,
+)
 review_status_enum = ENUM(*REVIEW_STATUSES, name="review_status", create_type=False)
 artifact_type_enum = ENUM(*ARTIFACT_TYPES, name="artifact_type", create_type=False)
 detection_phase_enum = ENUM(*DETECTION_PHASES, name="detection_phase", create_type=False)
@@ -92,6 +104,9 @@ class Project(Base):
 
     executions: Mapped[list[AnalysisExecution]] = relationship(back_populates="project")
     manual_components: Mapped[list[ManualComponent]] = relationship(back_populates="project")
+    security_control_assessments: Mapped[list[SecurityControlManualAssessment]] = relationship(
+        back_populates="project"
+    )
 
 
 class VulnerabilityBundle(Base):
@@ -273,6 +288,35 @@ class ManualComponent(Base):
     updated_at: Mapped[datetime] = mapped_column(nullable=False)
 
     project: Mapped[Project] = relationship(back_populates="manual_components")
+
+
+class SecurityControlManualAssessment(Base):
+    __tablename__ = "security_control_manual_assessment"
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "catalog_version",
+            "control_id",
+            name="uq_security_control_manual_assessment",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    catalog_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    control_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(security_control_status_enum, nullable=False)
+    reviewer_comment: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(160))
+    reviewed_at: Mapped[datetime] = mapped_column(nullable=False)
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="security_control_assessments")
 
 
 class Vulnerability(Base):

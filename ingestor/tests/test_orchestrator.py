@@ -258,6 +258,47 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
     assert codeql_run.exit_code == 0
 
 
+def test_fuzzing_tool_run_command_summary_includes_detected_sanitizers(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    harness_dir = tmp_path / "fuzzing" / "libfuzzer" / "fuzz_packet_parser"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "metadata.txt").write_text(
+        "corpus_count: 2\n"
+        "execs_total: 1000\n"
+        "execs_per_sec: 100\n"
+        "sanitizers=address,undefined\n",
+        encoding="utf-8",
+    )
+    (harness_dir / "run.log").write_text("Done 1000 runs in 10 second(s)\n", encoding="utf-8")
+    (harness_dir / "exit_code.txt").write_text("0", encoding="utf-8")
+
+    parsed = parse_results(tmp_path)
+    libfuzzer_run = next(run for run in parsed.tool_runs if run.run_key == "libfuzzer")
+
+    assert libfuzzer_run.command_summary == "libfuzzer; sanitizers=address,undefined"
+
+
+def test_fuzzing_tool_run_command_summary_accepts_runtime_sanitizer_options(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    harness_dir = tmp_path / "fuzzing" / "libfuzzer" / "fuzz_packet_parser"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "metadata.txt").write_text("corpus_count: 2\n", encoding="utf-8")
+    (harness_dir / "run.log").write_text(
+        "ASAN_OPTIONS:     abort_on_error=1:symbolize=1:detect_leaks=0\n"
+        "UBSAN_OPTIONS:    print_stacktrace=1:halt_on_error=1\n"
+        "Done 1000 runs in 10 second(s)\n",
+        encoding="utf-8",
+    )
+    (harness_dir / "exit_code.txt").write_text("0", encoding="utf-8")
+
+    parsed = parse_results(tmp_path)
+    libfuzzer_run = next(run for run in parsed.tool_runs if run.run_key == "libfuzzer")
+
+    assert libfuzzer_run.command_summary == "libfuzzer; sanitizers=address,undefined"
+
+
 def test_coverity_sast_uses_source_root_for_relative_evidence(tmp_path):
     from ingestor.orchestrator import parse_results
 

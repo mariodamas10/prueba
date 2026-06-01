@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ report.title }} - {{ execution.project_name }}</title>
+    <link rel="stylesheet" href="static/report.css" />
+  </head>
+  <body>
+    <section class="cover">
+      <img class="cover-art" src="static/cipherbit-cover.jpg" alt="" />
+      <img class="cover-logo" src="static/cipherbit-logo.png" alt="Cipherbit" />
+      <div class="cover-content">
+        <p class="classification">{{ report.classification }}</p>
+        <h1>{{ report.title }}</h1>
+        <p class="subtitle">{{ report.subtitle }}</p>
+        <dl class="cover-meta">
+          <div>
+            <dt>Proyecto</dt>
+            <dd>{{ execution.project_name }}</dd>
+          </div>
+          <div>
+            <dt>Build</dt>
+            <dd>{{ execution.build_number | na }}</dd>
+          </div>
+          <div>
+            <dt>Commit</dt>
+            <dd>{{ execution.commit_sha | short_sha }}</dd>
+          </div>
+          <div>
+            <dt>Generado</dt>
+            <dd>{{ report.generated_at | datetime }} {{ report.timezone_label }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <header class="page-logo">
+      <img src="static/cipherbit-logo-small.png" alt="Cipherbit" />
+    </header>
+
+    <main data-reference="{{ report.reference }}">
+      <section class="toc-page">
+        <h2>Índice</h2>
+        <ul class="toc">
+          {% for item in toc %}
+          <li class="toc-level-{{ item.level }}{% if item.appendix %} toc-appendix{% endif %}">
+            <span class="toc-num">{{ item.number }}</span>
+            <span class="toc-label"><a href="{{ item.href }}">{{ item.label }}</a></span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section id="summary">
+        <p class="eyebrow">Sección 1</p>
+        <h2>Resumen ejecutivo</h2>
+        <div class="exec-narrative">
+          <p>{{ audit.executive_summary }}</p>
+          <p>
+            El catálogo aplicado es la versión {{ audit.catalog_version }}. El modelo de
+            scoring utilizado es: {{ audit.scoring_model }}
+          </p>
+        </div>
+
+        <div class="metric-grid">
+          <article>
+            <span>Score global</span>
+            <strong>{{ audit.summary.score }}/100</strong>
+          </article>
+          <article>
+            <span>Cumplidos</span>
+            <strong class="severity-low">{{ audit.summary.fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Parciales</span>
+            <strong class="severity-medium">{{ audit.summary.partial }}</strong>
+          </article>
+          <article>
+            <span>No cumplidos</span>
+            <strong class="severity-critical">{{ audit.summary.not_fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Sin evaluar</span>
+            <strong>{{ audit.summary.not_evaluated }}</strong>
+          </article>
+          <article>
+            <span>No aplicables</span>
+            <strong>{{ audit.summary.not_applicable }}</strong>
+          </article>
+        </div>
+
+        <div class="summary-section">
+          <h3>Puntos de atención</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Control</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+                <th>Peso</th>
+                <th>Origen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in audit.attention_points %}
+              <tr>
+                <td><strong>{{ item.id }}</strong> - {{ item.title }}</td>
+                <td>{{ item.category_title }}</td>
+                <td>{{ item.status_label }}</td>
+                <td>{{ item.weight_label }}</td>
+                <td>{{ item.status_source }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="global-view" class="audit-global-view">
+        <p class="eyebrow">Sección 2</p>
+        <h2>Vista global de cumplimiento</h2>
+        <p class="exec-narrative">
+          Esta sección consolida el estado del SSDLC en dos ángulos complementarios:
+          <strong>cobertura por capacidad</strong> frente al umbral objetivo del 80 %
+          y <strong>madurez de automatización</strong> de los controles.
+        </p>
+
+        <div class="audit-charts-grid">
+          {% if capability_radar %}
+          {% set r = capability_radar %}
+          {% set c = r.colors %}
+          <article class="audit-chart-card">
+            <header>
+              <h3>Cobertura por capacidad</h3>
+              <p>Score por capacidad SSDLC frente a anillo objetivo 80 %.</p>
+            </header>
+            <div class="radar-wrapper">
+              <svg width="104mm" height="104mm" viewBox="0 0 {{ r.size }} {{ r.size }}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                {% for ring in r.rings %}
+                <circle cx="{{ r.cx }}" cy="{{ r.cy }}" r="{{ ring.r }}" fill="none" stroke="{{ c.ring }}" stroke-width="0.25" />
+                {% endfor %}
+                <circle cx="{{ r.cx }}" cy="{{ r.cy }}" r="{{ r.target_ring.r }}" fill="none" stroke="{{ c.target }}" stroke-width="0.45" stroke-dasharray="1.2 0.8" />
+                {% for axis in r.axes %}
+                <line x1="{{ r.cx }}" y1="{{ r.cy }}" x2="{{ axis.x2 }}" y2="{{ axis.y2 }}" stroke="{{ c.axis }}" stroke-width="0.2" />
+                {% endfor %}
+                <polygon points="{{ r.polygon }}" fill="{{ c.polygon_fill }}" fill-opacity="0.22" stroke="{{ c.polygon_stroke }}" stroke-width="0.7" stroke-linejoin="round" />
+                {% for point in r.score_points %}
+                <circle cx="{{ point.cx }}" cy="{{ point.cy }}" r="1.1" fill="{{ c.vertex }}" stroke="#ffffff" stroke-width="0.3" />
+                {% endfor %}
+                {% for label in r.labels %}
+                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="600" fill="{{ c.label }}" dy="0.35em">{{ label.text }}</text>
+                {% endfor %}
+              </svg>
+              <dl class="radar-stats">
+                <div>
+                  <dt>Score promedio</dt>
+                  <dd>{{ r.average_score }}%</dd>
+                </div>
+                <div>
+                  <dt>Capacidad más débil</dt>
+                  <dd>{{ r.weakest_label }} ({{ r.weakest_score }}%)</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+          {% endif %}
+
+          {% if automation_donut %}
+          {% set d = automation_donut %}
+          <article class="audit-chart-card">
+            <header>
+              <h3>Madurez de automatización</h3>
+              <p>Reparto de controles por tipo de evaluación.</p>
+            </header>
+            <div class="donut-wrapper">
+              <svg width="52mm" height="52mm" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ d.colors.track }}" stroke-width="4.4" transform="rotate(-90 21 21)" />
+                {% for segment in d.segments %}
+                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ segment.color_hex }}" stroke-width="4.4"
+                        stroke-dasharray="{{ segment.dasharray }}"
+                        stroke-dashoffset="{{ segment.dashoffset }}"
+                        transform="rotate(-90 21 21)" />
+                {% endfor %}
+                <text x="21" y="21" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6" font-weight="800" fill="{{ d.colors.value }}" dy="0.35em">{{ d.automation_pct }}%</text>
+                <text x="21" y="27" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.6" fill="{{ d.colors.label }}">automatizable</text>
+              </svg>
+              <ul class="donut-legend">
+                {% for segment in d.segments %}
+                <li>
+                  <span class="legend-dot" style="background: {{ segment.color_hex }};"></span>
+                  <span class="legend-label">{{ segment.label }}</span>
+                  <span class="legend-value">{{ segment.value }} <small>({{ segment.pct }}%)</small></span>
+                </li>
+                {% endfor %}
+              </ul>
+              <p class="donut-callout {% if d.manuals_pending %}is-warning{% endif %}">
+                {{ d.manuals_pending }} controles manuales pendientes de evaluación
+              </p>
+            </div>
+          </article>
+          {% endif %}
+        </div>
+      </section>
+
+      <section id="frameworks" class="audit-frameworks-section">
+        <p class="eyebrow">Sección 3</p>
+        <h2>Cumplimiento por framework</h2>
+        <p class="exec-narrative">
+          Cada barra muestra la distribución de estados sobre el total de controles
+          mapeados a cada framework, ordenados de mayor a menor score.
+        </p>
+
+        <div class="compliance-legend">
+          {% for item in status_legend %}
+          <span class="legend-chip">
+            <span class="legend-dot" style="background: {{ item.color_hex }};"></span>{{ item.label }}
+          </span>
+          {% endfor %}
+        </div>
+
+        <table class="compliance-table">
+          <tbody>
+            {% for row in framework_compliance %}
+            <tr>
+              <td class="compliance-cell-label">{{ row.label }}</td>
+              <td class="compliance-cell-bar">
+                <div class="compliance-bar-track">
+                  {% for segment in row.segments %}
+                  <span class="compliance-bar-segment" style="flex: {{ segment.value }} 0 0; background: {{ segment.color_hex }};"></span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td class="compliance-cell-meta">{{ row.total_controls }} ctl</td>
+              <td class="compliance-cell-score severity-{{ row.score_band }}">{{ row.score }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      {% for category in audit.categories %}
+      <section id="category-{{ category.id }}" class="audit-category-section">
+        <p class="eyebrow">Categoría</p>
+        <h2>{{ category.title }}</h2>
+        <p>{{ category.description }}</p>
+
+        <div class="metric-grid">
+          <article>
+            <span>Score</span>
+            <strong>{{ category.summary.score }}%</strong>
+          </article>
+          <article>
+            <span>Cumplidos</span>
+            <strong class="severity-low">{{ category.summary.fulfilled }}</strong>
+          </article>
+          <article>
+            <span>Parciales</span>
+            <strong class="severity-medium">{{ category.summary.partial }}</strong>
+          </article>
+          <article>
+            <span>No cumplidos</span>
+            <strong class="severity-critical">{{ category.summary.not_fulfilled }}</strong>
+          </article>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Peso</th>
+              <th>Evidencia / criterio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for control in category.controls %}
+            <tr>
+              <td>
+                <strong>{{ control.id }}</strong><br />
+                {{ control.title }}
+              </td>
+              <td>{{ control.control_type_label }}</td>
+              <td>{{ control.status_label }}</td>
+              <td>{{ control.weight_label }}</td>
+              <td>
+                <strong>Evidencia:</strong> {{ control.evidence }}<br />
+                <strong>Criterio cumplido:</strong>
+                {{ control.criteria[0].description }}
+                {% if control.reviewer_comment %}
+                <br /><strong>Comentario:</strong> {{ control.reviewer_comment }}
+                {% endif %}
+                {% if control.rationale %}
+                <br /><strong>Nota:</strong> {{ control.rationale }}
+                {% endif %}
+                {% if control.evaluation_evidence %}
+                <br /><strong>Evidencia de cálculo:</strong>
+                <ul>
+                  {% for item in control.evaluation_evidence %}
+                  <li>
+                    {{ item.label }}: {{ item.value }}{% if item.detail %} ({{ item.detail }}){% endif %}
+                  </li>
+                  {% endfor %}
+                </ul>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endfor %}
+    </main>
+  </body>
+</html>

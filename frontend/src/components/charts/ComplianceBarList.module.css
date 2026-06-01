@@ -1,0 +1,71 @@
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  gap: 7px;
+}
+
+.meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meta div {
+  min-width: 0;
+}
+
+.meta span {
+  display: block;
+  color: var(--fg);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta small {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.meta strong {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+
+.track span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.ok {
+  background: var(--ok);
+}
+
+.warn {
+  background: var(--sev-medium);
+}
+
+.bad {
+  background: var(--sev-critical);
+}
+
+.muted {
+  background: var(--fg-faint);
+}

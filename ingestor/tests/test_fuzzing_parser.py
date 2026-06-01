@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ingestor.parsers.fuzzing import parse_libfuzzer
+from ingestor.parsers.fuzzing import detect_libfuzzer_sanitizers, parse_libfuzzer
 
 
 def test_fuzzing_parser(fixtures_dir):
@@ -78,3 +78,26 @@ def test_libfuzzer_empty_persistent_corpus_not_marked_used(tmp_path):
     assert len(results) == 1
     assert results[0].persistent_corpus_used is False
     assert results[0].persistent_synced is True
+
+
+def test_libfuzzer_sanitizers_detected_from_metadata_and_run_log(tmp_path):
+    first = tmp_path / "libfuzzer" / "fuzz_packet_parser"
+    second = tmp_path / "libfuzzer" / "fuzz_bridge_remap"
+    first.mkdir(parents=True)
+    second.mkdir(parents=True)
+    (first / "metadata.txt").write_text("sanitizers=address\n", encoding="utf-8")
+    (second / "run.log").write_text("clang++ -fsanitize=undefined fuzz.cc\n", encoding="utf-8")
+
+    assert detect_libfuzzer_sanitizers(tmp_path / "libfuzzer") == ("address", "undefined")
+
+
+def test_libfuzzer_sanitizers_detected_from_runtime_options(tmp_path):
+    harness_dir = tmp_path / "libfuzzer" / "fuzz_packet_parser"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "run.log").write_text(
+        "ASAN_OPTIONS:     abort_on_error=1:symbolize=1:detect_leaks=0\n"
+        "UBSAN_OPTIONS:    print_stacktrace=1:halt_on_error=1\n",
+        encoding="utf-8",
+    )
+
+    assert detect_libfuzzer_sanitizers(tmp_path / "libfuzzer") == ("address", "undefined")

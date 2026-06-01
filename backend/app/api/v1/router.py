@@ -13,6 +13,8 @@ from app.api.v1.endpoints import (
     sast,
     sca,
     secrets,
+    security_control_assessments,
+    security_controls,
 )
 
 
@@ -29,3 +31,5 @@ api_router.include_router(secrets.router, tags=["secrets"])
 api_router.include_router(components.router, tags=["components"])
 api_router.include_router(hardening.router, tags=["hardening"])
 api_router.include_router(fuzzing.router, tags=["fuzzing"])
+api_router.include_router(security_controls.router, tags=["security-controls"])
+api_router.include_router(security_control_assessments.router, tags=["security-controls"])

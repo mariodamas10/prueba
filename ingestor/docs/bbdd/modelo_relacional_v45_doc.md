@@ -33,6 +33,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 | `execution_type` | `ci_pipeline`, `offline_reanalysis`, `manual_probe` | Diferencia ejecuciones CI de reanálisis offline |
 | `execution_status` | `queued`, `running`, `success`, `failed`, `unstable`, `skipped`, `canceled`, `timeout` | Estado de `analysis_execution`, `tool_run`, `fuzzing_result` |
 | `finding_status` | `new`, `unreviewed`, `confirmed`, `false_positive`, `accepted_risk`, `fixed` | Ciclo de vida de cualquier hallazgo. `fixed` agrupa hallazgos corregidos, mitigados o no observados en ejecuciones posteriores |
+| `security_control_status` | `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated`, `not_applicable` | Estado persistible de controles manuales y estado calculado de controles automáticos/semiautomáticos |
 | `review_status` | `auto_accepted`, `needs_review`, `reviewed`, `rejected` | Estado de revisión de `product_component` |
 | `artifact_type` | `binary`, `sbom`, `sarif`, `json`, `html_report`, `log`, `corpus`, `crash_report`, `text_report`, `firmware_archive`, `emba_report`, `other` | Tipo de evidencia bruta |
 | `detection_phase` | `source`, `sbom`, `vendoring`, `firmware`, `unknown` | Fase del pipeline en que se detectó un hallazgo SCA |
@@ -309,7 +310,28 @@ Decisión persistente de revisión por proyecto, tipo de hallazgo y fingerprint.
 
 ---
 
-### 4.13 `compliance_finding`
+### 4.13 `security_control_manual_assessment`
+
+Evaluación persistente, por proyecto, de los controles de seguridad manuales del catálogo de auditoría. No almacena el estado de controles automáticos o semiautomáticos derivados de hallazgos, resultados de herramientas o artefactos, para evitar duplicar información y generar estados obsoletos.
+
+| Campo | Tipo | Nulable | Descripción |
+|---|---|---|---|
+| `id` | UUID | No | Clave primaria |
+| `project_id` | UUID FK | No | Proyecto al que aplica la evaluación manual |
+| `catalog_version` | VARCHAR(40) | No | Versión del catálogo de controles usada en la evaluación |
+| `control_id` | VARCHAR(40) | No | Identificador estable del control manual, por ejemplo `CTL-GOV-01` |
+| `status` | security_control_status | No | Estado asignado por el auditor: `fulfilled`, `partial`, `not_fulfilled`, `not_evaluated`, `not_applicable` |
+| `reviewer_comment` | TEXT | Sí | Comentario del auditor |
+| `reviewed_by` | VARCHAR(160) | Sí | Usuario o rol que revisó el control |
+| `reviewed_at` | TIMESTAMPTZ | No | Momento de la revisión |
+| `created_at` | TIMESTAMPTZ | No | Fecha de creación |
+| `updated_at` | TIMESTAMPTZ | No | Fecha de última actualización |
+
+**Restricción:** `UNIQUE(project_id, catalog_version, control_id)`
+
+---
+
+### 4.14 `compliance_finding`
 
 Hallazgo de cumplimiento normativo detectado por Coverity: violación de una regla del estándar SEI CERT C, MISRA C 2012 u otro estándar de codificación segura configurado en el análisis.
 
@@ -328,7 +350,7 @@ Hallazgo de cumplimiento normativo detectado por Coverity: violación de una reg
 
 ---
 
-### 4.13 `secret_finding`
+### 4.15 `secret_finding`
 
 Secreto detectado por Gitleaks u otra herramienta de escaneo de credenciales. Por seguridad, no se almacena el valor del secreto ni su hash; solo la ubicación y los metadatos necesarios para el triaje y la remediación.
 
@@ -348,7 +370,7 @@ Secreto detectado por Gitleaks u otra herramienta de escaneo de credenciales. Po
 
 ---
 
-### 4.14 `fuzzing_result`
+### 4.16 `fuzzing_result`
 
 Resumen de una campaña de fuzzing con libFuzzer para un harness concreto. El número de crashes no se almacena como campo (`crashes_count` eliminado): se calcula como `COUNT(*) FROM fuzzing_crash WHERE fuzzing_result_id = ?` para evitar inconsistencias entre el contador y los registros reales.
 
@@ -368,7 +390,7 @@ Resumen de una campaña de fuzzing con libFuzzer para un harness concreto. El n�
 
 ---
 
-### 4.15 `fuzzing_crash`
+### 4.17 `fuzzing_crash`
 
 Crash individual detectado durante una campaña de fuzzing. Cada crash referencia el reproducer (fichero input que causó el crash) como un `artifact` de tipo `crash_report`.
 
@@ -385,7 +407,7 @@ Crash individual detectado durante una campaña de fuzzing. Cada crash referenci
 
 ---
 
-### 4.16 `firmware_analysis_result`
+### 4.18 `firmware_analysis_result`
 
 Resumen del análisis EMBA sobre el rootfs o firmware del producto. `status` no se duplica: se obtiene directamente de `tool_run`; la duración se calcula con `finished_at - started_at`. `findings_count` es un campo de conveniencia para el dashboard; el detalle de los hallazgos individuales se encuentra en los `sca_finding` con `detection_phase = 'firmware'`.
 
@@ -402,7 +424,7 @@ Resumen del análisis EMBA sobre el rootfs o firmware del producto. `status` no 
 
 ---
 
-### 4.17 `hardening_result`
+### 4.19 `hardening_result`
 
 Resultado de `checksec` sobre un binario ELF compilado. Verifica la presencia de las protecciones de hardening activadas durante la compilación.
 

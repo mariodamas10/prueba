@@ -108,6 +108,27 @@ export async function apiPost<T, B = unknown>(
   return response.json() as Promise<T>;
 }
 
+export async function apiPut<T, B = unknown>(
+  path: string,
+  body: B,
+  options: { signal?: AbortSignal } = {},
+): Promise<T> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    body: JSON.stringify(body),
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    method: "PUT",
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "actualizar", path);
+  }
+
+  return response.json() as Promise<T>;
+}
+
 export async function apiDelete(path: string, options: { signal?: AbortSignal } = {}): Promise<void> {
   const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
 
@@ -127,6 +148,30 @@ export async function apiDownload(path: string, options: { signal?: AbortSignal 
 
   const response = await fetch(url.toString(), {
     headers: { Accept: "application/pdf" },
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, "consultar", path);
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromContentDisposition(response.headers.get("Content-Disposition")),
+  };
+}
+
+export async function apiDownloadPost<B = unknown>(
+  path: string,
+  body: B,
+  options: { signal?: AbortSignal } = {},
+): Promise<DownloadResponse> {
+  const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
+
+  const response = await fetch(url.toString(), {
+    body: JSON.stringify(body),
+    headers: { Accept: "application/pdf", "Content-Type": "application/json" },
+    method: "POST",
     signal: options.signal,
   });
 

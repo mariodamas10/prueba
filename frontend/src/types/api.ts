@@ -69,6 +69,22 @@ export type {
   HardeningSummary,
 } from "./hardening";
 export type {
+  SecurityControlAssessmentInput,
+  SecurityControlAuditExportRequest,
+  SecurityControlAuditRead,
+  SecurityControlAttentionPointRead,
+  SecurityControlCategoryRead,
+  SecurityControlCriterionRead,
+  SecurityControlEvaluationEvidenceRead,
+  SecurityControlFrameworkSummaryRead,
+  SecurityControlManualAssessmentPayload,
+  SecurityControlManualAssessmentRead,
+  SecurityControlRead,
+  SecurityControlStatus,
+  SecurityControlSummaryRead,
+  SecurityControlType,
+} from "./securityControls";
+export type {
   FuzzingCrashRead,
   FuzzingFilters,
   FuzzingResultRead,

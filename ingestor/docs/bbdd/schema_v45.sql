@@ -40,6 +40,14 @@ CREATE TYPE finding_status AS ENUM (
     'fixed'
 );
 
+CREATE TYPE security_control_status AS ENUM (
+    'fulfilled',
+    'partial',
+    'not_fulfilled',
+    'not_evaluated',
+    'not_applicable'
+);
+
 CREATE TYPE review_status AS ENUM (
     'auto_accepted',
     'needs_review',
@@ -313,6 +321,30 @@ COMMENT ON TABLE manual_component IS 'Catálogo manual persistente de componente
 COMMENT ON COLUMN manual_component.identity_hash IS 'SHA-256 de la identidad normalizada del componente manual: purl, cpe o name@version. Evita duplicados aunque haya campos NULL.';
 COMMENT ON COLUMN manual_component.enabled IS 'Si es false, el componente permanece en el catálogo pero no se exporta al manual-manifest.';
 COMMENT ON COLUMN manual_component.notes   IS 'Justificación humana: evidencia de vendoring, dependencia enlazada estáticamente, documentación del proveedor, etc.';
+
+-- ============================================================
+-- security_control_manual_assessment
+-- ============================================================
+CREATE TABLE security_control_manual_assessment (
+    id                UUID                    PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id        UUID                    NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+    catalog_version   VARCHAR(40)             NOT NULL,
+    control_id        VARCHAR(40)             NOT NULL,
+    status            security_control_status NOT NULL DEFAULT 'not_evaluated',
+    reviewer_comment  TEXT,
+    reviewed_by       VARCHAR(160),
+    reviewed_at       TIMESTAMPTZ             NOT NULL DEFAULT now(),
+    created_at        TIMESTAMPTZ             NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ             NOT NULL DEFAULT now(),
+
+    CONSTRAINT uq_security_control_manual_assessment
+        UNIQUE (project_id, catalog_version, control_id)
+);
+
+COMMENT ON TABLE security_control_manual_assessment IS 'Evaluación persistente, por proyecto, de controles de seguridad manuales. No almacena estados derivados de controles automáticos para evitar stale data.';
+COMMENT ON COLUMN security_control_manual_assessment.catalog_version IS 'Versión del catálogo de controles contra la que se realizó la evaluación manual.';
+COMMENT ON COLUMN security_control_manual_assessment.control_id IS 'Identificador estable del control manual del catálogo, por ejemplo CTL-GOV-01.';
+COMMENT ON COLUMN security_control_manual_assessment.status IS 'Estado asignado por el auditor: fulfilled, partial, not_fulfilled, not_evaluated o not_applicable.';
 
 -- ============================================================
 -- vulnerability
@@ -627,6 +659,9 @@ CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
 
 -- finding_triage
 CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);
+
+-- security_control_manual_assessment
+CREATE INDEX idx_scma_project_catalog ON security_control_manual_assessment (project_id, catalog_version);
 
 -- compliance_finding
 CREATE INDEX idx_cf_tool_run  ON compliance_finding (tool_run_id);

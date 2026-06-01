@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import unicodedata
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 if TYPE_CHECKING:
     from app.repositories.sca_repository import ScaRepository
@@ -13,6 +14,8 @@ if TYPE_CHECKING:
 
 REPORTS_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = REPORTS_DIR / "templates"
+REPORT_TIMEZONE = ZoneInfo("Europe/Madrid")
+REPORT_TIMEZONE_LABEL = "Europe/Madrid"
 
 SEVERITY_ORDER = {
     "critical": 0,
@@ -49,11 +52,21 @@ def build_report_filename(
     report_code: str,
     generated_at: datetime | None = None,
 ) -> str:
-    generated_at = generated_at or datetime.now(UTC)
+    generated_at = to_report_timezone(generated_at or now_report_datetime())
     project_name = safe_filename_part(execution.get("project_name") or "Proyecto")
     build_number = safe_filename_part(execution.get("build_number") or "NA")
     report_date = generated_at.strftime("%Y%m%d")
     return f"{project_name}_{report_code}_{build_number}_{report_date}.pdf"
+
+
+def now_report_datetime() -> datetime:
+    return datetime.now(REPORT_TIMEZONE)
+
+
+def to_report_timezone(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(REPORT_TIMEZONE)
 
 
 def build_report_reference(execution: dict[str, Any], report_code: str) -> str:
@@ -390,6 +403,7 @@ def format_date(value: Any) -> str:
     if value is None:
         return "N/A"
     if isinstance(value, datetime):
+        value = to_report_timezone(value)
         return value.strftime("%d/%m/%Y")
     return str(value)
 
@@ -398,6 +412,7 @@ def format_datetime(value: Any) -> str:
     if value is None:
         return "N/A"
     if isinstance(value, datetime):
+        value = to_report_timezone(value)
         return value.strftime("%d/%m/%Y %H:%M")
     return str(value)
 

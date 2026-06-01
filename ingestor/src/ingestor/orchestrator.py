@@ -38,7 +38,7 @@ from .parsers.coverity import parse_coverity_compliance, parse_coverity_sast
 from .parsers.cyclonedx import parse_cyclonedx_components
 from .parsers.cyclonedx_vex import parse_cyclonedx_vex
 from .parsers.emba import parse_f50_aggregator
-from .parsers.fuzzing import parse_libfuzzer
+from .parsers.fuzzing import detect_libfuzzer_sanitizers, parse_libfuzzer
 from .parsers.gitleaks import parse_gitleaks
 from .parsers.grype import parse_grype
 from .parsers.owaspdc import parse_owasp_dependency_check
@@ -452,6 +452,12 @@ def _parse_fuzzing(ctx: ParseContext) -> None:
     parsed_fuzzing_results, parsed_crashes = parse_libfuzzer(fuzzing_root)
     if parsed_fuzzing_results:
         ctx.ensure_tool(RunKeys.LIBFUZZER)
+        sanitizers = detect_libfuzzer_sanitizers(fuzzing_root)
+        if sanitizers:
+            ctx.append_command_summary_detail(
+                RunKeys.LIBFUZZER,
+                f"sanitizers={','.join(sanitizers)}",
+            )
         ctx.fuzzing_results.extend([replace(r, run_key=RunKeys.LIBFUZZER) for r in parsed_fuzzing_results])
         ctx.fuzzing_crashes.extend(parsed_crashes)
         for harness in fuzzing_root.iterdir() if fuzzing_root.exists() else []:
