@@ -37,6 +37,8 @@ def create_analysis_execution(
     execution_type: str,
     pipeline_id: Optional[str],
     build_number: Optional[int],
+    source_pipeline_id: Optional[str],
+    source_build_number: Optional[int],
     branch: Optional[str],
     commit_sha: Optional[str],
     status: str,
@@ -52,6 +54,8 @@ def create_analysis_execution(
             execution_type,
             pipeline_id,
             build_number,
+            source_pipeline_id,
+            source_build_number,
             branch,
             commit_sha,
             started_at,
@@ -59,7 +63,7 @@ def create_analysis_execution(
             trigger_type,
             notes
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -68,6 +72,8 @@ def create_analysis_execution(
             execution_type,
             pipeline_id,
             build_number,
+            source_pipeline_id,
+            source_build_number,
             branch,
             commit_sha,
             started_at,
@@ -77,6 +83,109 @@ def create_analysis_execution(
         ),
     )
     return cursor.fetchone()[0]
+
+
+def demote_previous_execution_new_findings(
+    cursor,
+    project_id: str,
+    current_execution_id: str,
+) -> None:
+    cursor.execute(
+        """
+        WITH previous_execution AS (
+            SELECT id
+            FROM analysis_execution
+            WHERE project_id = %s
+              AND id <> %s
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+        )
+        UPDATE sca_finding finding
+        SET status = 'unreviewed'
+        FROM tool_run run, previous_execution previous
+        WHERE finding.tool_run_id = run.id
+          AND run.execution_id = previous.id
+          AND finding.status = 'new'
+        """,
+        (project_id, current_execution_id),
+    )
+    cursor.execute(
+        """
+        WITH previous_execution AS (
+            SELECT id
+            FROM analysis_execution
+            WHERE project_id = %s
+              AND id <> %s
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+        )
+        UPDATE sast_finding finding
+        SET status = 'unreviewed'
+        FROM tool_run run, previous_execution previous
+        WHERE finding.tool_run_id = run.id
+          AND run.execution_id = previous.id
+          AND finding.status = 'new'
+        """,
+        (project_id, current_execution_id),
+    )
+    cursor.execute(
+        """
+        WITH previous_execution AS (
+            SELECT id
+            FROM analysis_execution
+            WHERE project_id = %s
+              AND id <> %s
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+        )
+        UPDATE secret_finding finding
+        SET status = 'unreviewed'
+        FROM tool_run run, previous_execution previous
+        WHERE finding.tool_run_id = run.id
+          AND run.execution_id = previous.id
+          AND finding.status = 'new'
+        """,
+        (project_id, current_execution_id),
+    )
+    cursor.execute(
+        """
+        WITH previous_execution AS (
+            SELECT id
+            FROM analysis_execution
+            WHERE project_id = %s
+              AND id <> %s
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+        )
+        UPDATE compliance_finding finding
+        SET status = 'unreviewed'
+        FROM tool_run run, previous_execution previous
+        WHERE finding.tool_run_id = run.id
+          AND run.execution_id = previous.id
+          AND finding.status = 'new'
+        """,
+        (project_id, current_execution_id),
+    )
+    cursor.execute(
+        """
+        WITH previous_execution AS (
+            SELECT id
+            FROM analysis_execution
+            WHERE project_id = %s
+              AND id <> %s
+            ORDER BY started_at DESC, id DESC
+            LIMIT 1
+        )
+        UPDATE fuzzing_crash crash
+        SET status = 'unreviewed'
+        FROM fuzzing_result result, tool_run run, previous_execution previous
+        WHERE crash.fuzzing_result_id = result.id
+          AND result.tool_run_id = run.id
+          AND run.execution_id = previous.id
+          AND crash.status = 'new'
+        """,
+        (project_id, current_execution_id),
+    )
 
 
 def update_analysis_execution_status(

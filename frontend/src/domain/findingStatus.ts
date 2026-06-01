@@ -2,12 +2,11 @@ import type { FindingStatus } from "../types/api";
 
 export const findingStatusLabels: Record<FindingStatus, string> = {
   new: "Nuevo",
+  unreviewed: "No revisado",
   confirmed: "Confirmado",
-  false_positive: "Falso Positivo",
-  accepted_risk: "Riesgo Aceptado",
-  mitigated: "Mitigado",
+  false_positive: "Falso positivo",
+  accepted_risk: "Riesgo aceptado",
   fixed: "Corregido",
-  ignored: "Ignorado",
 };
 
 export function formatFindingStatus(status: string): string {

@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import and_, func, literal, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql import Select
 
@@ -14,7 +14,6 @@ from app.db.models import (
     ToolRun,
 )
 from app.repositories.finding_triage_repository import (
-    DEFAULT_TRIAGE_STATUS,
     FINDING_TYPE_SAST,
     FindingTriageRepository,
 )
@@ -86,6 +85,43 @@ class SastRepository:
             for finding_id in paged_ids
         ], total
 
+    def list_all_findings(self, execution_id: UUID) -> list[dict]:
+        execution = self.db.get(AnalysisExecution, execution_id)
+        if execution is None:
+            raise EntityNotFoundError("analysis_execution", str(execution_id))
+
+        finding_ids = list(self.db.scalars(self._build_id_statement(execution_id=execution_id)).all())
+        if not finding_ids:
+            return []
+
+        findings_statement = (
+            select(SastFinding)
+            .options(
+                joinedload(SastFinding.tool_run).joinedload(ToolRun.execution),
+                selectinload(SastFinding.locations),
+            )
+            .where(SastFinding.id.in_(finding_ids))
+        )
+        findings_by_id = {
+            finding.id: finding for finding in self.db.scalars(findings_statement).unique().all()
+        }
+        triage_by_fingerprint = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=execution.project_id,
+            finding_type=FINDING_TYPE_SAST,
+            fingerprints=[
+                findings_by_id[finding_id].fingerprint
+                for finding_id in finding_ids
+                if findings_by_id[finding_id].fingerprint is not None
+            ],
+        )
+        return [
+            self._to_item(
+                findings_by_id[finding_id],
+                triage_by_fingerprint.get(findings_by_id[finding_id].fingerprint or ""),
+            )
+            for finding_id in finding_ids
+        ]
+
     def update_triage(
         self,
         finding_id: UUID,
@@ -136,7 +172,7 @@ class SastRepository:
                 AnalysisExecution.project_id == project_id,
                 SastFinding.fingerprint == finding.fingerprint,
             )
-            .order_by(AnalysisExecution.started_at, SastFinding.id)
+            .order_by(AnalysisExecution.started_at.desc(), SastFinding.id.desc())
         )
         items = self.db.scalars(statement).unique().all()
         return [self._to_history_item(item, triage) for item in items]
@@ -151,10 +187,7 @@ class SastRepository:
         file_path: str | None = None,
         status: str | None = None,
     ) -> Select:
-        triage_status = func.coalesce(
-            FindingTriage.status,
-            literal(DEFAULT_TRIAGE_STATUS, type_=FindingTriage.status.type),
-        )
+        triage_status = func.coalesce(FindingTriage.status, SastFinding.status)
         filters = [ToolRun.execution_id == execution_id]
         if severity:
             filters.append(SastFinding.severity == severity)
@@ -242,7 +275,7 @@ class SastRepository:
             "cwe_ids": finding.cwe_ids,
             "fingerprint": finding.fingerprint,
             "fingerprint_algorithm": finding.fingerprint_algorithm,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "triage_comment": triage.comment if triage else None,
             "reviewed_by": triage.reviewed_by if triage else None,
             "reviewed_at": triage.reviewed_at if triage else None,
@@ -275,7 +308,7 @@ class SastRepository:
             "branch": execution.branch,
             "commit_sha": execution.commit_sha,
             "started_at": execution.started_at,
-            "status": triage.status if triage else DEFAULT_TRIAGE_STATUS,
+            "status": triage.status if triage else finding.status,
             "file_path": primary_location.file_path if primary_location else None,
             "start_line": primary_location.start_line if primary_location else None,
         }

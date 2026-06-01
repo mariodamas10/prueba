@@ -20,28 +20,22 @@
 }
 
 .toolbarPanel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+}
+
+.toolbarTitle {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-}
-
-.toolbarPanel strong,
-.toolbarPanel span {
-  display: block;
-}
-
-.toolbarPanel span {
-  color: var(--fg-muted);
-  font-size: 12px;
+  gap: 7px;
+  grid-column: 1 / -1;
+  color: var(--fg-2);
 }
 
 .toolbarActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: contents;
 }
 
 .search,
@@ -66,17 +60,13 @@
 .search input,
 .filterField input,
 .filterField select {
-  width: 170px;
-  height: 32px;
-  padding: 0 10px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
   color: var(--fg);
   background: var(--surface-2);
   border: 1px solid var(--border-2);
   border-radius: var(--radius);
-}
-
-.filterField select {
-  appearance: none;
 }
 
 .search input:focus,
@@ -86,12 +76,19 @@
   outline: 2px solid rgba(118, 170, 255, .18);
 }
 
+.filterField input:disabled,
+.filterField select:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
 .iconButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 32px;
+  align-self: end;
+  min-height: 30px;
   padding: 0 11px;
   color: var(--fg-2);
   background: var(--surface-2);
@@ -207,13 +204,17 @@
   }
 }
 
+@media (max-width: 1280px) {
+  .toolbarPanel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .toolbarPanel {
-    align-items: flex-start;
-    flex-direction: column;
+    grid-template-columns: 1fr;
   }
 
-  .toolbarActions,
   .search,
   .search input,
   .filterField,

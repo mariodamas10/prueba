@@ -24,12 +24,18 @@ EXECUTION_STATUSES = (
 )
 FINDING_STATUSES = (
     "new",
+    "unreviewed",
     "confirmed",
     "false_positive",
     "accepted_risk",
-    "mitigated",
     "fixed",
-    "ignored",
+)
+SECURITY_CONTROL_STATUSES = (
+    "fulfilled",
+    "partial",
+    "not_fulfilled",
+    "not_evaluated",
+    "not_applicable",
 )
 REVIEW_STATUSES = ("auto_accepted", "needs_review", "reviewed", "rejected")
 ARTIFACT_TYPES = (
@@ -46,8 +52,8 @@ ARTIFACT_TYPES = (
     "emba_report",
     "other",
 )
-DETECTION_PHASES = ("source", "sbom", "vendoring", "binary", "firmware", "runtime", "unknown")
-SOURCE_TYPES = ("syft_sbom", "emba_sbom", "vendor_manifest", "manual_review", "external", "other")
+DETECTION_PHASES = ("source", "sbom", "vendoring", "firmware", "unknown")
+SOURCE_TYPES = ("syft_sbom", "emba_sbom", "manual_manifest", "manual_review", "external", "other")
 COMPONENT_ROLES = (
     "product_dependency",
     "optional_dependency",
@@ -55,7 +61,6 @@ COMPONENT_ROLES = (
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 )
 PLATFORM_TYPES = ("linux_embedded", "bare_metal", "rtos", "firmware_like", "other")
@@ -66,6 +71,11 @@ SEVERITY_LEVELS = ("critical", "high", "medium", "low", "info", "negligible", "u
 execution_type_enum = ENUM(*EXECUTION_TYPES, name="execution_type", create_type=False)
 execution_status_enum = ENUM(*EXECUTION_STATUSES, name="execution_status", create_type=False)
 finding_status_enum = ENUM(*FINDING_STATUSES, name="finding_status", create_type=False)
+security_control_status_enum = ENUM(
+    *SECURITY_CONTROL_STATUSES,
+    name="security_control_status",
+    create_type=False,
+)
 review_status_enum = ENUM(*REVIEW_STATUSES, name="review_status", create_type=False)
 artifact_type_enum = ENUM(*ARTIFACT_TYPES, name="artifact_type", create_type=False)
 detection_phase_enum = ENUM(*DETECTION_PHASES, name="detection_phase", create_type=False)
@@ -93,6 +103,10 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(nullable=False)
 
     executions: Mapped[list[AnalysisExecution]] = relationship(back_populates="project")
+    manual_components: Mapped[list[ManualComponent]] = relationship(back_populates="project")
+    security_control_assessments: Mapped[list[SecurityControlManualAssessment]] = relationship(
+        back_populates="project"
+    )
 
 
 class VulnerabilityBundle(Base):
@@ -131,6 +145,8 @@ class AnalysisExecution(Base):
     execution_type: Mapped[str] = mapped_column(execution_type_enum, nullable=False)
     pipeline_id: Mapped[str | None] = mapped_column(String(120))
     build_number: Mapped[int | None] = mapped_column(Integer)
+    source_pipeline_id: Mapped[str | None] = mapped_column(String(120))
+    source_build_number: Mapped[int | None] = mapped_column(Integer)
     branch: Mapped[str | None] = mapped_column(String(160))
     commit_sha: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime] = mapped_column(nullable=False)
@@ -167,6 +183,7 @@ class ToolRun(Base):
     artifacts: Mapped[list[Artifact]] = relationship(back_populates="tool_run")
     sast_findings: Mapped[list[SastFinding]] = relationship(back_populates="tool_run")
     sca_findings: Mapped[list[ScaFinding]] = relationship(back_populates="tool_run")
+    secret_findings: Mapped[list[SecretFinding]] = relationship(back_populates="tool_run")
 
 
 class Artifact(Base):
@@ -244,6 +261,64 @@ class ComponentSourceEvidence(Base):
     component: Mapped[ProductComponent] = relationship(back_populates="source_evidence")
 
 
+class ManualComponent(Base):
+    __tablename__ = "manual_component"
+    __table_args__ = (
+        UniqueConstraint("project_id", "identity_hash", name="uq_manual_component_project_identity_hash"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(String(220), nullable=False)
+    version: Mapped[str | None] = mapped_column(String(120))
+    purl: Mapped[str | None] = mapped_column(Text)
+    cpe: Mapped[str | None] = mapped_column(Text)
+    identity_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    component_role: Mapped[str] = mapped_column(component_role_enum, nullable=False)
+    included_in_product_build: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    included_in_runtime_artifact: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(160))
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="manual_components")
+
+
+class SecurityControlManualAssessment(Base):
+    __tablename__ = "security_control_manual_assessment"
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "catalog_version",
+            "control_id",
+            name="uq_security_control_manual_assessment",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    catalog_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    control_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(security_control_status_enum, nullable=False)
+    reviewer_comment: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(160))
+    reviewed_at: Mapped[datetime] = mapped_column(nullable=False)
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(nullable=False)
+
+    project: Mapped[Project] = relationship(back_populates="security_control_assessments")
+
+
 class Vulnerability(Base):
     __tablename__ = "vulnerability"
     __table_args__ = (UniqueConstraint("source", "vulnerability_id", name="uq_vulnerability"),)
@@ -254,6 +329,7 @@ class Vulnerability(Base):
     description: Mapped[str | None] = mapped_column(Text)
     base_severity: Mapped[str] = mapped_column(severity_level_enum, nullable=False)
     cvss_score: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    cvss_vector: Mapped[str | None] = mapped_column(Text)
     epss_score: Mapped[Decimal | None] = mapped_column(Numeric(7, 5))
     epss_percentile: Mapped[Decimal | None] = mapped_column(Numeric(7, 5))
     cwe_ids: Mapped[str | None] = mapped_column(Text)
@@ -293,6 +369,8 @@ class ScaFinding(Base):
     product_impact: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_available: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fix_versions: Mapped[str | None] = mapped_column(Text)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
     evidence: Mapped[str | None] = mapped_column(Text)
 
@@ -321,6 +399,7 @@ class SastFinding(Base):
     cwe_ids: Mapped[str | None] = mapped_column(Text)
     fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
     fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="sast_findings")
     locations: Mapped[list[SastFindingLocation]] = relationship(back_populates="finding")
@@ -410,8 +489,11 @@ class SecretFinding(Base):
     file_path: Mapped[str] = mapped_column(Text, nullable=False)
     start_line: Mapped[int] = mapped_column(Integer, nullable=False)
     end_line: Mapped[int | None] = mapped_column(Integer)
-    redaction_state: Mapped[str] = mapped_column(String(80), nullable=False)
+    fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
+    fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
+
+    tool_run: Mapped[ToolRun] = relationship(back_populates="secret_findings")
 
 
 class FuzzingResult(Base):

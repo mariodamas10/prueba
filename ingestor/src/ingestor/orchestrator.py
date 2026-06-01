@@ -38,7 +38,7 @@ from .parsers.coverity import parse_coverity_compliance, parse_coverity_sast
 from .parsers.cyclonedx import parse_cyclonedx_components
 from .parsers.cyclonedx_vex import parse_cyclonedx_vex
 from .parsers.emba import parse_f50_aggregator
-from .parsers.fuzzing import parse_libfuzzer
+from .parsers.fuzzing import detect_libfuzzer_sanitizers, parse_libfuzzer
 from .parsers.gitleaks import parse_gitleaks
 from .parsers.grype import parse_grype
 from .parsers.owaspdc import parse_owasp_dependency_check
@@ -49,6 +49,7 @@ from .loaders.compliance_loader import insert_compliance_finding
 from .loaders.execution_loader import (
     create_analysis_execution,
     create_tool_run,
+    demote_previous_execution_new_findings,
     get_or_create_project,
     update_analysis_execution_status,
 )
@@ -71,6 +72,7 @@ def _persistence_hooks() -> PersistenceHooks:
         get_or_create_project=get_or_create_project,
         upsert_vulnerability_bundle=upsert_vulnerability_bundle,
         create_analysis_execution=create_analysis_execution,
+        demote_previous_execution_new_findings=demote_previous_execution_new_findings,
         create_tool_run=create_tool_run,
         register_artifact=register_artifact,
         upsert_product_component=upsert_product_component,
@@ -287,16 +289,16 @@ def _parse_sca(ctx: ParseContext) -> None:
     else:
         logger.info("Missing Grype source JSON")
 
-    grype_vendor_path = ctx.results_dir / "sca" / "grype-vendor-manifest.json"
-    if grype_vendor_path.exists():
-        ctx.ensure_tool(RunKeys.GRYPE_VENDOR)
-        ctx.add_artifact(RunKeys.GRYPE_VENDOR, "json", grype_vendor_path)
-        comps, vulns, finds = parse_grype(grype_vendor_path, detection_phase="vendoring")
-        ctx.raw_components.extend([replace(c, run_key=RunKeys.GRYPE_VENDOR) for c in comps])
+    grype_manual_path = ctx.results_dir / "sca" / "grype-manual-manifest.json"
+    if grype_manual_path.exists():
+        ctx.ensure_tool(RunKeys.GRYPE_MANUAL)
+        ctx.add_artifact(RunKeys.GRYPE_MANUAL, "json", grype_manual_path)
+        comps, vulns, finds = parse_grype(grype_manual_path, detection_phase="sbom")
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.GRYPE_MANUAL) for c in comps])
         ctx.vulnerabilities.extend(vulns)
-        ctx.sca_findings.extend([replace(f, run_key=RunKeys.GRYPE_VENDOR) for f in finds])
+        ctx.sca_findings.extend([replace(f, run_key=RunKeys.GRYPE_MANUAL) for f in finds])
     else:
-        logger.info("Missing Grype vendor JSON")
+        logger.info("Missing Grype manual manifest JSON")
 
     grype_emba_path = ctx.results_dir / "sca" / "grype-emba.json"
     if ctx.execution_type == "offline_reanalysis" and grype_emba_path.exists():
@@ -339,18 +341,18 @@ def _parse_sbom_inventory(ctx: ParseContext) -> None:
     else:
         logger.info("Missing Syft SBOM")
 
-    vendor_manifest_path = ctx.results_dir / "sca" / "vendor-manifest.cdx.json"
-    if vendor_manifest_path.exists():
-        ctx.ensure_tool(RunKeys.VENDOR_MANIFEST)
-        ctx.add_artifact(RunKeys.VENDOR_MANIFEST, "sbom", vendor_manifest_path)
+    manual_manifest_path = ctx.results_dir / "sca" / "manual-manifest.cdx.json"
+    if manual_manifest_path.exists():
+        ctx.ensure_tool(RunKeys.MANUAL_MANIFEST)
+        ctx.add_artifact(RunKeys.MANUAL_MANIFEST, "sbom", manual_manifest_path)
         comps = parse_cyclonedx_components(
-            vendor_manifest_path,
-            source_type="vendor_manifest",
-            tool_name=tool_name_for(RunKeys.VENDOR_MANIFEST) or "vendor-manifest",
+            manual_manifest_path,
+            source_type="manual_manifest",
+            tool_name=tool_name_for(RunKeys.MANUAL_MANIFEST) or "manual-manifest",
         )
-        ctx.raw_components.extend([replace(c, run_key=RunKeys.VENDOR_MANIFEST) for c in comps])
+        ctx.raw_components.extend([replace(c, run_key=RunKeys.MANUAL_MANIFEST) for c in comps])
     else:
-        logger.info("Missing vendor manifest SBOM")
+        logger.info("Missing manual manifest SBOM")
 
     emba_sbom_path = ctx.results_dir / "emba" / "SBOM" / "EMBA_cyclonedx_sbom.json"
     if emba_sbom_path.exists():
@@ -450,6 +452,12 @@ def _parse_fuzzing(ctx: ParseContext) -> None:
     parsed_fuzzing_results, parsed_crashes = parse_libfuzzer(fuzzing_root)
     if parsed_fuzzing_results:
         ctx.ensure_tool(RunKeys.LIBFUZZER)
+        sanitizers = detect_libfuzzer_sanitizers(fuzzing_root)
+        if sanitizers:
+            ctx.append_command_summary_detail(
+                RunKeys.LIBFUZZER,
+                f"sanitizers={','.join(sanitizers)}",
+            )
         ctx.fuzzing_results.extend([replace(r, run_key=RunKeys.LIBFUZZER) for r in parsed_fuzzing_results])
         ctx.fuzzing_crashes.extend(parsed_crashes)
         for harness in fuzzing_root.iterdir() if fuzzing_root.exists() else []:

@@ -4,6 +4,9 @@ export type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentOverlap,
+  ManualComponentPayload,
+  ManualComponentRead,
   ComponentRead,
   ComponentRole,
   ComponentVulnerability,
@@ -29,12 +32,62 @@ export type {
   SastFindingRead,
   Severity,
   SastSummary,
+  SastSummaryBreakdownItem,
   SastSummaryMetrics,
   SastSummaryTotals,
   SastTrendPoint,
 } from "./sast";
 export type {
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
+  ScaSummaryMetrics,
+  ScaSummaryTotals,
+  ScaTrendPoint,
   VulnerabilityRead,
 } from "./sca";
+export type {
+  CveMonitorExecutionRead,
+  CveMonitorRead,
+  CveMonitorRunRead,
+  CveMonitorSummary,
+} from "./cveMonitor";
+export type {
+  SecretFindingFilters,
+  SecretFindingHistoryItem,
+  SecretFindingRead,
+  SecretSummary,
+  SecretSummaryBreakdownItem,
+  SecretSummaryTotals,
+  SecretTrendPoint,
+} from "./secrets";
+export type {
+  HardeningControlSummary,
+  HardeningFilters,
+  HardeningResultRead,
+  HardeningSummary,
+} from "./hardening";
+export type {
+  SecurityControlAssessmentInput,
+  SecurityControlAuditExportRequest,
+  SecurityControlAuditRead,
+  SecurityControlAttentionPointRead,
+  SecurityControlCategoryRead,
+  SecurityControlCriterionRead,
+  SecurityControlEvaluationEvidenceRead,
+  SecurityControlFrameworkSummaryRead,
+  SecurityControlManualAssessmentPayload,
+  SecurityControlManualAssessmentRead,
+  SecurityControlRead,
+  SecurityControlStatus,
+  SecurityControlSummaryRead,
+  SecurityControlType,
+} from "./securityControls";
+export type {
+  FuzzingCrashRead,
+  FuzzingFilters,
+  FuzzingResultRead,
+  FuzzingSummary,
+  FuzzingTrendPoint,
+} from "./fuzzing";

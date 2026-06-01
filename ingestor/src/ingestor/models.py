@@ -18,9 +18,7 @@ VALID_DETECTION_PHASES = {
     "source",
     "sbom",
     "vendoring",
-    "binary",
     "firmware",
-    "runtime",
     "unknown",
 }
 
@@ -49,7 +47,6 @@ VALID_COMPONENT_ROLES = {
     "transitive_dependency",
     "runtime_dependency",
     "build_tool",
-    "sca_validation_fixture",
     "unknown",
 }
 
@@ -143,7 +140,8 @@ class NormalizedSecretFinding:
     file_path: str
     start_line: int
     end_line: Optional[int]
-    redaction_state: str
+    fingerprint: Optional[str] = None
+    fingerprint_algorithm: Optional[str] = None
     run_key: str = ""
 
 
@@ -221,6 +219,7 @@ class NormalizedVulnerability:
     data_source_url: Optional[str] = None
     reference_urls: Optional[tuple[str, ...]] = None
     risk_score: Optional[float] = None
+    cvss_vector: Optional[str] = None
 
     def __post_init__(self) -> None:
         _validate_enum(self.base_severity, VALID_SEVERITIES, "base_severity", "NormalizedVulnerability")
@@ -238,6 +237,8 @@ class NormalizedScaFinding:
     fix_versions: Optional[str]
     evidence: Optional[str]
     source_evidence_raw_id: Optional[str] = None
+    fingerprint: Optional[str] = None
+    fingerprint_algorithm: Optional[str] = None
     run_key: str = ""
 
     def __post_init__(self) -> None:

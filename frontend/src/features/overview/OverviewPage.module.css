@@ -4,70 +4,54 @@
   gap: 16px;
 }
 
-.head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
 .eyebrow {
   color: var(--fg-muted);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
 
-.head h1 {
-  margin: 3px 0 0;
-  font-size: 21px;
-  font-weight: 650;
-}
-
-.head p {
-  max-width: 760px;
-  margin: 4px 0 0;
-  color: var(--fg-muted);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 .kpiBand {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-l);
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 12px;
-}
-
-.main,
-.side {
+.sectionHeader {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sectionHeader h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sectionHeader span {
+  color: var(--fg-muted);
+}
+
+.capGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
-.trends {
+.insights {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, .8fr) minmax(300px, .8fr);
   gap: 12px;
 }
 
 .panel {
+  min-width: 0;
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -76,7 +60,7 @@
 }
 
 .trendPanel {
-  min-height: 274px;
+  min-height: 276px;
 }
 
 .panelHead {
@@ -90,7 +74,16 @@
 .panelHead h2 {
   margin: 3px 0 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 700;
+}
+
+.panelHead > svg {
+  color: var(--fg-muted);
+}
+
+.panelMeta {
+  color: var(--fg-muted);
+  font-size: 12px;
 }
 
 .legend {
@@ -108,20 +101,17 @@
   gap: 5px;
 }
 
-.legend i,
-.feedItem i {
+.legend i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
 
-.criticalDot,
-.feedCritical i {
+.criticalDot {
   background: var(--sev-critical);
 }
 
-.highDot,
-.feedWarn i {
+.highDot {
   background: var(--sev-high);
 }
 
@@ -129,44 +119,150 @@
   background: var(--sev-medium);
 }
 
-.lowDot,
-.feedItem i {
+.lowDot {
   background: var(--sev-low);
 }
 
-.feedOk i {
-  background: var(--ok);
-}
-
-.capGrid {
+.donutGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
 }
 
-.feedItem span {
+.donut {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  background: var(--donut);
+  border-radius: 50%;
+}
+
+.donut::after {
+  position: absolute;
+  inset: 25px;
+  content: "";
+  background: var(--surface);
+  border-radius: 50%;
+}
+
+.donut strong,
+.donut span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  text-align: center;
+}
+
+.donut strong {
+  align-self: end;
+  font-size: 26px;
+}
+
+.donut span {
+  align-self: start;
   color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
-.feed {
+.donutLegend,
+.riskList {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
 }
 
-.feedItem {
-  display: grid;
-  grid-template-columns: 10px 1fr;
-  gap: 9px;
-  padding: 10px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+.donutLegend div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.feedItem strong,
-.feedItem span {
+.donutLegend span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+  color: var(--fg-2);
+}
+
+.donutLegend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.donutLegend strong,
+.riskMeta b {
+  font-family: var(--font-mono);
+}
+
+.riskItem {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.riskMeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.riskKind {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 1px 6px;
+  color: var(--fg);
+  background: rgba(118, 170, 255, .18);
+  border: 1px solid rgba(118, 170, 255, .24);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.riskMeta strong,
+.riskMeta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.riskMeta small,
+.emptyInline {
+  color: var(--fg-muted);
+}
+
+.riskMeta b {
+  font-size: 13px;
+}
+
+.riskTrack {
+  height: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.riskTrack span {
   display: block;
+  height: 100%;
+}
+
+.emptyInline {
+  margin: 0;
+  padding: 18px 0;
 }
 
 .skeleton {
@@ -177,12 +273,16 @@
 }
 
 .skeletonHeading {
-  width: 360px;
-  height: 58px;
+  width: 320px;
+  height: 24px;
 }
 
 .skeletonMetric {
   height: 104px;
+}
+
+.skeletonCard {
+  height: 230px;
 }
 
 .skeletonPanel {
@@ -194,29 +294,46 @@
   100% { background-position: -220% 50%; }
 }
 
-@media (max-width: 1280px) {
-  .capGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 1400px) {
+  .kpiBand {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .kpiBand {
+  .capGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .insights {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr);
+  }
+
+  .insights .panel:last-child {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 920px) {
-  .head {
-    align-items: flex-start;
-    flex-direction: column;
+@media (max-width: 980px) {
+  .capGrid,
+  .insights {
+    grid-template-columns: 1fr;
   }
 
-  .layout,
-  .trends {
+  .insights .panel:last-child {
+    grid-column: auto;
+  }
+
+  .sectionHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .donutGrid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .kpiBand,
   .capGrid {
     grid-template-columns: 1fr;

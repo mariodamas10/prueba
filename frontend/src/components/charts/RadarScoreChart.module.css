@@ -1,0 +1,53 @@
+.chart {
+  display: grid;
+  place-items: center;
+  min-height: min(var(--radar-size), 450px);
+  padding: 10px 0 4px;
+}
+
+.chart svg {
+  width: min(100%, var(--radar-size));
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ring {
+  fill: transparent;
+  stroke: rgba(118, 170, 255, .1);
+  stroke-dasharray: 2 4;
+  stroke-width: 1;
+}
+
+.axis {
+  stroke: rgba(118, 170, 255, .09);
+  stroke-width: 1;
+}
+
+.area {
+  fill: rgba(118, 170, 255, .18);
+  stroke: none;
+}
+
+.line {
+  fill: none;
+  stroke: #76AAFF;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.dot {
+  fill: #76AAFF;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.label {
+  fill: #CFE0FF;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: rgba(11, 14, 19, .78);
+  stroke-width: 3px;
+}

@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
+from ..component_identifiers import first_cpe, first_purl
 from ..filesystem import read_json
 from ..models import NormalizedScaFinding, NormalizedVulnerability, RawComponent
 from ..severity import map_severity
@@ -30,7 +31,9 @@ def parse_grype(
         vuln_id = vuln.get("id") or vuln.get("ID") or "unknown"
         source = _normalize_source(vuln.get("dataSource") or vuln.get("source"))
         description = vuln.get("description")
-        cvss_score = _extract_cvss_score(vuln.get("cvss"))
+        cvss = vuln.get("cvss")
+        cvss_score = _extract_cvss_score(cvss)
+        cvss_vector = _extract_cvss_vector(cvss)
         epss_score, epss_percentile = _extract_epss(vuln.get("epss"))
         severity = map_severity(vuln.get("severity") or cvss_score)
         cwe_ids = _join_list(vuln.get("cweIds")) or _join_cwes(vuln.get("cwes"))
@@ -49,6 +52,7 @@ def parse_grype(
                 data_source_url=_optional_str(vuln.get("dataSource")),
                 reference_urls=reference_urls,
                 risk_score=_to_float(vuln.get("risk")),
+                cvss_vector=cvss_vector,
             )
         )
 
@@ -61,8 +65,8 @@ def parse_grype(
                 raw_id=raw_id,
                 name=artifact.get("name"),
                 version=artifact.get("version"),
-                purl=artifact.get("purl"),
-                cpe=_first_cpe(artifact.get("cpe")),
+                purl=first_purl(artifact.get("purl")),
+                cpe=_artifact_cpe(artifact),
                 bom_ref=None,
                 source_type="external",
                 tool_name=tool_name,
@@ -124,6 +128,24 @@ def _extract_cvss_score(value: Any) -> Optional[float]:
         score = value.get("baseScore")
         if isinstance(score, (int, float)):
             return float(score)
+    return None
+
+
+def _extract_cvss_vector(value: Any) -> Optional[str]:
+    if not value:
+        return None
+    if isinstance(value, list):
+        for entry in value:
+            vector = _extract_cvss_vector(entry)
+            if vector is not None:
+                return vector
+    if isinstance(value, dict):
+        vector = _optional_str(value.get("vector"))
+        if vector:
+            return vector
+        metrics = value.get("cvssData")
+        if isinstance(metrics, dict):
+            return _optional_str(metrics.get("vectorString"))
     return None
 
 
@@ -201,21 +223,15 @@ def _to_float(value: Any) -> Optional[float]:
     return None
 
 
-def _first_cpe(value: Any) -> Optional[str]:
-    if isinstance(value, list):
-        for entry in value:
-            if isinstance(entry, str) and entry.strip():
-                return entry.strip()
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return None
+def _artifact_cpe(artifact: dict[str, Any]) -> Optional[str]:
+    return first_cpe(artifact.get("cpe"), artifact.get("cpes"))
 
 
 def _component_key(artifact: dict[str, Any]) -> str:
-    purl = artifact.get("purl")
-    if isinstance(purl, str) and purl.strip():
-        return f"purl:{purl.strip().lower()}"
+    purl = first_purl(artifact.get("purl"))
+    if purl:
+        return f"purl:{purl.lower()}"
     name = (artifact.get("name") or "unknown").strip().lower()
     version = (artifact.get("version") or "").strip().lower()
-    cpe = _first_cpe(artifact.get("cpe")) or ""
+    cpe = _artifact_cpe(artifact) or ""
     return f"name:{name}|version:{version}|cpe:{cpe.lower()}"

@@ -1,21 +1,24 @@
-import { FileCode2, ScanLine } from "lucide-react";
+import { Download, FileCode2, ScanLine } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { SeverityPill } from "../../components/ui/SeverityPill";
+import { buildFixedFindingsKpi } from "../../domain/findingMetricsKpis";
 import type { Page, SastFindingFilters, SastFindingRead, SastSummary } from "../../types/api";
 import { formatNumber } from "../../utils/format";
 import { severityOrder } from "../../utils/severity";
-import { getTopCwes, getTopFiles } from "./lib/sastSelectors";
 import { SastFilters } from "./SastFilters";
 import { SastFindingsTable } from "./SastFindingsTable";
 import { SastTrendChart } from "./SastTrendChart";
 import styles from "./SastPage.module.css";
 
 interface SastDashboardProps {
+  exportDisabled?: boolean;
+  exportLoading?: boolean;
   filters: SastFindingFilters;
   findingsLoading: boolean;
   findingsPage: Page<SastFindingRead> | null;
+  onExportReport?: () => void;
   onFindingClick: (finding: SastFindingRead) => void;
   onFiltersChange: (filters: SastFindingFilters) => void;
   onFiltersReset: () => void;
@@ -24,9 +27,12 @@ interface SastDashboardProps {
 }
 
 export function SastDashboard({
+  exportDisabled = false,
+  exportLoading = false,
   filters,
   findingsLoading,
   findingsPage,
+  onExportReport,
   onFindingClick,
   onFiltersChange,
   onFiltersReset,
@@ -36,7 +42,6 @@ export function SastDashboard({
   const severityCounts = summary?.by_severity || {};
   const sastMetrics = summary?.metrics;
   const sastTrend = summary?.trend || [];
-  const findings = findingsPage?.items || [];
   const totalSastFindings = summary?.totals.findings || 0;
 
   return (
@@ -46,11 +51,25 @@ export function SastDashboard({
         title="SAST"
         subtitle="Análisis estático de código C/C++ con trazabilidad a regla, CWE, archivo y estado de triage."
         tools={[]}
+        actions={
+          onExportReport ? (
+            <button
+              className={styles.reportButton}
+              disabled={exportDisabled || exportLoading}
+              onClick={onExportReport}
+              type="button"
+            >
+              <Download size={15} aria-hidden="true" />
+              {exportLoading ? "Generando" : "Exportar PDF"}
+            </button>
+          ) : null
+        }
         kpis={[
           { label: "Hallazgos", value: formatNumber(totalSastFindings) },
           { label: "Críticos", value: severityCounts.critical || 0, color: "var(--sev-critical)" },
           { label: "Altos", value: severityCounts.high || 0, color: "var(--sev-high)" },
           { label: "Nuevos vs anterior", value: `+${sastMetrics?.new || 0}`, color: "var(--sev-medium)" },
+          buildFixedFindingsKpi(sastMetrics, "SAST"),
           { label: "Persistentes", value: formatNumber(sastMetrics?.persistent || 0) },
         ]}
       />
@@ -102,7 +121,7 @@ export function SastDashboard({
                 </div>
                 <FileCode2 size={17} aria-hidden="true" />
               </div>
-              <BarList items={getTopCwes(findings)} />
+              <BarList items={summary?.top_cwes || []} />
             </article>
 
             <article className={styles.sidePanel}>
@@ -112,7 +131,7 @@ export function SastDashboard({
                   <h2>Distribución por archivo</h2>
                 </div>
               </div>
-              <BarList items={getTopFiles(findings)} />
+              <BarList items={summary?.top_files || []} />
             </article>
 
             <article className={styles.sidePanel}>

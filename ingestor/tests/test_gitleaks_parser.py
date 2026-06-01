@@ -8,5 +8,7 @@ def test_gitleaks_parser(fixtures_dir):
     findings = parse_gitleaks(path)
     assert len(findings) == 1
     finding = findings[0]
-    assert finding.redaction_state == "redacted"
     assert finding.detector == "generic-api-key"
+    assert finding.fingerprint is not None
+    assert len(finding.fingerprint) == 64
+    assert finding.fingerprint_algorithm == "secret-native-v1:gitleaks:Fingerprint"

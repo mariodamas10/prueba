@@ -8,7 +8,6 @@ export type ComponentRole =
   | "transitive_dependency"
   | "runtime_dependency"
   | "build_tool"
-  | "sca_validation_fixture"
   | "unknown";
 
 export type ReviewStatus = "auto_accepted" | "needs_review" | "reviewed" | "rejected";
@@ -75,4 +74,45 @@ export interface ComponentInventoryItem {
   max_severity: Severity | null;
   fix_versions: string[];
   vulnerabilities: ComponentVulnerability[];
+}
+
+export interface ManualComponentRead {
+  id: UUID;
+  project_id: UUID;
+  name: string;
+  version: string | null;
+  purl: string | null;
+  cpe: string | null;
+  component_role: ComponentRole;
+  included_in_product_build: boolean;
+  included_in_runtime_artifact: boolean;
+  notes: string | null;
+  enabled: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ManualComponentPayload {
+  name: string;
+  version?: string | null;
+  purl?: string | null;
+  cpe?: string | null;
+  component_role: ComponentRole;
+  included_in_product_build: boolean;
+  included_in_runtime_artifact: boolean;
+  notes?: string | null;
+  enabled: boolean;
+  created_by?: string | null;
+}
+
+export interface ManualComponentOverlap {
+  exists: boolean;
+  match_type: "purl" | "cpe" | "name_version" | null;
+  execution_id: UUID | null;
+  component_id: UUID | null;
+  name: string | null;
+  version: string | null;
+  purl: string | null;
+  cpe: string | null;
 }

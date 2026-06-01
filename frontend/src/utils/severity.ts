@@ -1,6 +1,6 @@
 import type { Severity } from "../types/api";
 
-export const severityOrder: Severity[] = ["critical", "high", "medium", "low", "negligible"];
+export const severityOrder: Severity[] = ["critical", "high", "medium", "low", "info", "negligible"];
 
 export const severityLabels: Record<Severity, string> = {
   critical: "Crítica",

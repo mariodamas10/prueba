@@ -5,7 +5,17 @@ import {
   fallbackComponentsPage,
   fallbackComponentInventoryPage,
   fallbackComponentInventorySummary,
+  fallbackCveMonitor,
+  fallbackCveMonitorRuns,
+  fallbackHardeningPage,
+  fallbackHardeningSummary,
+  fallbackFuzzingPage,
+  fallbackFuzzingCrashPage,
+  fallbackFuzzingSummary,
   fallbackScaPage,
+  fallbackSecretPage,
+  fallbackSecretSummary,
+  fallbackSecurityControlAudit,
   fallbackProject,
   fallbackSastPage,
   fallbackSastSummary,
@@ -14,7 +24,12 @@ import type {
   ComponentFilters,
   ComponentInventoryItem,
   ComponentInventorySummary,
+  ManualComponentPayload,
+  ManualComponentOverlap,
+  ManualComponentRead,
   ComponentRead,
+  CveMonitorRead,
+  CveMonitorRunRead,
   ExecutionDetail,
   ExecutionOverview,
   FindingStatus,
@@ -22,13 +37,39 @@ import type {
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
+  ScaFindingHistoryItem,
   ScaFindingRead,
+  ScaSummary,
+  SecurityControlAuditExportRequest,
+  SecurityControlAuditRead,
+  SecurityControlManualAssessmentPayload,
+  SecurityControlManualAssessmentRead,
+  HardeningFilters,
+  HardeningResultRead,
+  HardeningSummary,
+  FuzzingFilters,
+  FuzzingCrashRead,
+  FuzzingResultRead,
+  FuzzingSummary,
+  SecretFindingFilters,
+  SecretFindingHistoryItem,
+  SecretFindingRead,
+  SecretSummary,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
   SastSummary,
 } from "../types/api";
-import { apiGet, apiPatch, type ApiQueryParams } from "./apiClient";
+import {
+  apiDelete,
+  apiDownload,
+  apiDownloadPost,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  type ApiQueryParams,
+} from "./apiClient";
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -172,6 +213,67 @@ export function listComponentInventory(
   );
 }
 
+export function listManualComponents(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead[]> {
+  return withOptionalFallback(
+    apiGet<ManualComponentRead[]>(`/projects/${projectId}/manual-components`, { signal: options.signal }),
+    [],
+  );
+}
+
+export function createManualComponent(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPost<ManualComponentRead>(`/projects/${projectId}/manual-components`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function checkManualComponentOverlap(
+  projectId: string,
+  payload: ManualComponentPayload,
+  options: RequestOptions = {},
+): Promise<ManualComponentOverlap> {
+  return withOptionalFallback(
+    apiPost<ManualComponentOverlap>(`/projects/${projectId}/manual-components/overlap`, payload, {
+      signal: options.signal,
+    }),
+    {
+      exists: false,
+      match_type: null,
+      execution_id: null,
+      component_id: null,
+      name: null,
+      version: null,
+      purl: null,
+      cpe: null,
+    },
+  );
+}
+
+export function updateManualComponent(
+  projectId: string,
+  componentId: string,
+  payload: Partial<ManualComponentPayload>,
+  options: RequestOptions = {},
+): Promise<ManualComponentRead> {
+  return apiPatch<ManualComponentRead>(`/projects/${projectId}/manual-components/${componentId}`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function deleteManualComponent(
+  projectId: string,
+  componentId: string,
+  options: RequestOptions = {},
+): Promise<void> {
+  return apiDelete(`/projects/${projectId}/manual-components/${componentId}`, { signal: options.signal });
+}
+
 export function listScaFindings(
   executionId: string,
   filters: ScaFindingFilters,
@@ -186,6 +288,279 @@ export function listScaFindings(
       ...fallbackScaPage,
       page: filters.page || fallbackScaPage.page,
       page_size: filters.page_size || fallbackScaPage.page_size,
+    },
+  );
+}
+
+export function getLatestCveMonitor(
+  projectId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<CveMonitorRead> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRead, ScaFindingFilters & ApiQueryParams>(
+      `/projects/${projectId}/cve-monitor/latest`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackCveMonitor,
+      findings: {
+        ...fallbackCveMonitor.findings,
+        page: filters.page || fallbackCveMonitor.findings.page,
+        page_size: filters.page_size || fallbackCveMonitor.findings.page_size,
+      },
+    },
+  );
+}
+
+export function getCveMonitor(
+  projectId: string,
+  monitorExecutionId: string,
+  filters: ScaFindingFilters,
+  options: RequestOptions = {},
+): Promise<CveMonitorRead> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRead, ScaFindingFilters & ApiQueryParams>(
+      `/projects/${projectId}/cve-monitor/${monitorExecutionId}`,
+      { params: filters as ScaFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackCveMonitor,
+      monitor_execution: {
+        ...fallbackCveMonitor.monitor_execution,
+        id: monitorExecutionId || fallbackCveMonitor.monitor_execution.id,
+      },
+      findings: {
+        ...fallbackCveMonitor.findings,
+        page: filters.page || fallbackCveMonitor.findings.page,
+        page_size: filters.page_size || fallbackCveMonitor.findings.page_size,
+      },
+    },
+  );
+}
+
+export function listCveMonitorExecutions(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<CveMonitorRunRead[]> {
+  return withOptionalFallback(
+    apiGet<CveMonitorRunRead[]>(`/projects/${projectId}/cve-monitor/executions`, {
+      signal: options.signal,
+    }),
+    fallbackCveMonitorRuns,
+  );
+}
+
+export function getSecretSummary(executionId: string, options: RequestOptions = {}): Promise<SecretSummary> {
+  return withOptionalFallback(
+    apiGet<SecretSummary>(`/executions/${executionId}/secrets/summary`, { signal: options.signal }),
+    fallbackSecretSummary,
+  );
+}
+
+export function listSecretFindings(
+  executionId: string,
+  filters: SecretFindingFilters,
+  options: RequestOptions = {},
+): Promise<Page<SecretFindingRead>> {
+  return withOptionalFallback(
+    apiGet<Page<SecretFindingRead>, SecretFindingFilters & ApiQueryParams>(
+      `/executions/${executionId}/findings/secrets`,
+      { params: filters as SecretFindingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackSecretPage,
+      page: filters.page || fallbackSecretPage.page,
+      page_size: filters.page_size || fallbackSecretPage.page_size,
+    },
+  );
+}
+
+export function updateSecretFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<SecretFindingRead> {
+  return apiPatch<SecretFindingRead>(`/executions/findings/secrets/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getSecretFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<SecretFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<SecretFindingHistoryItem[]>(`/executions/findings/secrets/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function getScaSummary(executionId: string, options: RequestOptions = {}): Promise<ScaSummary> {
+  return apiGet<ScaSummary>(`/executions/${executionId}/sca/summary`, { signal: options.signal });
+}
+
+export function getScaFinding(findingId: string, options: RequestOptions = {}): Promise<ScaFindingRead> {
+  return apiGet<ScaFindingRead>(`/executions/findings/sca/${findingId}`, { signal: options.signal });
+}
+
+export function updateScaFindingTriage(
+  findingId: string,
+  payload: { status: FindingStatus; comment?: string | null; reviewed_by?: string | null },
+  options: RequestOptions = {},
+): Promise<ScaFindingRead> {
+  return apiPatch<ScaFindingRead>(`/executions/findings/sca/${findingId}/triage`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function getScaFindingHistory(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<ScaFindingHistoryItem[]> {
+  return withOptionalFallback(
+    apiGet<ScaFindingHistoryItem[]>(`/executions/findings/sca/${findingId}/history`, {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function downloadScaReport(executionId: string, options: RequestOptions = {}) {
+  return apiDownload(`/executions/${executionId}/reports/sca.pdf`, { signal: options.signal });
+}
+
+export function downloadSastReport(executionId: string, options: RequestOptions = {}) {
+  return apiDownload(`/executions/${executionId}/reports/sast.pdf`, { signal: options.signal });
+}
+
+export function downloadCveMonitorReport(
+  projectId: string,
+  monitorExecutionId?: string | null,
+  options: RequestOptions = {},
+) {
+  const path = monitorExecutionId
+    ? `/projects/${projectId}/cve-monitor/${monitorExecutionId}/report.pdf`
+    : `/projects/${projectId}/cve-monitor/latest/report.pdf`;
+  return apiDownload(path, { signal: options.signal });
+}
+
+export function getSecurityControlAudit(
+  executionId: string,
+  options: RequestOptions = {},
+): Promise<SecurityControlAuditRead> {
+  return withOptionalFallback(
+    apiGet<SecurityControlAuditRead>(`/executions/${executionId}/security-controls/audit`, {
+      signal: options.signal,
+    }),
+    {
+      ...fallbackSecurityControlAudit,
+      execution_id: executionId || fallbackSecurityControlAudit.execution_id,
+    },
+  );
+}
+
+export function downloadSecurityControlAuditReport(
+  executionId: string,
+  payload: SecurityControlAuditExportRequest,
+  options: RequestOptions = {},
+) {
+  return apiDownloadPost(`/executions/${executionId}/security-controls/audit/report.pdf`, payload, {
+    signal: options.signal,
+  });
+}
+
+export function listSecurityControlManualAssessments(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<SecurityControlManualAssessmentRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityControlManualAssessmentRead[]>(
+      `/projects/${projectId}/security-control-assessments`,
+      { signal: options.signal },
+    ),
+    [],
+  );
+}
+
+export function saveSecurityControlManualAssessments(
+  projectId: string,
+  assessments: SecurityControlManualAssessmentPayload[],
+  options: RequestOptions = {},
+): Promise<SecurityControlManualAssessmentRead[]> {
+  return apiPut<SecurityControlManualAssessmentRead[]>(
+    `/projects/${projectId}/security-control-assessments`,
+    { assessments },
+    { signal: options.signal },
+  );
+}
+
+export function getHardeningSummary(executionId: string, options: RequestOptions = {}): Promise<HardeningSummary> {
+  return withOptionalFallback(
+    apiGet<HardeningSummary>(`/executions/${executionId}/hardening/summary`, { signal: options.signal }),
+    fallbackHardeningSummary,
+  );
+}
+
+export function listHardeningResults(
+  executionId: string,
+  filters: HardeningFilters,
+  options: RequestOptions = {},
+): Promise<Page<HardeningResultRead>> {
+  return withOptionalFallback(
+    apiGet<Page<HardeningResultRead>, HardeningFilters & ApiQueryParams>(
+      `/executions/${executionId}/hardening/results`,
+      { params: filters as HardeningFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackHardeningPage,
+      page: filters.page || fallbackHardeningPage.page,
+      page_size: filters.page_size || fallbackHardeningPage.page_size,
+    },
+  );
+}
+
+export function getFuzzingSummary(executionId: string, options: RequestOptions = {}): Promise<FuzzingSummary> {
+  return withOptionalFallback(
+    apiGet<FuzzingSummary>(`/executions/${executionId}/fuzzing/summary`, { signal: options.signal }),
+    fallbackFuzzingSummary,
+  );
+}
+
+export function listFuzzingResults(
+  executionId: string,
+  filters: FuzzingFilters,
+  options: RequestOptions = {},
+): Promise<Page<FuzzingResultRead>> {
+  return withOptionalFallback(
+    apiGet<Page<FuzzingResultRead>, FuzzingFilters & ApiQueryParams>(
+      `/executions/${executionId}/fuzzing/results`,
+      { params: filters as FuzzingFilters & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackFuzzingPage,
+      page: filters.page || fallbackFuzzingPage.page,
+      page_size: filters.page_size || fallbackFuzzingPage.page_size,
+    },
+  );
+}
+
+export function listFuzzingCrashes(
+  executionId: string,
+  filters: Pick<FuzzingFilters, "page" | "page_size">,
+  options: RequestOptions = {},
+): Promise<Page<FuzzingCrashRead>> {
+  return withOptionalFallback(
+    apiGet<Page<FuzzingCrashRead>, Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams>(
+      `/executions/${executionId}/fuzzing/crashes`,
+      { params: filters as Pick<FuzzingFilters, "page" | "page_size"> & ApiQueryParams, signal: options.signal },
+    ),
+    {
+      ...fallbackFuzzingCrashPage,
+      page: filters.page || fallbackFuzzingCrashPage.page,
+      page_size: filters.page_size || fallbackFuzzingCrashPage.page_size,
     },
   );
 }

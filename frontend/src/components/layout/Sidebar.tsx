@@ -1,6 +1,4 @@
 import {
-  Bug,
-  Code2,
   FileWarning,
   KeyRound,
   LayoutDashboard,
@@ -14,26 +12,22 @@ import {
 import type { AppRoute } from "../../routes";
 import styles from "./Sidebar.module.css";
 
-type SidebarRoute = AppRoute | "ide" | "secrets" | "sbom" | "sca" | "sanitizers" | "fuzzing" | "hardening" | "monitor" | "audit";
-
 const navItems: Array<{
-  route: SidebarRoute;
+  route: AppRoute;
   label: string;
   icon: typeof LayoutDashboard;
   group: "Proyecto" | "Capacidades" | "Cumplimiento";
   enabled: boolean;
 }> = [
   { route: "overview", label: "Overview", icon: LayoutDashboard, group: "Proyecto", enabled: true },
-  { route: "ide", label: "IDE / pre-commit", icon: Code2, group: "Capacidades", enabled: false },
-  { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: false },
+  { route: "secrets", label: "Secretos", icon: KeyRound, group: "Capacidades", enabled: true },
   { route: "sast", label: "SAST", icon: ScanLine, group: "Capacidades", enabled: true },
   { route: "sbom", label: "SBOM", icon: Package, group: "Capacidades", enabled: true },
-  { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: false },
-  { route: "sanitizers", label: "Sanitizers", icon: Bug, group: "Capacidades", enabled: false },
-  { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: false },
-  { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: false },
-  { route: "monitor", label: "Monitor CVE", icon: Radar, group: "Capacidades", enabled: false },
-  { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: false },
+  { route: "sca", label: "SCA", icon: FileWarning, group: "Capacidades", enabled: true },
+  { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: true },
+  { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: true },
+  { route: "monitor", label: "Monitor CVE", icon: Radar, group: "Capacidades", enabled: true },
+  { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: true },
 ];
 
 interface SidebarProps {
@@ -63,7 +57,7 @@ export function Sidebar({ currentRoute, onNavigate }: SidebarProps) {
                 key={item.route}
                 className={currentRoute === item.route ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem}
                 disabled={!item.enabled}
-                onClick={() => item.enabled && onNavigate(item.route as AppRoute)}
+                onClick={() => item.enabled && onNavigate(item.route)}
                 type="button"
               >
                 <item.icon size={16} aria-hidden="true" />

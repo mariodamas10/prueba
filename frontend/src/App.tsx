@@ -1,12 +1,20 @@
+import { useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
+import { CveMonitorPage } from "./features/cve-monitor/CveMonitorPage";
 import { useExecutionSelection } from "./features/executions/hooks/useExecutionSelection";
+import { FuzzingPage } from "./features/fuzzing/FuzzingPage";
+import { HardeningPage } from "./features/hardening/HardeningPage";
 import { OverviewPage } from "./features/overview/OverviewPage";
+import { ScaPage } from "./features/sca/ScaPage";
+import { SecretPage } from "./features/secret-detection/SecretPage";
+import { SecurityAuditPage } from "./features/security-audit/SecurityAuditPage";
 import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
 
 export function App() {
   const { route, navigate } = useHashRoute();
+  const [pendingScaFindingId, setPendingScaFindingId] = useState<string | null>(null);
   const {
     activeExecution,
     activeProject,
@@ -29,14 +37,47 @@ export function App() {
         <OverviewPage
           execution={activeExecution}
           onNavigateSast={() => navigate("sast")}
+          onNavigateSecrets={() => navigate("secrets")}
           onNavigateSbom={() => navigate("sbom")}
+          onNavigateSca={() => navigate("sca")}
+          onNavigateFuzzing={() => navigate("fuzzing")}
+          onNavigateHardening={() => navigate("hardening")}
         />
       ) : null}
       {route === "sast" ? (
         <SastPage execution={activeExecution} />
       ) : null}
+      {route === "secrets" ? (
+        <SecretPage execution={activeExecution} />
+      ) : null}
       {route === "sbom" ? (
-        <SbomPage execution={activeExecution} />
+        <SbomPage
+          execution={activeExecution}
+          project={activeProject}
+          onScaFindingClick={(findingId) => {
+            setPendingScaFindingId(findingId);
+            navigate("sca");
+          }}
+        />
+      ) : null}
+      {route === "sca" ? (
+        <ScaPage
+          execution={activeExecution}
+          pendingFindingId={pendingScaFindingId}
+          onPendingFindingHandled={() => setPendingScaFindingId(null)}
+        />
+      ) : null}
+      {route === "fuzzing" ? (
+        <FuzzingPage execution={activeExecution} />
+      ) : null}
+      {route === "hardening" ? (
+        <HardeningPage execution={activeExecution} project={activeProject} />
+      ) : null}
+      {route === "monitor" ? (
+        <CveMonitorPage project={activeProject} />
+      ) : null}
+      {route === "audit" ? (
+        <SecurityAuditPage execution={activeExecution} project={activeProject} />
       ) : null}
     </AppShell>
   );

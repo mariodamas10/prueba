@@ -16,6 +16,8 @@ def insert_sca_finding(
     fix_available: bool,
     fix_versions: Optional[str],
     evidence: Optional[str],
+    fingerprint: Optional[str] = None,
+    fingerprint_algorithm: Optional[str] = None,
     status: str = "new",
 ) -> str:
     cursor.execute(
@@ -31,10 +33,12 @@ def insert_sca_finding(
             product_impact,
             fix_available,
             fix_versions,
+            fingerprint,
+            fingerprint_algorithm,
             status,
             evidence
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -48,6 +52,8 @@ def insert_sca_finding(
             product_impact,
             fix_available,
             fix_versions,
+            fingerprint,
+            fingerprint_algorithm,
             status,
             evidence,
         ),

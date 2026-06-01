@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
+from ..component_identifiers import first_cpe, first_purl
 from ..filesystem import read_json
 from ..models import NormalizedScaFinding, NormalizedVulnerability, RawComponent
 from ..severity import map_severity
@@ -32,8 +33,8 @@ def parse_cyclonedx_vex(
                 raw_id=raw_id,
                 name=comp.get("name"),
                 version=comp.get("version"),
-                purl=comp.get("purl"),
-                cpe=_first_cpe(comp.get("cpe")),
+                purl=first_purl(comp.get("purl")),
+                cpe=first_cpe(comp.get("cpe")),
                 bom_ref=bom_ref,
                 source_type="emba_sbom",
                 tool_name=tool_name,
@@ -116,7 +117,6 @@ def _source_url(value: Any) -> Optional[str]:
             return url.strip()
     return None
 
-
 def _extract_reference_urls(value: Any) -> Optional[tuple[str, ...]]:
     if not isinstance(value, list):
         return None
@@ -166,14 +166,4 @@ def _normalize_cwe(value: Any) -> Optional[str]:
     if isinstance(value, str):
         cleaned = value.strip()
         return cleaned.upper() if cleaned else None
-    return None
-
-
-def _first_cpe(value: Any) -> Optional[str]:
-    if isinstance(value, list):
-        for entry in value:
-            if isinstance(entry, str) and entry.strip():
-                return entry.strip()
-    if isinstance(value, str) and value.strip():
-        return value.strip()
     return None

@@ -1,4 +1,5 @@
-import { Package, RotateCcw } from "lucide-react";
+import { Filter, Package, RotateCcw } from "lucide-react";
+import type { ReactNode } from "react";
 import { BarList } from "../../components/charts/BarList";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
@@ -14,7 +15,6 @@ import { formatNumber } from "../../utils/format";
 import {
   buildSbomComponentRows,
   buildVisibleRoleDistribution,
-  formatComponentRole,
   sourceCount,
   type SbomComponentRow,
 } from "./lib/sbomSelectors";
@@ -25,21 +25,13 @@ interface SbomDashboardProps {
   componentsLoading: boolean;
   componentsPage: Page<ComponentInventoryItem> | null;
   filters: ComponentFilters;
+  inventoryMode: "automatic" | "manual";
+  manualContent?: ReactNode;
   summary: ComponentInventorySummary | null;
   onComponentClick: (component: SbomComponentRow) => void;
   onFiltersChange: (filters: ComponentFilters) => void;
+  onInventoryModeChange: (mode: "automatic" | "manual") => void;
 }
-
-const componentRoleOptions: Array<{ value: ComponentRole; label: string }> = [
-  "product_dependency",
-  "optional_dependency",
-  "dev_dependency",
-  "transitive_dependency",
-  "runtime_dependency",
-  "build_tool",
-  "sca_validation_fixture",
-  "unknown",
-].map((role) => ({ value: role as ComponentRole, label: formatComponentRole(role) }));
 
 const reviewStatusOptions: Array<{ value: ReviewStatus; label: string }> = [
   { value: "auto_accepted", label: "Auto aceptado" },
@@ -48,18 +40,32 @@ const reviewStatusOptions: Array<{ value: ReviewStatus; label: string }> = [
   { value: "rejected", label: "Rechazado" },
 ];
 
+const manualRoleOptions: Array<{ value: ComponentRole; label: string }> = [
+  { value: "product_dependency", label: "Producto" },
+  { value: "optional_dependency", label: "Opcional" },
+  { value: "dev_dependency", label: "Desarrollo" },
+  { value: "transitive_dependency", label: "Transitiva" },
+  { value: "runtime_dependency", label: "Runtime" },
+  { value: "build_tool", label: "Build tool" },
+  { value: "unknown", label: "Desconocido" },
+];
+
 export function SbomDashboard({
   componentsLoading,
   componentsPage,
   filters,
+  inventoryMode,
+  manualContent,
   summary,
   onComponentClick,
   onFiltersChange,
+  onInventoryModeChange,
 }: SbomDashboardProps) {
   const rows = buildSbomComponentRows(componentsPage?.items || []);
   const syftCount = sourceCount(summary, "syft_sbom");
   const embaCount = sourceCount(summary, "emba_sbom");
   const sourceMax = Math.max(syftCount, embaCount, 1);
+  const isManualMode = inventoryMode === "manual";
   const hasFilters = Boolean(
     filters.name ||
       filters.purl ||
@@ -93,11 +99,21 @@ export function SbomDashboard({
         left={
           <div className={styles.left}>
             <section className={styles.toolbarPanel}>
-              <div>
-                <strong>Componentes ({formatNumber(componentsPage?.total || 0)})</strong>
-                <span>Inventario consolidado por ejecución</span>
+              <div className={styles.toolbarTitle}>
+                <Filter size={16} aria-hidden="true" />
+                <strong>Filtros SBOM</strong>
               </div>
               <div className={styles.toolbarActions}>
+                <label className={styles.filterField}>
+                  <span>Origen</span>
+                  <select
+                    value={inventoryMode}
+                    onChange={(event) => onInventoryModeChange(event.target.value as "automatic" | "manual")}
+                  >
+                    <option value="automatic">Automático</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </label>
                 <label className={styles.filterField}>
                   <span>Componente</span>
                   <input
@@ -107,42 +123,42 @@ export function SbomDashboard({
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>PURL</span>
+                  <span>{isManualMode ? "PURL / CPE" : "PURL"}</span>
                   <input
-                    placeholder="pkg:..."
+                    placeholder={isManualMode ? "pkg:... o cpe:..." : "pkg:..."}
                     value={filters.purl || ""}
                     onChange={(event) => updateFilters({ ...filters, purl: event.target.value })}
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>Rol</span>
-                  <select
-                    value={filters.component_role || ""}
-                    onChange={(event) => updateFilters({
-                      ...filters,
-                      component_role: event.target.value as ComponentRole | "",
-                    })}
-                  >
-                    <option value="">Todos</option>
-                    {componentRoleOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className={styles.filterField}>
-                  <span>Revisión</span>
-                  <select
-                    value={filters.review_status || ""}
-                    onChange={(event) => updateFilters({
-                      ...filters,
-                      review_status: event.target.value as ReviewStatus | "",
-                    })}
-                  >
-                    <option value="">Todos</option>
-                    {reviewStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
+                  <span>{isManualMode ? "Rol" : "Revision"}</span>
+                  {isManualMode ? (
+                    <select
+                      value={filters.component_role || ""}
+                      onChange={(event) => updateFilters({
+                        ...filters,
+                        component_role: event.target.value as ComponentRole | "",
+                      })}
+                    >
+                      <option value="">Todos</option>
+                      {manualRoleOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <select
+                      value={filters.review_status || ""}
+                      onChange={(event) => updateFilters({
+                        ...filters,
+                        review_status: event.target.value as ReviewStatus | "",
+                      })}
+                    >
+                      <option value="">Todos</option>
+                      {reviewStatusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <button
                   className={styles.iconButton}
@@ -156,7 +172,9 @@ export function SbomDashboard({
               </div>
             </section>
 
-            {componentsLoading || !componentsPage ? (
+            {isManualMode ? (
+              manualContent
+            ) : componentsLoading || !componentsPage ? (
               <div className={styles.skeleton} />
             ) : (
               <SbomComponentsTable

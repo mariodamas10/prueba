@@ -21,6 +21,11 @@ RE_STAT_COVERAGE = re.compile(r"stat::new_units_added:\s*(\d+)", re.IGNORECASE)
 RE_STAT_RSS = re.compile(r"stat::peak_rss_mb:\s*(\d+)", re.IGNORECASE)
 RE_STAT_CORPUS = re.compile(r"stat::corpus_size:\s*(\d+)", re.IGNORECASE)
 RE_DONE_RUNS = re.compile(r"done\s+(\d+)\s+runs?\s+in\s+(\d+)\s+second", re.IGNORECASE)
+RE_SANITIZE_FLAG = re.compile(r"(?:^|[\s;])(?:-f)?sanitizers?\s*[:=]\s*([a-z0-9_,+-]+)", re.IGNORECASE)
+RE_FSANITIZE_FLAG = re.compile(r"-fsanitize=([a-z0-9_,+-]+)", re.IGNORECASE)
+RE_ASAN_OPTIONS = re.compile(r"^\s*asan_options\s*:", re.IGNORECASE | re.MULTILINE)
+RE_UBSAN_OPTIONS = re.compile(r"^\s*ubsan_options\s*:", re.IGNORECASE | re.MULTILINE)
+RE_MSAN_OPTIONS = re.compile(r"^\s*msan_options\s*:", re.IGNORECASE | re.MULTILINE)
 
 CRASH_PATTERNS = [
     re.compile(r"addresssanitizer", re.IGNORECASE),
@@ -29,6 +34,18 @@ CRASH_PATTERNS = [
     re.compile(r"sigsegv|segv", re.IGNORECASE),
     re.compile(r"sigabrt|abrt", re.IGNORECASE),
 ]
+
+SANITIZER_LABELS = {
+    "address": "address",
+    "asan": "address",
+    "addresssanitizer": "address",
+    "undefined": "undefined",
+    "ubsan": "undefined",
+    "undefinedbehaviorsanitizer": "undefined",
+    "memory": "memory",
+    "msan": "memory",
+    "memorysanitizer": "memory",
+}
 
 
 def parse_libfuzzer(
@@ -80,6 +97,46 @@ def parse_libfuzzer(
     return results, crashes
 
 
+def detect_libfuzzer_sanitizers(base_dir: Path) -> tuple[str, ...]:
+    detected: set[str] = set()
+    if not base_dir.exists() or not base_dir.is_dir():
+        return ()
+
+    for harness_dir in sorted(path for path in base_dir.iterdir() if path.is_dir()):
+        for filename in ("metadata.txt", "run.log"):
+            detected.update(_extract_configured_sanitizers(read_text(harness_dir / filename) or ""))
+
+    ordered = ("address", "undefined", "memory")
+    return tuple(sanitizer for sanitizer in ordered if sanitizer in detected)
+
+
+def _extract_configured_sanitizers(text: str) -> set[str]:
+    lowered = text.lower()
+    detected: set[str] = set()
+
+    runtime_options = (
+        (RE_ASAN_OPTIONS, "address"),
+        (RE_UBSAN_OPTIONS, "undefined"),
+        (RE_MSAN_OPTIONS, "memory"),
+    )
+    for pattern, sanitizer in runtime_options:
+        if pattern.search(text):
+            detected.add(sanitizer)
+
+    for pattern in (RE_SANITIZE_FLAG, RE_FSANITIZE_FLAG):
+        for match in pattern.finditer(lowered):
+            for token in re.split(r"[,+\s]+", match.group(1)):
+                normalized = SANITIZER_LABELS.get(token.strip())
+                if normalized:
+                    detected.add(normalized)
+
+    for token, normalized in SANITIZER_LABELS.items():
+        if token in lowered:
+            detected.add(normalized)
+
+    return detected
+
+
 def _parse_metadata(path: Path) -> dict[str, Optional[float | bool]]:
     text = read_text(path) or ""
     metrics: dict[str, Optional[float | bool]] = {}
@@ -99,6 +156,9 @@ def _parse_metadata(path: Path) -> dict[str, Optional[float | bool]]:
             metrics["peak_rss_mb"] = int(value)
         if key in {"persistent_synced", "persistent_corpus_used"}:
             metrics[key] = _parse_bool(value)
+        if key == "persistent_entries_merged":
+            merged_entries = int(value)
+            metrics["persistent_corpus_used"] = bool(metrics.get("persistent_corpus_used")) or merged_entries > 0
     return metrics
 
 

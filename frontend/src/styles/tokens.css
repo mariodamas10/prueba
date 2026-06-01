@@ -26,14 +26,16 @@
   --text-3: var(--fg-muted);
   --line: var(--border);
 
-  --sev-critical: #F06E66;
-  --sev-critical-bg: rgba(240, 110, 102, .12);
-  --sev-high: #F2A042;
-  --sev-high-bg: rgba(242, 160, 66, .12);
-  --sev-medium: #E8C454;
-  --sev-medium-bg: rgba(232, 196, 84, .12);
-  --sev-low: #7FB3D5;
-  --sev-low-bg: rgba(127, 179, 213, .12);
+  --sev-critical: #E04F4F;
+  --sev-critical-bg: rgba(224, 79, 79, .13);
+  --sev-high: #FF7043;
+  --sev-high-bg: rgba(255, 112, 67, .13);
+  --sev-medium: #F0C43A;
+  --sev-medium-bg: rgba(240, 196, 58, .13);
+  --sev-low: #7BCB5A;
+  --sev-low-bg: rgba(123, 203, 90, .13);
+  --sev-info: #29A9D6;
+  --sev-info-bg: rgba(41, 169, 214, .13);
   --sev-neg: #8591A5;
   --sev-neg-bg: rgba(133, 145, 165, .12);
 
@@ -49,7 +51,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .02);
   --shadow-l: 0 10px 30px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .03);
 
-  --font-sans: 'Inter', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 

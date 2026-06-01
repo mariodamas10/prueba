@@ -1,5 +1,13 @@
-import { Bell, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
+import { formatExecutionType } from "../../features/executions/lib/executionLabels";
 import type { AppRoute } from "../../routes";
+import {
+  downloadCveMonitorReport,
+  downloadSastReport,
+  downloadScaReport,
+  downloadSecurityControlAuditReport,
+} from "../../services/devsecopsApi";
 import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
 import { formatDateTime, formatDuration, shortSha } from "../../utils/format";
 import styles from "./AppHeader.module.css";
@@ -24,6 +32,70 @@ export function AppHeader({
   selectedExecutionId,
 }: AppHeaderProps) {
   const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExportMenuOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [exportMenuOpen]);
+
+  const handleReportDownload = async (kind: "sca" | "sast" | "monitor" | "audit") => {
+    if (exportingReport) return;
+    if (kind !== "monitor" && !execution) return;
+    if (kind === "monitor" && !project) return;
+    setExportMenuOpen(false);
+    setExportingReport(kind);
+
+    try {
+      const monitorProject = project;
+      let report;
+      let fallbackName;
+      if (kind === "monitor" && monitorProject) {
+        report = await downloadCveMonitorReport(monitorProject.id);
+        fallbackName = `MONITOR_CVE_${monitorProject.name}.pdf`;
+      } else if (kind === "sca") {
+        report = await downloadScaReport(execution!.id);
+        fallbackName = `SCA_${execution!.build_number ?? execution!.id}.pdf`;
+      } else if (kind === "sast") {
+        report = await downloadSastReport(execution!.id);
+        fallbackName = `SAST_${execution!.build_number ?? execution!.id}.pdf`;
+      } else {
+        report = await downloadSecurityControlAuditReport(execution!.id, {
+          assessments: [],
+          generated_by: "DevSecOps Console",
+        });
+        fallbackName = `AUDITORIA_CONTROLES_${execution!.build_number ?? execution!.id}.pdf`;
+      }
+      saveReport(report, fallbackName);
+    } catch {
+      const labels: Record<typeof kind, string> = {
+        sca: "SCA",
+        sast: "SAST",
+        monitor: "Monitor CVE",
+        audit: "Auditoría de controles",
+      };
+      window.alert(`No se pudo generar el informe PDF de ${labels[kind]}.`);
+    } finally {
+      setExportingReport(null);
+    }
+  };
 
   return (
     <header className={styles.header}>
@@ -41,10 +113,66 @@ export function AppHeader({
             <Search size={14} aria-hidden="true" />
             Buscar
           </button>
-          <button className={`${styles.btn} ${styles.btnGhost}`} type="button">
-            <Download size={14} aria-hidden="true" />
-            Exportar
-          </button>
+          <div className={styles.exportMenu} ref={exportMenuRef}>
+            <button
+              aria-expanded={exportMenuOpen}
+              aria-haspopup="menu"
+              className={`${styles.btn} ${styles.btnGhost} ${styles.exportToggle}`}
+              disabled={exportingReport !== null}
+              onClick={() => setExportMenuOpen((open) => !open)}
+              type="button"
+            >
+              <Download size={14} aria-hidden="true" />
+              {exportingReport ? `Generando ${exportingReportLabel(exportingReport)}` : "Exportar"}
+              <ChevronDown
+                className={exportMenuOpen ? styles.chevronOpen : ""}
+                size={13}
+                aria-hidden="true"
+              />
+            </button>
+            {exportMenuOpen ? (
+              <div className={styles.exportDropdown} role="menu">
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("audit")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Resumen Ejecutivo
+                  <span>Auditoría de controles</span>
+                </button>
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("sca")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Informe SCA
+                </button>
+                <button
+                  className={styles.exportItem}
+                  disabled={!execution || exportingReport !== null}
+                  onClick={() => handleReportDownload("sast")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Informe SAST
+                </button>
+                <button
+                  className={styles.exportItem}
+                  disabled={!project || exportingReport !== null}
+                  onClick={() => handleReportDownload("monitor")}
+                  role="menuitem"
+                  type="button"
+                >
+                  Exportar Informe Monitor CVE
+                  <span>Última reevaluación</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
           <button className={styles.bell} type="button" aria-label="Notificaciones">
             <Bell size={14} aria-hidden="true" />
             <span>3</span>
@@ -74,7 +202,7 @@ export function AppHeader({
             </span>
             <span className={styles.mono}>{shortSha(execution?.commit_sha)}</span>
             <span>Build {execution?.build_number ?? "-"}</span>
-            <span>{execution?.execution_type || "-"}</span>
+            <span>{formatExecutionType(execution?.execution_type)}</span>
             <span>
               <Clock size={13} aria-hidden="true" />
               {formatDuration(execution?.started_at, execution?.finished_at)}
@@ -99,6 +227,27 @@ export function AppHeader({
   );
 }
 
+function exportingReportLabel(kind: "sca" | "sast" | "monitor" | "audit"): string {
+  const labels: Record<typeof kind, string> = {
+    sca: "SCA",
+    sast: "SAST",
+    monitor: "Monitor CVE",
+    audit: "Auditoría",
+  };
+  return labels[kind];
+}
+
+function saveReport(report: { blob: Blob; filename?: string | null }, fallbackFilename: string) {
+  const url = window.URL.createObjectURL(report.blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = report.filename || fallbackFilename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 function ExecutionSelector({
   executions,
   selectedExecutionId,
@@ -110,9 +259,9 @@ function ExecutionSelector({
 }) {
   return (
     <label className={styles.executionSelector}>
-      <span>Ejecución</span>
+      <span>Ejecución CI</span>
       <select
-        aria-label="Seleccionar ejecución"
+        aria-label="Seleccionar ejecución CI"
         disabled={executions.length === 0}
         onChange={(event) => onExecutionChange(event.target.value)}
         value={selectedExecutionId || ""}
@@ -124,6 +273,7 @@ function ExecutionSelector({
           </option>
         ))}
       </select>
+      <small>Solo ejecuciones ci_pipeline</small>
     </label>
   );
 }
@@ -155,14 +305,20 @@ function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRea
 function executionOptionLabel(execution: ProjectExecutionRead): string {
   const build = execution.build_number !== null ? `Build ${execution.build_number}` : "Build -";
   const startedAt = formatDateTime(execution.started_at);
-  return `${startedAt} | ${build} | ${execution.execution_type} | ${shortSha(execution.commit_sha)}`;
+  return `${formatExecutionType(execution.execution_type)} | ${build} | ${startedAt} | ${shortSha(execution.commit_sha)}`;
 }
 
 function routeLabel(route: AppRoute): string {
   const labels: Record<AppRoute, string> = {
     overview: "Overview",
+    secrets: "Secretos",
     sast: "SAST",
     sbom: "SBOM",
+    sca: "SCA - CVEs",
+    fuzzing: "Fuzzing",
+    hardening: "Hardening",
+    monitor: "Monitor CVE",
+    audit: "Auditoria",
   };
   return labels[route];
 }

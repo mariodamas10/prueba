@@ -91,6 +91,18 @@
   border-radius: var(--radius);
 }
 
+.clickableCve {
+  cursor: pointer;
+  transition: background .12s ease, border-color .12s ease;
+}
+
+.clickableCve:hover,
+.clickableCve:focus-visible {
+  background: rgba(118, 170, 255, .06);
+  border-color: var(--border-2);
+  outline: none;
+}
+
 .emptyCopy {
   margin: 10px 0 0;
   color: var(--fg-2);

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -14,6 +16,9 @@ from .tool_catalog import RunKeys
 
 logger = logging.getLogger(__name__)
 
+SCA_FINGERPRINT_ALGORITHM = "sca-v1:component-vulnerability-phase-match:sha256"
+_CVE_PATTERN = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class PersistenceHooks:
@@ -21,6 +26,7 @@ class PersistenceHooks:
     get_or_create_project: Callable
     upsert_vulnerability_bundle: Callable
     create_analysis_execution: Callable
+    demote_previous_execution_new_findings: Callable
     create_tool_run: Callable
     register_artifact: Callable
     upsert_product_component: Callable
@@ -81,6 +87,8 @@ def persist_execution(
         execution_type=config.execution_type,
         pipeline_id=config.pipeline_id,
         build_number=config.build_number,
+        source_pipeline_id=config.source_pipeline_id,
+        source_build_number=config.source_build_number,
         branch=config.branch,
         commit_sha=config.commit_sha,
         status="running",
@@ -125,6 +133,11 @@ def persist_execution(
         status="success",
         finished_at=datetime.now(timezone.utc),
         notes=None,
+    )
+    hooks.demote_previous_execution_new_findings(
+        cursor,
+        project_id=project_id,
+        current_execution_id=execution_id,
     )
     return execution_id
 
@@ -241,9 +254,15 @@ def _persist_vulnerabilities(
     hooks: PersistenceHooks,
 ) -> dict[str, str]:
     vulnerability_ids: dict[str, str] = {}
+    identity_ids: dict[str, str] = {}
     for vuln in parsed.vulnerabilities:
         key = f"{vuln.source}|{vuln.vulnerability_id}"
         if key in vulnerability_ids:
+            continue
+        identity_key = _vulnerability_identity_key(vuln.source, vuln.vulnerability_id)
+        existing_id = identity_ids.get(identity_key)
+        if existing_id:
+            vulnerability_ids[key] = existing_id
             continue
         vuln_id = hooks.upsert_vulnerability(
             cursor,
@@ -252,6 +271,7 @@ def _persist_vulnerabilities(
             description=vuln.description,
             base_severity=vuln.base_severity,
             cvss_score=vuln.cvss_score,
+            cvss_vector=vuln.cvss_vector,
             epss_score=vuln.epss_score,
             epss_percentile=vuln.epss_percentile,
             cwe_ids=vuln.cwe_ids,
@@ -260,7 +280,15 @@ def _persist_vulnerabilities(
             risk_score=vuln.risk_score,
         )
         vulnerability_ids[key] = vuln_id
+        identity_ids[identity_key] = vuln_id
     return vulnerability_ids
+
+
+def _vulnerability_identity_key(source: str, vulnerability_id: str) -> str:
+    cleaned_id = vulnerability_id.strip().upper()
+    if _CVE_PATTERN.fullmatch(cleaned_id):
+        return f"cve:{cleaned_id}"
+    return f"{source.strip().lower()}|{vulnerability_id.strip().lower()}"
 
 
 def _persist_sca_findings(
@@ -312,8 +340,32 @@ def _persist_sca_findings(
             product_impact=product_impact,
             fix_available=finding.fix_available,
             fix_versions=finding.fix_versions,
+            fingerprint=finding.fingerprint or sca_fingerprint(component, finding),
+            fingerprint_algorithm=finding.fingerprint_algorithm or SCA_FINGERPRINT_ALGORITHM,
             evidence=finding.evidence,
         )
+
+
+def sca_fingerprint(component: NormalizedComponent, finding: NormalizedScaFinding) -> str:
+    component_identity = (
+        component.purl
+        or component.cpe
+        or f"name:{component.name}|version:{component.version or 'unknown'}"
+    )
+    seed = "|".join(
+        [
+            "sca",
+            _fingerprint_part(finding.vulnerability_key),
+            _fingerprint_part(component_identity),
+            _fingerprint_part(finding.detection_phase),
+            _fingerprint_part(finding.match_type),
+        ]
+    )
+    return sha256(seed.encode("utf-8")).hexdigest()
+
+
+def _fingerprint_part(value: str | None) -> str:
+    return " ".join((value or "unknown").strip().lower().split())
 
 
 def _persist_sast_findings(
@@ -402,7 +454,8 @@ def _persist_secret_findings(
             file_path=finding.file_path,
             start_line=finding.start_line,
             end_line=finding.end_line,
-            redaction_state=finding.redaction_state,
+            fingerprint=finding.fingerprint,
+            fingerprint_algorithm=finding.fingerprint_algorithm,
         )
 
 
@@ -507,8 +560,6 @@ def _persist_firmware_summary(
 
 
 def resolve_product_impact(component: NormalizedComponent) -> bool:
-    if component.component_role == "sca_validation_fixture":
-        return False
     if component.component_role == "optional_dependency" and not (
         component.included_in_product_build or component.included_in_runtime_artifact
     ):
@@ -518,14 +569,14 @@ def resolve_product_impact(component: NormalizedComponent) -> bool:
 
 def preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
     run_key = (finding.run_key or "").lower()
-    if run_key.startswith(RunKeys.GRYPE_VENDOR):
-        return ["vendor_manifest"]
+    if run_key.startswith(RunKeys.GRYPE_MANUAL):
+        return ["manual_manifest"]
     if run_key.startswith(RunKeys.GRYPE_SOURCE):
         return ["syft_sbom"]
     if run_key.startswith(RunKeys.EMBA_VEX):
         return ["emba_sbom"]
     if run_key.startswith(RunKeys.OWASPDC):
-        return ["syft_sbom", "vendor_manifest", "emba_sbom"]
+        return ["syft_sbom", "manual_manifest", "emba_sbom"]
     if finding.detection_phase == "firmware":
         return ["emba_sbom"]
     return []

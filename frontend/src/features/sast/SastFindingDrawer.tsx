@@ -10,7 +10,7 @@ import type { FindingStatus, SastFindingRead } from "../../types/api";
 import { compactPath } from "../../utils/format";
 import { SastFindingEvidence } from "./SastFindingEvidence";
 import { SastFindingHistory } from "./SastFindingHistory";
-import { formatLineRange } from "./lib/sastSelectors";
+import { formatLineRange, formatSastPrecision } from "./lib/sastSelectors";
 import styles from "./SastFindingDrawer.module.css";
 
 interface SastFindingDrawerProps {
@@ -19,7 +19,7 @@ interface SastFindingDrawerProps {
   onFindingUpdate: (finding: SastFindingRead) => void;
 }
 
-type SastFindingDrawerTab = "detail" | "evidence" | "history" | "mitigation";
+type SastFindingDrawerTab = "detail" | "evidence" | "history";
 
 export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<SastFindingDrawerTab>("detail");
@@ -61,7 +61,6 @@ export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFin
         { id: "detail", label: "Detalle", count: finding.locations.length },
         { id: "evidence", label: "Evidencia" },
         { id: "history", label: "Historial" },
-        { id: "mitigation", label: "Mitigación", disabled: true },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as SastFindingDrawerTab)}
@@ -124,7 +123,7 @@ function SastFindingDetail({
           </div>
           <div>
             <dt>Precisión</dt>
-            <dd>{finding.precision || "-"}</dd>
+            <dd>{formatSastPrecision(finding.precision)}</dd>
           </div>
           <div>
             <dt>Categoria</dt>

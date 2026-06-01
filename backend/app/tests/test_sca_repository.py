@@ -39,3 +39,16 @@ def test_sca_id_query_can_filter_by_runtime_inclusion() -> None:
     )
 
     assert "product_component.included_in_runtime_artifact = true" in sql
+
+
+def test_sca_id_query_uses_persisted_fingerprint_for_triage_status() -> None:
+    sql = _compile(
+        ScaRepository._build_id_statement(
+            execution_id=EXECUTION_ID,
+            status="false_positive",
+        )
+    )
+
+    assert "LEFT OUTER JOIN finding_triage" in sql
+    assert "sca_finding.fingerprint" in sql
+    assert "coalesce(finding_triage.status, sca_finding.status)" in sql

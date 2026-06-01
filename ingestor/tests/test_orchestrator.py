@@ -13,7 +13,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from ingestor.models import ArtifactSpec, NormalizedComponent, ToolRunPlan
+from ingestor.models import ArtifactSpec, NormalizedComponent, NormalizedScaFinding, ToolRunPlan
 from datetime import datetime, timezone
 
 
@@ -58,10 +58,10 @@ def test_two_grype_runs_produce_distinct_run_keys(fixtures_dir):
     parsed = parse_results(fixtures_dir)
     run_keys = [plan.run_key for plan in parsed.tool_runs]
     assert "grype/source" in run_keys
-    assert "grype/vendor" in run_keys
+    assert "grype/manual" in run_keys
 
 
-def test_sca_finding_product_impact_false_for_fixture():
+def test_sca_finding_product_impact_false_when_component_not_in_product():
     from ingestor.orchestrator import _resolve_product_impact
 
     component = NormalizedComponent(
@@ -70,14 +70,46 @@ def test_sca_finding_product_impact_false_for_fixture():
         version="1.7.14",
         purl="pkg:generic/cjson@1.7.14",
         cpe=None,
-        component_role="sca_validation_fixture",
-        included_in_product_build=True,
-        included_in_runtime_artifact=True,
+        component_role="optional_dependency",
+        included_in_product_build=False,
+        included_in_runtime_artifact=False,
         confidence=0.6,
         review_status="needs_review",
         notes=None,
     )
     assert _resolve_product_impact(component) is False
+
+
+def test_sca_fingerprint_is_stable_for_same_component_and_cve():
+    from ingestor.execution_persistence import sca_fingerprint
+
+    component = NormalizedComponent(
+        key="purl:pkg:generic/openssl@1.1.1k",
+        name="openssl",
+        version="1.1.1k",
+        purl="pkg:generic/openssl@1.1.1k",
+        cpe=None,
+        component_role="product_dependency",
+        included_in_product_build=True,
+        included_in_runtime_artifact=True,
+        confidence=0.9,
+        review_status="auto_accepted",
+        notes=None,
+    )
+    finding = NormalizedScaFinding(
+        tool_name="grype",
+        component_raw_id="grype:0",
+        vulnerability_key="nvd|CVE-2023-0286",
+        match_type="exact-direct-match",
+        reported_severity="critical",
+        detection_phase="sbom",
+        fix_available=True,
+        fix_versions="3.0.13",
+        evidence=None,
+    )
+
+    assert sca_fingerprint(component, finding) == sca_fingerprint(component, finding)
+    assert len(sca_fingerprint(component, finding)) == 64
 
 
 def test_firmware_artifact_registered(tmp_path):
@@ -224,6 +256,47 @@ def test_tool_run_metadata_can_be_loaded_from_snapshot_parent(tmp_path):
 
     assert codeql_run.tool_version == "2.17.8"
     assert codeql_run.exit_code == 0
+
+
+def test_fuzzing_tool_run_command_summary_includes_detected_sanitizers(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    harness_dir = tmp_path / "fuzzing" / "libfuzzer" / "fuzz_packet_parser"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "metadata.txt").write_text(
+        "corpus_count: 2\n"
+        "execs_total: 1000\n"
+        "execs_per_sec: 100\n"
+        "sanitizers=address,undefined\n",
+        encoding="utf-8",
+    )
+    (harness_dir / "run.log").write_text("Done 1000 runs in 10 second(s)\n", encoding="utf-8")
+    (harness_dir / "exit_code.txt").write_text("0", encoding="utf-8")
+
+    parsed = parse_results(tmp_path)
+    libfuzzer_run = next(run for run in parsed.tool_runs if run.run_key == "libfuzzer")
+
+    assert libfuzzer_run.command_summary == "libfuzzer; sanitizers=address,undefined"
+
+
+def test_fuzzing_tool_run_command_summary_accepts_runtime_sanitizer_options(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    harness_dir = tmp_path / "fuzzing" / "libfuzzer" / "fuzz_packet_parser"
+    harness_dir.mkdir(parents=True)
+    (harness_dir / "metadata.txt").write_text("corpus_count: 2\n", encoding="utf-8")
+    (harness_dir / "run.log").write_text(
+        "ASAN_OPTIONS:     abort_on_error=1:symbolize=1:detect_leaks=0\n"
+        "UBSAN_OPTIONS:    print_stacktrace=1:halt_on_error=1\n"
+        "Done 1000 runs in 10 second(s)\n",
+        encoding="utf-8",
+    )
+    (harness_dir / "exit_code.txt").write_text("0", encoding="utf-8")
+
+    parsed = parse_results(tmp_path)
+    libfuzzer_run = next(run for run in parsed.tool_runs if run.run_key == "libfuzzer")
+
+    assert libfuzzer_run.command_summary == "libfuzzer; sanitizers=address,undefined"
 
 
 def test_coverity_sast_uses_source_root_for_relative_evidence(tmp_path):
@@ -533,6 +606,7 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     monkeypatch.setattr(orchestrator, "create_tool_run", lambda *args, **kwargs: "tool-run-id")
     monkeypatch.setattr(orchestrator, "register_artifact", lambda *args, **kwargs: f"artifact-{kwargs['logical_name']}")
     monkeypatch.setattr(orchestrator, "update_analysis_execution_status", lambda *args, **kwargs: None)
+    monkeypatch.setattr(orchestrator, "demote_previous_execution_new_findings", lambda *args, **kwargs: None)
 
     def fake_insert_firmware_analysis_result(*args, **kwargs):
         inserted_firmware.update(kwargs)

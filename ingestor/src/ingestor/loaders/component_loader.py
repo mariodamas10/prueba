@@ -26,6 +26,21 @@ def _find_existing_product_component(
         if row:
             return row[0]
 
+    if cpe:
+        cursor.execute(
+            """
+            SELECT id
+            FROM product_component
+            WHERE execution_id = %s
+              AND cpe = %s
+            LIMIT 1
+            """,
+            (execution_id, cpe),
+        )
+        row = cursor.fetchone()
+        if row:
+            return row[0]
+
     cursor.execute(
         """
         SELECT id
@@ -33,15 +48,45 @@ def _find_existing_product_component(
         WHERE execution_id = %s
           AND name = %s
           AND COALESCE(version, '') = COALESCE(%s, '')
-          AND COALESCE(cpe, '') = COALESCE(%s, '')
         LIMIT 1
         """,
-        (execution_id, name, version, cpe),
+        (execution_id, name, version),
     )
     row = cursor.fetchone()
     if row:
         return row[0]
     return None
+
+
+def _enrich_existing_product_component(
+    cursor,
+    product_component_id: str,
+    purl: Optional[str],
+    cpe: Optional[str],
+    included_in_product_build: bool,
+    included_in_runtime_artifact: bool,
+    confidence: float,
+) -> None:
+    cursor.execute(
+        """
+        UPDATE product_component
+        SET
+            purl = COALESCE(purl, %s),
+            cpe = COALESCE(cpe, %s),
+            confidence = GREATEST(confidence, %s),
+            included_in_product_build = included_in_product_build OR %s,
+            included_in_runtime_artifact = included_in_runtime_artifact OR %s
+        WHERE id = %s
+        """,
+        (
+            purl,
+            cpe,
+            confidence,
+            included_in_product_build,
+            included_in_runtime_artifact,
+            product_component_id,
+        ),
+    )
 
 
 def upsert_product_component(
@@ -68,6 +113,15 @@ def upsert_product_component(
         cpe=cpe,
     )
     if existing_id:
+        _enrich_existing_product_component(
+            cursor,
+            product_component_id=existing_id,
+            purl=purl,
+            cpe=cpe,
+            included_in_product_build=included_in_product_build,
+            included_in_runtime_artifact=included_in_runtime_artifact,
+            confidence=confidence,
+        )
         return existing_id
 
     cursor.execute(

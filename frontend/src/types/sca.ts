@@ -1,5 +1,6 @@
 import type { UUID } from "./common";
 import type { ComponentBasic } from "./component";
+import type { ExecutionType } from "./execution";
 import type { FindingStatus, Severity } from "./sast";
 
 export interface VulnerabilityRead {
@@ -8,6 +9,7 @@ export interface VulnerabilityRead {
   source: string;
   base_severity: Severity;
   cvss_score: number | null;
+  cvss_vector: string | null;
   epss_score: number | null;
   epss_percentile: number | null;
   cwe_ids: string | null;
@@ -30,7 +32,61 @@ export interface ScaFindingRead {
   fix_available: boolean;
   fix_versions: string | null;
   status: FindingStatus;
+  triage_comment: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   evidence: string | null;
+  fingerprint: string | null;
+  fingerprint_algorithm: string | null;
+}
+
+export interface ScaFindingHistoryItem {
+  finding_id: UUID;
+  execution_id: UUID;
+  execution_type: ExecutionType;
+  build_number: number | null;
+  branch: string | null;
+  commit_sha: string | null;
+  started_at: string;
+  status: FindingStatus;
+  component_name: string;
+  component_version: string | null;
+  vulnerability_id: string;
+}
+
+export interface ScaSummaryTotals {
+  findings: number;
+  active: number;
+  critical: number;
+  high: number;
+}
+
+export interface ScaSummaryMetrics {
+  new: number;
+  persistent: number;
+  fixed: number;
+  reopened: number;
+  reviewed: number;
+  false_positive: number;
+}
+
+export interface ScaTrendPoint {
+  date: string;
+  execution_id: UUID;
+  build_number: number | null;
+  total: number;
+  active: number;
+  critical: number;
+  high: number;
+  new: number;
+  fixed: number;
+}
+
+export interface ScaSummary {
+  totals: ScaSummaryTotals;
+  by_severity: Record<string, number>;
+  metrics: ScaSummaryMetrics;
+  trend: ScaTrendPoint[];
 }
 
 export interface ScaFindingFilters {
