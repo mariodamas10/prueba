@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import { formatExecutionType } from "../../features/executions/lib/executionLabels";
+import { PipelineRunDrawer } from "../../features/pipeline/PipelineRunDrawer";
 import type { AppRoute } from "../../routes";
 import {
   downloadCveMonitorReport,
@@ -34,6 +35,7 @@ export function AppHeader({
   const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
+  const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -177,9 +179,9 @@ export function AppHeader({
             <Bell size={14} aria-hidden="true" />
             <span>3</span>
           </button>
-          <button className={styles.btn} type="button">
+          <button className={styles.btn} onClick={() => setPipelineDrawerOpen(true)} type="button">
             <Play size={14} aria-hidden="true" />
-            Re-ejecutar
+            Ejecutar
           </button>
           <button className={styles.bell} type="button" aria-label="Configuración">
             <Settings size={14} aria-hidden="true" />
@@ -223,6 +225,7 @@ export function AppHeader({
       </div>
 
       <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
+      {pipelineDrawerOpen ? <PipelineRunDrawer onClose={() => setPipelineDrawerOpen(false)} /> : null}
     </header>
   );
 }

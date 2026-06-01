@@ -1,0 +1,323 @@
+import { AlertCircle, Check, Play } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Drawer } from "../../components/drawer/Drawer";
+import { useApiQuery } from "../../hooks/useApiQuery";
+import { ApiError } from "../../services/apiClient";
+import { listPipelineJobs, triggerPipelineRun } from "../../services/devsecopsApi";
+import type {
+  PipelineJobKey,
+  PipelineJobRead,
+  PipelineParameterRead,
+  PipelineRunPayloadPreview,
+  PipelineRunQueued,
+} from "../../types/api";
+import styles from "./PipelineRunDrawer.module.css";
+
+interface PipelineRunDrawerProps {
+  onClose: () => void;
+}
+
+type ParameterValueMap = Record<string, boolean | string>;
+
+const parameterGroupLabels: Record<string, string> = {
+  project: "Proyecto",
+  execution: "Ejecución",
+  ingestion: "Persistencia",
+};
+
+export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
+  const jobsState = useApiQuery((signal) => listPipelineJobs({ signal }));
+  const jobs = jobsState.data?.jobs || [];
+  const [selectedJobKey, setSelectedJobKey] = useState<PipelineJobKey | null>(null);
+  const [parameterValues, setParameterValues] = useState<ParameterValueMap>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [queuedRun, setQueuedRun] = useState<PipelineRunQueued | null>(null);
+
+  const selectedJob = useMemo(
+    () => jobs.find((job) => job.key === selectedJobKey) || jobs.find((job) => job.configured) || jobs[0] || null,
+    [jobs, selectedJobKey],
+  );
+
+  useEffect(() => {
+    if (!selectedJobKey && selectedJob) {
+      setSelectedJobKey(selectedJob.key);
+    }
+  }, [selectedJob, selectedJobKey]);
+
+  useEffect(() => {
+    if (!selectedJob) return;
+    setParameterValues(defaultParameterValues(selectedJob.parameters));
+  }, [selectedJob?.key]);
+
+  const payload = useMemo<PipelineRunPayloadPreview | null>(() => {
+    if (!selectedJob) return null;
+    return {
+      job_key: selectedJob.key,
+      parameters: buildPayloadParameters(selectedJob.parameters, parameterValues),
+    };
+  }, [parameterValues, selectedJob]);
+
+  const toolParameters = selectedJob?.parameters.filter(isToolParameter) || [];
+  const configParameters = selectedJob?.parameters.filter((parameter) => !isToolParameter(parameter)) || [];
+  const canSubmit = Boolean(payload && selectedJob?.configured && !submitting);
+
+  const updateParameter = (name: string, value: boolean | string) => {
+    setSubmitError(null);
+    setQueuedRun(null);
+    setParameterValues((current) => ({ ...current, [name]: value }));
+  };
+
+  const handleJobChange = (jobKey: PipelineJobKey) => {
+    setSubmitError(null);
+    setQueuedRun(null);
+    setSelectedJobKey(jobKey);
+  };
+
+  const handleSubmit = async () => {
+    if (!payload || !selectedJob?.configured || submitting) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    setQueuedRun(null);
+
+    try {
+      const result = await triggerPipelineRun(payload);
+      setQueuedRun(result);
+    } catch (reason) {
+      setSubmitError(errorMessage(reason));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Drawer
+      title="Ejecutar análisis"
+      subtitle={selectedJob?.jenkins_job_name || "Jenkins pendiente de configurar"}
+      icon={Play}
+      footer={
+        <div className={styles.footer}>
+          <span>{queuedRun ? "Job enviado a Jenkins." : "Payload preparado para Jenkins."}</span>
+          <div className={styles.footerActions}>
+            <button className={styles.buttonGhost} disabled={submitting} onClick={onClose} type="button">
+              Cancelar
+            </button>
+            <button
+              className={styles.button}
+              disabled={!canSubmit}
+              onClick={handleSubmit}
+              type="button"
+              title={selectedJob?.configured ? "Enviar job a Jenkins" : "Job no configurado"}
+            >
+              <Play size={14} aria-hidden="true" />
+              {submitting ? "Enviando" : "Ejecutar ahora"}
+            </button>
+          </div>
+        </div>
+      }
+      onClose={onClose}
+    >
+      {jobsState.loading ? <LoadingState /> : null}
+      {jobsState.error ? <ErrorState onRetry={jobsState.reload} /> : null}
+      {!jobsState.loading && !jobsState.error && selectedJob ? (
+        <>
+          <section className={styles.section}>
+            <span className={styles.eyebrow}>Job de Jenkins</span>
+            <div className={styles.jobGrid}>
+              {jobs.map((job) => (
+                <button
+                  aria-pressed={selectedJob.key === job.key}
+                  className={`${styles.jobCard} ${selectedJob.key === job.key ? styles.jobCardActive : ""}`}
+                  disabled={!job.configured}
+                  key={job.key}
+                  onClick={() => handleJobChange(job.key)}
+                  type="button"
+                >
+                  <span className={styles.jobTitle}>
+                    {job.configured ? <Check size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
+                    {job.label}
+                  </span>
+                  <small>{job.jenkins_job_name || "Sin nombre configurado"}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {toolParameters.length ? (
+            <section className={styles.section}>
+              <span className={styles.eyebrow}>Herramientas y estándares</span>
+              <div className={styles.checkList}>
+                {toolParameters.map((parameter) => (
+                  <BooleanParameter
+                    key={parameter.name}
+                    parameter={parameter}
+                    value={Boolean(parameterValues[parameter.name])}
+                    onChange={(value) => updateParameter(parameter.name, value)}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {configParameters.length ? (
+            <section className={styles.section}>
+              <span className={styles.eyebrow}>Parámetros del job</span>
+              <div className={styles.fieldGrid}>
+                {configParameters.map((parameter) => (
+                  <ParameterField
+                    key={parameter.name}
+                    parameter={parameter}
+                    value={parameterValues[parameter.name] ?? parameter.default}
+                    onChange={(value) => updateParameter(parameter.name, value)}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {submitError ? (
+            <section className={`${styles.state} ${styles.stateError}`}>
+              <span className={styles.eyebrow}>Jenkins</span>
+              <p>{submitError}</p>
+            </section>
+          ) : null}
+
+          {queuedRun ? (
+            <section className={`${styles.state} ${styles.stateOk}`}>
+              <span className={styles.eyebrow}>En cola</span>
+              <p>
+                {queuedRun.message} ({queuedRun.jenkins_job_name})
+              </p>
+              {queuedRun.queue_url ? (
+                <a className={styles.queueLink} href={queuedRun.queue_url} rel="noreferrer" target="_blank">
+                  Abrir cola en Jenkins
+                </a>
+              ) : null}
+            </section>
+          ) : null}
+
+          {payload ? (
+            <section className={styles.section}>
+              <span className={styles.eyebrow}>Payload</span>
+              <pre className={styles.payloadPreview}>
+                <code>{JSON.stringify(payload, null, 2)}</code>
+              </pre>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+    </Drawer>
+  );
+}
+
+function BooleanParameter({
+  parameter,
+  value,
+  onChange,
+}: {
+  parameter: PipelineParameterRead;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label className={styles.checkItem}>
+      <input checked={value} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
+      <span>
+        <strong>{parameter.label}</strong>
+        <small>{parameter.description}</small>
+      </span>
+    </label>
+  );
+}
+
+function ParameterField({
+  parameter,
+  value,
+  onChange,
+}: {
+  parameter: PipelineParameterRead;
+  value: boolean | string;
+  onChange: (value: boolean | string) => void;
+}) {
+  if (parameter.type === "boolean") {
+    return (
+      <label className={styles.switchField}>
+        <span>
+          <strong>{parameter.label}</strong>
+          <small>{parameterGroupLabels[parameter.group] || parameter.group}</small>
+        </span>
+        <input checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
+      </label>
+    );
+  }
+
+  if (parameter.type === "choice") {
+    return (
+      <label className={styles.field}>
+        <span>{parameter.label}</span>
+        <select value={String(value)} onChange={(event) => onChange(event.target.value)}>
+          {parameter.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  return (
+    <label className={styles.field}>
+      <span>{parameter.label}</span>
+      <input value={String(value)} onChange={(event) => onChange(event.target.value)} type="text" />
+    </label>
+  );
+}
+
+function LoadingState() {
+  return (
+    <section className={styles.state}>
+      <span className={styles.eyebrow}>Cargando</span>
+      <p>Consultando jobs configurados.</p>
+    </section>
+  );
+}
+
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <section className={styles.state}>
+      <span className={styles.eyebrow}>Jenkins</span>
+      <p>No se pudo consultar el contrato de jobs.</p>
+      <button className={styles.buttonGhost} onClick={onRetry} type="button">
+        Reintentar
+      </button>
+    </section>
+  );
+}
+
+function isToolParameter(parameter: PipelineParameterRead): boolean {
+  return parameter.type === "boolean" && (parameter.group === "tool" || parameter.group === "compliance");
+}
+
+function errorMessage(reason: unknown): string {
+  if (reason instanceof ApiError) return reason.message;
+  if (reason instanceof Error) return reason.message;
+  return "No se pudo enviar el job a Jenkins.";
+}
+
+function defaultParameterValues(parameters: PipelineParameterRead[]): ParameterValueMap {
+  return parameters.reduce<ParameterValueMap>((values, parameter) => {
+    values[parameter.name] = parameter.default;
+    return values;
+  }, {});
+}
+
+function buildPayloadParameters(
+  parameters: PipelineParameterRead[],
+  values: ParameterValueMap,
+): Record<string, boolean | string> {
+  return parameters.reduce<Record<string, boolean | string>>((payload, parameter) => {
+    payload[parameter.name] = values[parameter.name] ?? parameter.default;
+    return payload;
+  }, {});
+}

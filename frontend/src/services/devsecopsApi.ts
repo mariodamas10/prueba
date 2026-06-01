@@ -34,6 +34,9 @@ import type {
   ExecutionOverview,
   FindingStatus,
   Page,
+  PipelineJobsRead,
+  PipelineRunCreate,
+  PipelineRunQueued,
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
@@ -126,6 +129,24 @@ export function getExecutionOverview(executionId: string, options: RequestOption
     apiGet<ExecutionOverview>(`/executions/${executionId}/summary`, { signal: options.signal }),
     fallbackOverview,
   );
+}
+
+export function listPipelineJobs(options: RequestOptions = {}): Promise<PipelineJobsRead> {
+  /** Consulta el contrato de jobs Jenkins expuesto por el backend. */
+  return withOptionalFallback(
+    apiGet<PipelineJobsRead>("/pipeline/jobs", { signal: options.signal }),
+    { jobs: [] },
+  );
+}
+
+export function triggerPipelineRun(
+  payload: PipelineRunCreate,
+  options: RequestOptions = {},
+): Promise<PipelineRunQueued> {
+  /** Lanza un job Jenkins parametrizado a traves del backend. */
+  return apiPost<PipelineRunQueued, PipelineRunCreate>("/pipeline/runs", payload, {
+    signal: options.signal,
+  });
 }
 
 export function getSastSummary(executionId: string, options: RequestOptions = {}): Promise<SastSummary> {

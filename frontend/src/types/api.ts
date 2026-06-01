@@ -25,6 +25,18 @@ export type {
 } from "./execution";
 export type { PlatformType, ProjectRead } from "./project";
 export type {
+  PipelineJobKey,
+  PipelineJobRead,
+  PipelineJobsRead,
+  PipelineParameterGroup,
+  PipelineParameterOption,
+  PipelineParameterRead,
+  PipelineParameterType,
+  PipelineRunCreate,
+  PipelineRunPayloadPreview,
+  PipelineRunQueued,
+} from "./pipeline";
+export type {
   FindingStatus,
   SastFindingFilters,
   SastFindingHistoryItem,
