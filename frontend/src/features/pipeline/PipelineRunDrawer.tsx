@@ -18,6 +18,7 @@ interface PipelineRunDrawerProps {
 }
 
 type ParameterValueMap = Record<string, boolean | string>;
+type PipelineDrawerTab = "setup" | "payload";
 
 const parameterGroupLabels: Record<string, string> = {
   project: "Proyecto",
@@ -33,6 +34,7 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [queuedRun, setQueuedRun] = useState<PipelineRunQueued | null>(null);
+  const [activeTab, setActiveTab] = useState<PipelineDrawerTab>("setup");
 
   const selectedJob = useMemo(
     () => jobs.find((job) => job.key === selectedJobKey) || jobs.find((job) => job.configured) || jobs[0] || null,
@@ -95,6 +97,12 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
       title="Ejecutar análisis"
       subtitle={selectedJob?.jenkins_job_name || "Jenkins pendiente de configurar"}
       icon={Play}
+      tabs={[
+        { id: "setup", label: "Configuración" },
+        { id: "payload", label: "Payload", disabled: !payload },
+      ]}
+      activeTab={activeTab}
+      onTabChange={(tabId) => setActiveTab(tabId as PipelineDrawerTab)}
       footer={
         <div className={styles.footer}>
           <span>{queuedRun ? "Job enviado a Jenkins." : "Payload preparado para Jenkins."}</span>
@@ -119,10 +127,34 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
     >
       {jobsState.loading ? <LoadingState /> : null}
       {jobsState.error ? <ErrorState onRetry={jobsState.reload} /> : null}
-      {!jobsState.loading && !jobsState.error && selectedJob ? (
+      {!jobsState.loading && !jobsState.error && selectedJob && activeTab === "setup" ? (
         <>
+          <section className={styles.summaryGrid}>
+            <article>
+              <span>Job</span>
+              <strong>{selectedJob.key}</strong>
+              <small>{selectedJob.configured ? "configurado" : "sin configurar"}</small>
+            </article>
+            <article>
+              <span>Herramientas</span>
+              <strong>{toolParameters.length}</strong>
+              <small>seleccionables</small>
+            </article>
+            <article>
+              <span>Parámetros</span>
+              <strong>{selectedJob.parameters.length}</strong>
+              <small>enviados a Jenkins</small>
+            </article>
+          </section>
+
           <section className={styles.section}>
             <span className={styles.eyebrow}>Job de Jenkins</span>
+            <div className={styles.pills}>
+              <span className={selectedJob.configured ? styles.okChip : styles.warnChip}>
+                {selectedJob.configured ? "listo" : "pendiente"}
+              </span>
+              <span className={styles.chip}>{selectedJob.jenkins_job_name || "sin nombre"}</span>
+            </div>
             <div className={styles.jobGrid}>
               {jobs.map((job) => (
                 <button
@@ -195,15 +227,39 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
               ) : null}
             </section>
           ) : null}
+        </>
+      ) : null}
 
-          {payload ? (
-            <section className={styles.section}>
-              <span className={styles.eyebrow}>Payload</span>
-              <pre className={styles.payloadPreview}>
-                <code>{JSON.stringify(payload, null, 2)}</code>
-              </pre>
-            </section>
-          ) : null}
+      {!jobsState.loading && !jobsState.error && selectedJob && activeTab === "payload" && payload ? (
+        <>
+          <section className={styles.section}>
+            <span className={styles.eyebrow}>Resumen de envío</span>
+            <dl className={styles.kvTable}>
+              <div>
+                <dt>Job</dt>
+                <dd>{selectedJob.label}</dd>
+              </div>
+              <div>
+                <dt>Jenkins</dt>
+                <dd>{selectedJob.jenkins_job_name || "-"}</dd>
+              </div>
+              <div>
+                <dt>Parámetros</dt>
+                <dd>{selectedJob.parameters.length}</dd>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd>{queuedRun ? "En cola" : selectedJob.configured ? "Preparado" : "No configurado"}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className={styles.section}>
+            <span className={styles.eyebrow}>Payload</span>
+            <pre className={styles.payloadPreview}>
+              <code>{JSON.stringify(payload, null, 2)}</code>
+            </pre>
+          </section>
         </>
       ) : null}
     </Drawer>

@@ -13,6 +13,70 @@
   text-transform: uppercase;
 }
 
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.summaryGrid article {
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.summaryGrid span,
+.summaryGrid small {
+  display: block;
+  color: var(--fg-muted);
+}
+
+.summaryGrid strong {
+  display: block;
+  overflow: hidden;
+  margin: 4px 0 2px;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.okChip,
+.warnChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 7px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.okChip {
+  color: var(--ok);
+  background: var(--ok-bg);
+  border-color: rgba(89, 192, 138, .22);
+}
+
+.warnChip {
+  color: var(--sev-high);
+  background: var(--sev-high-bg);
+  border-color: rgba(242, 160, 66, .22);
+}
+
 .jobGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -154,6 +218,41 @@
   border-radius: var(--radius);
 }
 
+.kvTable {
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.kvTable div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border);
+}
+
+.kvTable div:last-child {
+  border-bottom: 0;
+}
+
+.kvTable dt,
+.kvTable dd {
+  margin: 0;
+  padding: 10px 13px;
+}
+
+.kvTable dt {
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+}
+
+.kvTable dd {
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+
 .payloadPreview {
   overflow: auto;
   max-height: 260px;
@@ -249,10 +348,19 @@
 }
 
 @media (max-width: 720px) {
+  .summaryGrid,
   .jobGrid,
   .checkList,
   .fieldGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kvTable div {
+    grid-template-columns: 1fr;
+  }
+
+  .kvTable dt {
+    border-right: 0;
   }
 
   .footer {
