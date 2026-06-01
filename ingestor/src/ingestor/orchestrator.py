@@ -1,3 +1,16 @@
+"""Orquestación de la ingesta de resultados DevSecOps.
+
+Este módulo concentra la detección de artefactos, la invocación de parsers,
+la normalización de componentes y la persistencia transaccional. No contiene
+lógica específica de SQL ni detalles de formato más allá de las rutas esperadas
+por cada herramienta.
+
+Notes:
+    La dirección de dependencias se mantiene deliberadamente desde la CLI hacia
+    parsers/loaders para que los parsers no conozcan PostgreSQL y los loaders no
+    conozcan la estructura física de los resultados de Jenkins.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -92,6 +105,24 @@ def _persistence_hooks() -> PersistenceHooks:
 
 
 def ingest(config: IngestConfig) -> IngestSummary:
+    """Ejecuta una ingesta completa a partir de la configuración recibida.
+
+    Args:
+        config: Configuración validada de proyecto, ejecución, rutas y conexión
+            a base de datos.
+
+    Returns:
+        Resumen cuantitativo de los artefactos y hallazgos detectados.
+
+    Raises:
+        ValueError: Si falta el DSN en una ingesta real o la configuración no
+            cumple las restricciones mínimas.
+        Exception: Propaga errores de parsing o persistencia tras marcar la
+            ejecución como fallida cuando ya existe un identificador persistido.
+
+    Notes:
+        El modo dry-run no abre conexión a PostgreSQL; solo parsea y resume.
+    """
     config.validate()
 
     parsed = parse_results(
@@ -148,6 +179,23 @@ def parse_results(
     execution_type: str = "ci_pipeline",
     source_root: Path | None = None,
 ) -> ParsedResults:
+    """Parsea los artefactos conocidos del directorio de resultados.
+
+    Args:
+        results_dir: Raíz del árbol generado por el pipeline o por un reanálisis.
+        execution_type: Tipo de ejecución usado para activar reglas específicas,
+            como el consumo de Grype sobre SBOM de EMBA en reanálisis offline.
+        source_root: Raíz opcional del código fuente para normalizar rutas y
+            recuperar snippets SAST.
+
+    Returns:
+        Contenedor normalizado con tool runs, artefactos, componentes,
+        vulnerabilidades y hallazgos detectados.
+
+    Notes:
+        La ausencia de un artefacto esperado no es un error fatal: se registra
+        en logs y se continúa con el resto de fuentes disponibles.
+    """
     ctx = ParseContext(
         results_dir=results_dir,
         execution_type=(execution_type or "ci_pipeline").strip().lower(),
@@ -477,6 +525,15 @@ def _parse_fuzzing(ctx: ParseContext) -> None:
 
 
 def build_summary(parsed: ParsedResults, components: NormalizedComponentSet) -> IngestSummary:
+    """Construye el resumen operativo de una ingesta ya parseada.
+
+    Args:
+        parsed: Resultados brutos normalizados por los parsers.
+        components: Componentes consolidados tras deduplicación.
+
+    Returns:
+        Métricas agregadas usadas por CLI, logs y comprobaciones smoke.
+    """
     return IngestSummary(
         artifacts_detected=len(parsed.artifacts),
         components_detected=len(components.components),

@@ -1,3 +1,11 @@
+"""Parser de informes JSON de Grype.
+
+Convierte coincidencias SCA de Grype en componentes brutos, vulnerabilidades
+normalizadas y hallazgos enlazables por fase de detección. El parser acepta
+variaciones menores del formato para soportar bases de datos offline y salidas
+de distintas versiones de la herramienta.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -15,6 +23,22 @@ logger = logging.getLogger(__name__)
 def parse_grype(
     path: Path, detection_phase: str, tool_name: str = "grype"
 ) -> tuple[list[RawComponent], list[NormalizedVulnerability], list[NormalizedScaFinding]]:
+    """Parsea un informe de Grype y devuelve entidades SCA normalizadas.
+
+    Args:
+        path: Ruta del artefacto JSON producido por Grype.
+        detection_phase: Fase en la que se detectó la vulnerabilidad (`sbom`,
+            `firmware`, etc.).
+        tool_name: Nombre lógico de herramienta usado en trazabilidad.
+
+    Returns:
+        Tupla con componentes brutos, vulnerabilidades y hallazgos SCA.
+
+    Notes:
+        Grype puede repetir el mismo componente en varias coincidencias. El
+        parser mantiene un mapa local para emitir una única evidencia bruta por
+        componente dentro del informe.
+    """
     data = read_json(path)
     if not isinstance(data, dict):
         return [], [], []

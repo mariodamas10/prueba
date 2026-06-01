@@ -148,7 +148,7 @@
                 <circle cx="{{ point.cx }}" cy="{{ point.cy }}" r="1.1" fill="{{ c.vertex }}" stroke="#ffffff" stroke-width="0.3" />
                 {% endfor %}
                 {% for label in r.labels %}
-                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="600" fill="{{ c.label }}" dy="0.35em">{{ label.text }}</text>
+                <text x="{{ label.x }}" y="{{ label.y }}" text-anchor="{{ label.anchor }}" font-family="Helvetica, Arial, sans-serif" font-size="3.5" font-weight="600" fill="{{ c.label }}" dy="0.35em">{{ label.text }}</text>
                 {% endfor %}
               </svg>
               <dl class="radar-stats">

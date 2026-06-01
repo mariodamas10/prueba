@@ -1,3 +1,5 @@
+"""Configuración de runtime de la API."""
+
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -5,6 +7,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Variables de entorno admitidas por el backend.
+
+    Notes:
+        `DEVSECOPS_DB_DSN` debe usar explícitamente `postgresql+psycopg://`
+        para evitar que SQLAlchemy cargue accidentalmente el driver legacy
+        `psycopg2`.
+    """
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -23,6 +33,7 @@ class Settings(BaseSettings):
     @field_validator("db_dsn", mode="before")
     @classmethod
     def validate_psycopg_driver(cls, value: str) -> str:
+        """Valida que el DSN use el driver SQLAlchemy de psycopg v3."""
         if not isinstance(value, str):
             raise TypeError("DEVSECOPS_DB_DSN must be a string")
         if value.startswith("postgresql://"):
@@ -34,9 +45,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
+        """Devuelve los orígenes CORS como lista limpia."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache
 def get_settings() -> Settings:
+    """Obtiene configuración cacheada para evitar releer `.env` por request."""
     return Settings()

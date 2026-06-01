@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { hashFromRoute, routeFromHash, type AppRoute } from "../routes";
 
+/**
+ * Sincroniza la navegación interna con el hash de la URL.
+ *
+ * @returns Ruta activa y función de navegación tipada.
+ */
 export function useHashRoute() {
   const [route, setRoute] = useState<AppRoute>(() => routeFromHash());
 

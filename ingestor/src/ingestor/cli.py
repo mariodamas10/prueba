@@ -1,3 +1,5 @@
+"""Interfaz de línea de comandos del ingestor."""
+
 from __future__ import annotations
 
 import argparse
@@ -10,6 +12,7 @@ from .orchestrator import ingest
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Construye el parser de argumentos de la CLI."""
     parser = argparse.ArgumentParser(description="DevSecOps results ingestor")
     parser.add_argument("--results-dir", required=True, type=Path)
     parser.add_argument("--source-root", type=Path)
@@ -36,6 +39,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    """Punto de entrada ejecutable de la ingesta.
+
+    Args:
+        argv: Argumentos opcionales para pruebas; si es `None`, argparse usa
+            `sys.argv`.
+
+    Returns:
+        Código de salida POSIX. `0` indica ingesta o dry-run correcto.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
 

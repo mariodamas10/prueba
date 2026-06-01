@@ -1,3 +1,10 @@
+"""Persistencia transaccional de una ejecución de análisis.
+
+El módulo traduce los modelos normalizados del ingestor al esquema relacional.
+La persistencia se organiza en pasos explícitos para mantener trazabilidad entre
+tool runs, artefactos, componentes, evidencias, vulnerabilidades y hallazgos.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -22,6 +29,13 @@ _CVE_PATTERN = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class PersistenceHooks:
+    """Tabla de funciones inyectables usadas para persistir cada entidad.
+
+    Notes:
+        Esta indirección permite probar la orquestación de persistencia sin
+        acoplarla a cursores reales ni a implementaciones concretas de loaders.
+    """
+
     resolve_vulnerability_bundle: Callable[[Path], Optional[VulnerabilityBundleSpec]]
     get_or_create_project: Callable
     upsert_vulnerability_bundle: Callable
@@ -52,6 +66,24 @@ def persist_execution(
     hooks: PersistenceHooks,
     started_at: datetime,
 ) -> str:
+    """Persiste una ejecución completa y sus relaciones en una transacción.
+
+    Args:
+        cursor: Cursor DB-API activo dentro de una transacción.
+        config: Metadatos de proyecto y ejecución.
+        parsed: Resultado normalizado producido por los parsers.
+        normalized_components: Inventario consolidado de componentes.
+        hooks: Funciones concretas de persistencia por entidad.
+        started_at: Marca temporal UTC usada para crear la ejecución.
+
+    Returns:
+        Identificador de la fila `analysis_execution` creada.
+
+    Notes:
+        Los estados `new` de ejecuciones previas se degradan después de cerrar
+        correctamente la ejecución actual para conservar el sentido histórico de
+        "nuevo" solo en la ejecución más reciente.
+    """
     project_id = hooks.get_or_create_project(
         cursor,
         name=config.project_name,
@@ -347,6 +379,19 @@ def _persist_sca_findings(
 
 
 def sca_fingerprint(component: NormalizedComponent, finding: NormalizedScaFinding) -> str:
+    """Calcula el fingerprint estable de un hallazgo SCA.
+
+    Args:
+        component: Componente normalizado afectado.
+        finding: Hallazgo SCA con vulnerabilidad, fase y tipo de coincidencia.
+
+    Returns:
+        SHA-256 hexadecimal usado para correlacionar hallazgos entre ejecuciones.
+
+    Notes:
+        La semilla evita rutas de artefacto y datos volátiles para que el triage
+        sobreviva a cambios de pipeline que no alteran la identidad del riesgo.
+    """
     component_identity = (
         component.purl
         or component.cpe
@@ -560,6 +605,7 @@ def _persist_firmware_summary(
 
 
 def resolve_product_impact(component: NormalizedComponent) -> bool:
+    """Determina si un componente vulnerable afecta al producto entregable."""
     if component.component_role == "optional_dependency" and not (
         component.included_in_product_build or component.included_in_runtime_artifact
     ):
@@ -568,6 +614,7 @@ def resolve_product_impact(component: NormalizedComponent) -> bool:
 
 
 def preferred_sources_for_finding(finding: NormalizedScaFinding) -> list[str]:
+    """Prioriza evidencias de componente según la herramienta que reporta SCA."""
     run_key = (finding.run_key or "").lower()
     if run_key.startswith(RunKeys.GRYPE_MANUAL):
         return ["manual_manifest"]
@@ -589,6 +636,24 @@ def select_evidence_id(
     evidence_ids: dict[str, str],
     fallback_raw_id: str | None,
 ) -> str | None:
+    """Selecciona la evidencia más representativa para un hallazgo SCA.
+
+    Args:
+        component_key: Clave normalizada del componente afectado.
+        preferred_sources: Fuentes preferidas para la herramienta que reportó el
+            hallazgo.
+        component_evidence_index: Evidencias disponibles por componente.
+        evidence_ids: Mapa de identificador bruto a fila persistida.
+        fallback_raw_id: Evidencia indicada directamente por el parser.
+
+    Returns:
+        Identificador persistido de `component_source_evidence` o `None`.
+
+    Notes:
+        Primero respeta la evidencia explícita si coincide con la fuente
+        preferida; después cae a la mejor evidencia disponible para mantener la
+        trazabilidad aun cuando la herramienta no aporte una referencia directa.
+    """
     entries = component_evidence_index.get(component_key, [])
     if fallback_raw_id:
         fallback_id = evidence_ids.get(fallback_raw_id)

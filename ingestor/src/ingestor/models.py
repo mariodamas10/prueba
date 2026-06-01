@@ -1,3 +1,10 @@
+"""Modelos normalizados del proceso de ingesta.
+
+Las dataclasses de este módulo definen el contrato interno entre parsers,
+normalizadores y persistencia. Se mantienen independientes de PostgreSQL para
+validarse en pruebas unitarias sin infraestructura externa.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -52,6 +59,7 @@ VALID_COMPONENT_ROLES = {
 
 
 def _validate_enum(value: str, allowed: set[str], field_name: str, owner: str) -> None:
+    """Valida valores normalizados antes de persistirlos."""
     if value not in allowed:
         raise ValueError(f"{owner}.{field_name} must be one of {sorted(allowed)}")
 

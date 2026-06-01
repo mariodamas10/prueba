@@ -9,6 +9,12 @@ export type AppRoute =
   | "monitor"
   | "audit";
 
+/**
+ * Traduce el hash del navegador a la ruta interna de la SPA.
+ *
+ * @param hash Hash completo de `window.location`.
+ * @returns Ruta conocida; `overview` actúa como valor por defecto seguro.
+ */
 export function routeFromHash(hash = window.location.hash): AppRoute {
   if (hash === "#/secrets") return "secrets";
   if (hash === "#/sast") return "sast";
@@ -22,6 +28,9 @@ export function routeFromHash(hash = window.location.hash): AppRoute {
 }
 
 export function hashFromRoute(route: AppRoute): string {
+  /**
+   * Traduce una ruta interna al hash público usado por navegación y enlaces.
+   */
   if (route === "secrets") return "#/secrets";
   if (route === "sast") return "#/sast";
   if (route === "sbom") return "#/sbom";

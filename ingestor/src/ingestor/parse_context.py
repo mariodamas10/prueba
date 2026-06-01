@@ -1,3 +1,10 @@
+"""Contexto mutable de parsing para una ejecución de ingesta.
+
+Este módulo evita que el orquestador tenga que pasar múltiples listas y mapas
+entre parsers. Centraliza la creación de tool runs lógicos, el registro de
+artefactos y la lectura opcional de metadatos exportados por el pipeline.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -29,6 +36,8 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class ParsedResultsBuilder:
+    """Acumulador de resultados detectados antes de construir `ParsedResults`."""
+
     results_dir: Path
     execution_type: str
     tool_runs: dict[str, ToolRunPlan]
@@ -46,6 +55,16 @@ class ParsedResultsBuilder:
     firmware_summary: Optional[NormalizedFirmwareSummary] = None
 
     def ensure_tool(self, run_key: str, tool_name: str | None = None) -> None:
+        """Garantiza que exista un `ToolRunPlan` para la clave indicada.
+
+        Args:
+            run_key: Clave lógica estable de la herramienta y fase.
+            tool_name: Nombre explícito si no puede derivarse del catálogo.
+
+        Notes:
+            Si existe metadata de pipeline, prevalece sobre los valores por
+            defecto para conservar tiempos, exit codes y versión de herramienta.
+        """
         if run_key not in self.tool_runs:
             now = datetime.now(timezone.utc)
             metadata = self.tool_run_metadata.get(run_key, {})
@@ -65,6 +84,7 @@ class ParsedResultsBuilder:
             )
 
     def add_artifact(self, run_key: str, artifact_type: str, path: Path) -> None:
+        """Registra un artefacto y su asociación con un tool run lógico."""
         self.ensure_tool(run_key)
         logical_name = _logical_name(self.results_dir, path)
         self.artifacts.append(
@@ -78,6 +98,7 @@ class ParsedResultsBuilder:
         )
 
     def append_command_summary_detail(self, run_key: str, detail: str | None) -> None:
+        """Añade información no sensible al resumen del comando ejecutado."""
         if not detail:
             return
         self.ensure_tool(run_key)
@@ -89,6 +110,19 @@ class ParsedResultsBuilder:
 
 
 def load_tool_run_metadata(results_dir: Path) -> dict[str, dict]:
+    """Carga metadatos opcionales de ejecuciones de herramienta.
+
+    Args:
+        results_dir: Directorio de resultados desde el que se buscan ficheros
+            `tool-runs.json` o `tool_runs.json`.
+
+    Returns:
+        Mapa por `run_key` con los metadatos encontrados.
+
+    Notes:
+        El fichero es opcional para mantener compatibilidad con pipelines
+        antiguos que no exportaban metadatos estructurados.
+    """
     metadata_path = _find_metadata_file(results_dir, "tool-runs.json")
     if metadata_path is None:
         metadata_path = _find_metadata_file(results_dir, "tool_runs.json")

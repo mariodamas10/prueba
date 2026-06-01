@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type {
   ComponentInventorySummary,
+  CveMonitorRead,
   ExecutionOverview,
   FuzzingCrashRead,
   FuzzingSummary,
@@ -10,6 +11,7 @@ import type {
   ScaFindingRead,
   ScaSummary,
   SecretSummary,
+  SecurityControlAuditRead,
 } from "../../../types/api";
 
 export interface OverviewData {
@@ -18,8 +20,10 @@ export interface OverviewData {
   sca: ScaSummary | null;
   secrets: SecretSummary | null;
   components: ComponentInventorySummary | null;
+  cveMonitor: CveMonitorRead | null;
   fuzzing: FuzzingSummary | null;
   hardening: HardeningSummary | null;
+  securityAudit: SecurityControlAuditRead | null;
   scaPriority: ScaFindingRead[];
   sastCritical: SastFindingRead[];
   fuzzingCrashes: FuzzingCrashRead[];
@@ -83,4 +87,6 @@ export interface OverviewNavigation {
   sca: () => void;
   fuzzing: () => void;
   hardening: () => void;
+  monitor: () => void;
+  audit: () => void;
 }

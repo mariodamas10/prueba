@@ -71,6 +71,13 @@ import {
   type ApiQueryParams,
 } from "./apiClient";
 
+/**
+ * Servicio tipado de dominio para consumir la API DevSecOps.
+ *
+ * Las funciones de este módulo son el contrato usado por hooks y pantallas. El
+ * fallback opcional mantiene la consola navegable en entornos offline o durante
+ * desarrollo sin backend disponible.
+ */
 interface RequestOptions {
   signal?: AbortSignal;
 }
@@ -82,6 +89,7 @@ function isAbortError(reason: unknown): boolean {
 }
 
 async function withOptionalFallback<T>(request: Promise<T>, fallback: T): Promise<T> {
+  /** Aplica datos fallback solo ante errores no abortados y cuando está habilitado por entorno. */
   try {
     return await request;
   } catch (reason) {
@@ -91,6 +99,7 @@ async function withOptionalFallback<T>(request: Promise<T>, fallback: T): Promis
 }
 
 export function listProjects(options: RequestOptions = {}): Promise<ProjectRead[]> {
+  /** Lista proyectos disponibles para seleccionar la ejecución activa. */
   return withOptionalFallback(apiGet<ProjectRead[]>("/projects", { signal: options.signal }), [fallbackProject]);
 }
 
@@ -98,6 +107,7 @@ export function listProjectExecutions(
   projectId: string,
   options: RequestOptions = {},
 ): Promise<ProjectExecutionRead[]> {
+  /** Lista ejecuciones de un proyecto conservando compatibilidad con datos fallback. */
   return withOptionalFallback(
     apiGet<ProjectExecutionRead[]>(`/projects/${projectId}/executions`, { signal: options.signal }),
     [fallbackExecution],
@@ -130,6 +140,7 @@ export function listSastFindings(
   filters: SastFindingFilters,
   options: RequestOptions = {},
 ): Promise<Page<SastFindingRead>> {
+  /** Consulta hallazgos SAST paginados con filtros de severidad, regla, CWE, ruta y estado. */
   return withOptionalFallback(
     apiGet<Page<SastFindingRead>, SastFindingFilters & ApiQueryParams>(
       `/executions/${executionId}/findings/sast`,
@@ -279,6 +290,7 @@ export function listScaFindings(
   filters: ScaFindingFilters,
   options: RequestOptions = {},
 ): Promise<Page<ScaFindingRead>> {
+  /** Consulta hallazgos SCA paginados con filtros de componente, CVE, fase e impacto. */
   return withOptionalFallback(
     apiGet<Page<ScaFindingRead>, ScaFindingFilters & ApiQueryParams>(
       `/executions/${executionId}/findings/sca`,
@@ -467,6 +479,7 @@ export function downloadSecurityControlAuditReport(
   payload: SecurityControlAuditExportRequest,
   options: RequestOptions = {},
 ) {
+  /** Descarga el informe PDF de auditoría incorporando overrides enviados desde la UI. */
   return apiDownloadPost(`/executions/${executionId}/security-controls/audit/report.pdf`, payload, {
     signal: options.signal,
   });

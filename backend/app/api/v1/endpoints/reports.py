@@ -1,3 +1,5 @@
+"""Endpoints de generación y descarga de reportes PDF."""
+
 from typing import Annotated
 from uuid import UUID
 

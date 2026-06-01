@@ -12,6 +12,12 @@ import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
 
+/**
+ * Componente raíz de la consola DevSecOps.
+ *
+ * Coordina ruta activa, selección de ejecución y navegación cruzada entre SBOM
+ * y SCA sin acoplar las pantallas de dominio entre sí.
+ */
 export function App() {
   const { route, navigate } = useHashRoute();
   const [pendingScaFindingId, setPendingScaFindingId] = useState<string | null>(null);
@@ -36,12 +42,15 @@ export function App() {
       {route === "overview" ? (
         <OverviewPage
           execution={activeExecution}
+          project={activeProject}
           onNavigateSast={() => navigate("sast")}
           onNavigateSecrets={() => navigate("secrets")}
           onNavigateSbom={() => navigate("sbom")}
           onNavigateSca={() => navigate("sca")}
           onNavigateFuzzing={() => navigate("fuzzing")}
           onNavigateHardening={() => navigate("hardening")}
+          onNavigateMonitor={() => navigate("monitor")}
+          onNavigateAudit={() => navigate("audit")}
         />
       ) : null}
       {route === "sast" ? (

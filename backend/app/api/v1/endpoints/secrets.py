@@ -1,3 +1,5 @@
+"""Endpoints de secretos detectados, métricas, historial y triage."""
+
 from typing import Annotated
 from uuid import UUID
 

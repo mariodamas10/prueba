@@ -1,4 +1,4 @@
-import { Code2, FileWarning, KeyRound, Package, Shield, Zap } from "lucide-react";
+import { ClipboardCheck, Code2, FileWarning, KeyRound, Package, Radar, Shield, Zap } from "lucide-react";
 import type {
   OverviewCapability,
   OverviewData,
@@ -64,6 +64,9 @@ export function buildOverviewCapabilities(
   const secretTotal = data.secrets?.totals.findings ?? data.overview.totals.secret_findings;
   const hardeningScore = Math.round(data.hardening?.score ?? 0);
   const hardeningTotal = data.hardening?.total_binaries ?? data.overview.totals.hardening_results;
+  const monitorSummary = data.cveMonitor?.summary;
+  const auditSummary = data.securityAudit?.summary;
+  const auditScore = Math.round(auditSummary?.score ?? 0);
   const fuzzingHarnesses = data.fuzzing?.total_harnesses ?? data.overview.totals.fuzzing_results;
   const fuzzingCrashes = data.fuzzing?.total_crashes ?? data.overview.totals.fuzzing_crashes;
 
@@ -121,6 +124,23 @@ export function buildOverviewCapabilities(
       highlighted: (scaCounts.critical || 0) > 0,
       actionLabel: "Ver SCA",
       onOpen: navigation.sca,
+    },
+    {
+      id: "monitor",
+      title: "Monitor CVE",
+      subtitle: "Reevaluación de vulnerabilidades",
+      icon: Radar,
+      tools: ["NVD", "EPSS", "CISA KEV"],
+      total: monitorSummary?.new_findings ?? 0,
+      valueLabel: "CVEs nuevas",
+      meta: [
+        `${monitorSummary?.total_findings ?? 0} CVEs monitorizadas`,
+        `${monitorSummary?.affected_components ?? 0} componentes afectados`,
+        `Máx. ${severityLabel(monitorSummary?.max_severity || "")}`,
+      ],
+      highlighted: (monitorSummary?.new_findings ?? 0) > 0,
+      actionLabel: "Ver Monitor CVE",
+      onOpen: navigation.monitor,
     },
     {
       id: "sbom",
@@ -181,6 +201,27 @@ export function buildOverviewCapabilities(
       highlighted: (data.hardening?.failed ?? 0) > 0,
       actionLabel: "Ver Hardening",
       onOpen: navigation.hardening,
+    },
+    {
+      id: "audit",
+      title: "Auditoría de controles",
+      subtitle: "Score global obtenido",
+      icon: ClipboardCheck,
+      tools: [data.securityAudit?.catalog_version ? `Catálogo ${data.securityAudit.catalog_version}` : "Catálogo", "SSDF", "SAMM"],
+      total: auditScore,
+      valueLabel: "score global / 100",
+      progress: {
+        value: auditScore,
+        tone: auditScore >= 80 ? "success" : "warning",
+      },
+      meta: [
+        `${auditSummary?.assessed_controls ?? 0}/${auditSummary?.total_controls ?? 0} controles evaluados`,
+        `${auditSummary?.fulfilled ?? 0} cumplidos`,
+        `${auditSummary?.not_fulfilled ?? 0} no cumplidos`,
+      ],
+      highlighted: auditScore < 80 || (auditSummary?.not_fulfilled ?? 0) > 0,
+      actionLabel: "Ver Auditoría",
+      onOpen: navigation.audit,
     },
   ];
 }

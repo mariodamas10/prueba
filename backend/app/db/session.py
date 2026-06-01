@@ -1,3 +1,5 @@
+"""Sesiones SQLAlchemy usadas por los endpoints FastAPI."""
+
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -23,6 +25,15 @@ SessionLocal = sessionmaker(
 
 
 def get_db() -> Generator[Session, None, None]:
+    """Inyecta una sesión de base de datos por request.
+
+    Yields:
+        Sesión SQLAlchemy configurada con `expire_on_commit=False`.
+
+    Notes:
+        El cierre en `finally` evita fugas de conexiones incluso cuando un
+        endpoint lanza una excepción HTTP.
+    """
     db = SessionLocal()
     try:
         yield db

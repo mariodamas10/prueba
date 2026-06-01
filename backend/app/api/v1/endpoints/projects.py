@@ -1,3 +1,5 @@
+"""Endpoints de proyectos, ejecuciones y componentes manuales."""
+
 from typing import Annotated
 from uuid import UUID
 

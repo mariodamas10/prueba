@@ -1,3 +1,9 @@
+"""Catálogo de ejecuciones lógicas de herramientas.
+
+Las claves de este módulo son contratos internos estables: conectan detección de
+artefactos, parsers, tool runs persistidos y selección de evidencias.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,12 +12,16 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class ToolSpec:
+    """Descripción canónica de una herramienta o fase de herramienta."""
+
     run_key: str
     tool_name: str
     description: str
 
 
 class RunKeys:
+    """Identificadores estables de herramienta/fase dentro de una ejecución."""
+
     CODEQL = "codeql"
     COVERITY_SAST = "coverity/sast"
     COVERITY_CERT = "coverity/compliance/cert"
@@ -75,5 +85,6 @@ TOOL_SPECS = {
 
 
 def tool_name_for(run_key: str) -> Optional[str]:
+    """Devuelve el nombre canónico de herramienta para una clave lógica."""
     spec = TOOL_SPECS.get(run_key)
     return spec.tool_name if spec else None

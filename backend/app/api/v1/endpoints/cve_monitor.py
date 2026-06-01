@@ -1,3 +1,5 @@
+"""Endpoints de monitorización CVE y descarga de informes comparativos."""
+
 from typing import Annotated
 from uuid import UUID
 

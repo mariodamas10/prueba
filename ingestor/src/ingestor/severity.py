@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+"""Normalización de severidades entre herramientas heterogéneas."""
+
 from typing import Any
 
 
 def map_severity(value: Any) -> str:
+    """Convierte severidades textuales o puntuaciones CVSS a valores canónicos."""
     if value is None:
         return "unknown"
 

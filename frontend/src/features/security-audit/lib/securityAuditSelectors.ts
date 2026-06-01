@@ -12,6 +12,10 @@ import type {
 
 export type SecurityControlOverrideMap = Record<string, SecurityControlAssessmentInput>;
 
+/**
+ * Selectores puros para recalcular en cliente una auditoría con overrides
+ * manuales antes de persistirlos o exportarlos.
+ */
 const statusLabels: Record<SecurityControlStatus, string> = {
   fulfilled: "Cumplido",
   partial: "Parcial",
@@ -63,6 +67,13 @@ export function applySecurityControlOverrides(
   audit: SecurityControlAuditRead,
   overrides: SecurityControlOverrideMap,
 ): SecurityControlAuditRead {
+  /**
+   * Aplica overrides manuales y recalcula puntuaciones derivadas.
+   *
+   * @param audit Auditoría base calculada por el backend.
+   * @param overrides Estados manuales pendientes o persistidos por control.
+   * @returns Auditoría inmutable con resumen, frameworks y puntos de atención actualizados.
+   */
   const categories = audit.categories.map((category) => {
     const controls = category.controls.map((control) => applyOverrideToControl(control, overrides[control.id]));
     return {
@@ -84,6 +95,7 @@ export function applySecurityControlOverrides(
 }
 
 export function buildAssessmentPayload(categories: SecurityControlCategoryRead[]): SecurityControlAssessmentInput[] {
+  /** Construye el payload usado para previsualizar una exportación PDF. */
   return flattenControls(categories)
     .filter((control) => control.control_type === "manual")
     .map((control) => ({
@@ -97,6 +109,7 @@ export function buildAssessmentPayload(categories: SecurityControlCategoryRead[]
 export function manualAssessmentsToOverrides(
   assessments: SecurityControlManualAssessmentRead[],
 ): SecurityControlOverrideMap {
+  /** Convierte evaluaciones manuales persistidas en mapa de aplicación rápida. */
   return assessments.reduce<SecurityControlOverrideMap>((overrides, assessment) => {
     overrides[assessment.control_id] = {
       control_id: assessment.control_id,
@@ -111,6 +124,7 @@ export function manualAssessmentsToOverrides(
 export function buildManualAssessmentPayload(
   categories: SecurityControlCategoryRead[],
 ): SecurityControlManualAssessmentPayload[] {
+  /** Construye el payload persistible de controles manuales del proyecto. */
   return flattenControls(categories)
     .filter((control) => control.control_type === "manual")
     .map((control) => ({

@@ -1,8 +1,12 @@
+"""Excepciones de dominio y traducción a respuestas HTTP."""
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 
 class EntityNotFoundError(Exception):
+    """Error de dominio para recursos inexistentes en repositorios."""
+
     def __init__(self, entity: str, identifier: str) -> None:
         self.entity = entity
         self.identifier = identifier
@@ -10,6 +14,7 @@ class EntityNotFoundError(Exception):
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    """Registra manejadores HTTP comunes de la aplicación."""
     @app.exception_handler(EntityNotFoundError)
     async def entity_not_found_handler(
         _request: Request,

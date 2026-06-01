@@ -1,3 +1,11 @@
+"""Normalización y deduplicación de componentes de producto.
+
+El módulo fusiona evidencias procedentes de SBOM, EMBA, manifiestos manuales y
+otras herramientas para construir un inventario único por ejecución. La salida
+mantiene tanto el componente consolidado como la relación hacia cada evidencia
+bruta para preservar auditabilidad.
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -26,6 +34,21 @@ FILE_LIKE_SUFFIXES = {
 
 
 def normalize_components(raw_components: list[RawComponent]) -> NormalizedComponentSet:
+    """Fusiona componentes brutos en identidades normalizadas.
+
+    Args:
+        raw_components: Componentes detectados por parsers de SBOM, SCA,
+            firmware o manifiestos manuales.
+
+    Returns:
+        Conjunto con componentes deduplicados y mapa de identificador bruto a
+        clave normalizada.
+
+    Notes:
+        La función descarta entradas que parecen ficheros de configuración o
+        metadatos, porque esas rutas suelen aparecer en SBOMs como artefactos
+        auxiliares y no como dependencias de producto.
+    """
     raw_components = [raw for raw in raw_components if not _should_filter_component(raw)]
     grouped: dict[str, list[RawComponent]] = {}
     raw_to_key: dict[str, str] = {}
@@ -96,6 +119,18 @@ def _resolve_review_and_confidence(source_count: int) -> tuple[str, float]:
 
 
 def component_dedupe_key(raw: RawComponent) -> str:
+    """Calcula la identidad estable usada para agrupar evidencias.
+
+    Args:
+        raw: Componente bruto extraído de una fuente técnica.
+
+    Returns:
+        Clave de deduplicación priorizando PURL, nombre/versión y CPE.
+
+    Notes:
+        El orden favorece PURL porque suele capturar ecosistema, nombre y
+        versión. El CPE se usa como respaldo cuando no hay PURL fiable.
+    """
     purl = normalize_purl(raw.purl)
     if purl:
         return f"purl:{purl}"
@@ -113,6 +148,7 @@ def component_dedupe_key(raw: RawComponent) -> str:
 
 
 def normalize_purl(value: Optional[str]) -> Optional[str]:
+    """Normaliza un Package URL para comparación determinista."""
     if not value:
         return None
     normalized = value.strip().strip("'\"").lower()
@@ -125,6 +161,7 @@ def normalize_purl(value: Optional[str]) -> Optional[str]:
 
 
 def normalize_cpe(value: Optional[str]) -> Optional[str]:
+    """Normaliza un CPE eliminando ruido sintáctico no significativo."""
     if not value:
         return None
     normalized = value.strip().strip("'\"").lower().rstrip(" .;,")
@@ -132,6 +169,7 @@ def normalize_cpe(value: Optional[str]) -> Optional[str]:
 
 
 def normalize_name(value: Optional[str]) -> str:
+    """Normaliza nombres de componentes para agrupación por nombre/versión."""
     if not value:
         return "unknown"
     return " ".join(value.split()).lower()

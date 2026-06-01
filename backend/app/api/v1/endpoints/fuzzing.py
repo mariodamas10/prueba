@@ -1,3 +1,5 @@
+"""Endpoints de campañas libFuzzer, métricas y crashes."""
+
 from typing import Annotated
 from uuid import UUID
 

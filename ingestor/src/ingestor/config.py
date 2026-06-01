@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+"""Configuración de entrada para la CLI del ingestor."""
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -7,6 +9,13 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class IngestConfig:
+    """Parámetros necesarios para parsear y persistir una ejecución.
+
+    Notes:
+        El DSN es obligatorio solo cuando `dry_run` es falso. Esta separación
+        permite validar parsers en entornos sin PostgreSQL.
+    """
+
     results_dir: Path
     source_root: Optional[Path]
     dsn: Optional[str]
@@ -25,6 +34,12 @@ class IngestConfig:
     dry_run: bool = False
 
     def validate(self) -> None:
+        """Comprueba restricciones mínimas antes de iniciar la ingesta.
+
+        Raises:
+            ValueError: Si la ruta de resultados no existe o faltan metadatos
+                imprescindibles para identificar el proyecto.
+        """
         if not self.results_dir.exists():
             raise FileNotFoundError(f"results_dir not found: {self.results_dir}")
         if not self.results_dir.is_dir():

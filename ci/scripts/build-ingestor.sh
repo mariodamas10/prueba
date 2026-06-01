@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Build the ingestor Docker image against the internal registry.
-# No outbound network access is expected.
+# Propósito: construir la imagen del ingestor contra dependencias Python internas.
+# Entradas: REGISTRY, BUILD_NUMBER, PIP_INDEX_URL y PIP_TRUSTED_HOST.
+# Salidas: imagen etiquetada localmente para publicación interna.
+# Restricción: no se espera acceso saliente a Internet durante el build.
 set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"

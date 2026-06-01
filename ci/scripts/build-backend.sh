@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Build the backend Docker image against the internal registry.
+# Propósito: construir la imagen backend usando exclusivamente registry y PyPI internos.
+# Entradas: REGISTRY, BUILD_NUMBER, PIP_INDEX_URL y PIP_TRUSTED_HOST.
+# Salidas: imagen etiquetada localmente para posterior push al registry interno.
+# Error: cualquier fallo de Docker o del mirror interno aborta el stage.
 set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"

@@ -1,3 +1,5 @@
+"""Endpoints de consulta, filtrado y triage de hallazgos SAST."""
+
 from typing import Annotated
 from uuid import UUID
 
@@ -24,6 +26,7 @@ def get_sast_summary(
     execution_id: UUID,
     db: Annotated[Session, Depends(get_db)],
 ) -> SastSummary:
+    """Devuelve métricas agregadas SAST para una ejecución."""
     return SastSummary.model_validate(SastAnalyticsRepository(db).get_summary(execution_id))
 
 
@@ -40,6 +43,7 @@ def list_sast_findings(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
 ) -> Page[SastFindingRead]:
+    """Lista hallazgos SAST con filtros y paginación controlada."""
     items, total = SastRepository(db).list_findings(
         execution_id=execution_id,
         page=page,
@@ -65,6 +69,7 @@ def update_sast_finding_triage(
     payload: SastFindingTriageUpdate,
     db: Annotated[Session, Depends(get_db)],
 ) -> SastFindingRead:
+    """Actualiza el estado revisado de un hallazgo SAST por fingerprint."""
     try:
         item = SastRepository(db).update_triage(
             finding_id=finding_id,
@@ -82,6 +87,7 @@ def get_sast_finding_history(
     finding_id: UUID,
     db: Annotated[Session, Depends(get_db)],
 ) -> list[SastFindingHistoryItem]:
+    """Devuelve la evolución histórica de un hallazgo SAST correlacionado."""
     return [
         SastFindingHistoryItem.model_validate(item)
         for item in SastRepository(db).finding_history(finding_id)

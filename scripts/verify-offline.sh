@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Verify that all required artifacts are available locally before an air-gapped build.
-# Exit 0 if all checks pass; exit 1 if any check fails.
+# Propósito: verificar que los artefactos mínimos existen antes de compilar en modo air-gap.
+# Entradas: REGISTRY, PIP_INDEX_URL y NPM_REGISTRY pueden sobrescribirse por entorno.
+# Salidas: muestra estado por dependencia y devuelve 0 solo si todas las comprobaciones pasan.
+# Efectos laterales: no modifica ficheros ni registros; solo consulta servicios locales.
 set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"
@@ -10,6 +12,7 @@ NPM_REGISTRY="${NPM_REGISTRY:-http://npm.internal/}"
 FAILED=0
 
 check() {
+  # Ejecuta una comprobación aislada y acumula fallo sin abortar el resto del informe.
   local label="$1"
   local cmd="$2"
   if eval "${cmd}" &>/dev/null; then
