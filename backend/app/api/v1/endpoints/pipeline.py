@@ -14,6 +14,8 @@ from app.pipelines.service import (
     extract_queue_id,
 )
 from app.schemas.pipeline import (
+    PipelineJobStatusesRead,
+    PipelineJobStatusRead,
     PipelineJobsRead,
     PipelineRunCreate,
     PipelineRunQueued,
@@ -43,6 +45,35 @@ def get_pipeline_run_service(
 @router.get("/jobs", response_model=PipelineJobsRead)
 def list_jobs(settings: Annotated[Settings, Depends(get_settings)]) -> PipelineJobsRead:
     return PipelineJobsRead(jobs=list_pipeline_jobs(settings))
+
+
+@router.get("/jobs/status", response_model=PipelineJobStatusesRead)
+def list_job_statuses(
+    service: Annotated[PipelineRunService, Depends(get_pipeline_run_service)],
+) -> PipelineJobStatusesRead:
+    try:
+        snapshots = service.list_job_statuses()
+    except (PipelineConfigurationError, JenkinsConfigurationError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except JenkinsRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return PipelineJobStatusesRead(
+        jobs=[
+            PipelineJobStatusRead(
+                job_key=snapshot.job_key,
+                jenkins_job_name=snapshot.jenkins_job_name,
+                configured=snapshot.configured,
+                state=snapshot.status.state,
+                result=snapshot.status.result,
+                build_number=snapshot.status.build_number,
+                build_url=snapshot.status.build_url,
+                duration_seconds=snapshot.status.duration_seconds,
+                message=snapshot.status.message,
+            )
+            for snapshot in snapshots
+        ]
+    )
 
 
 @router.post("/runs", response_model=PipelineRunQueued, status_code=202)

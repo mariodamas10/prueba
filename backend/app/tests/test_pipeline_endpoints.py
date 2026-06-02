@@ -4,6 +4,7 @@ from app.api.v1.endpoints.pipeline import get_pipeline_run_service
 from app.core.config import Settings, get_settings
 from app.integrations.jenkins import JenkinsBuildStatus, JenkinsQueuedBuild
 from app.main import app
+from app.pipelines.service import PipelineJobStatusSnapshot
 
 
 def _settings() -> Settings:
@@ -69,6 +70,38 @@ class _FakePipelineRunService:
             message="El job ha finalizado.",
         )
 
+    def list_job_statuses(self) -> list[PipelineJobStatusSnapshot]:
+        return [
+            PipelineJobStatusSnapshot(
+                job_key="general",
+                jenkins_job_name="mosquitto-devsecops-local",
+                configured=True,
+                status=JenkinsBuildStatus(
+                    state="finished",
+                    result="SUCCESS",
+                    build_number=7,
+                    build_url="http://localhost:8080/job/mosquitto-devsecops-local/7/",
+                    duration_seconds=42.5,
+                    queue_url=None,
+                    message="El job ha finalizado.",
+                ),
+            ),
+            PipelineJobStatusSnapshot(
+                job_key="monitoring",
+                jenkins_job_name="mosquitto-vulnerability-monitoring",
+                configured=True,
+                status=JenkinsBuildStatus(
+                    state="running",
+                    result=None,
+                    build_number=3,
+                    build_url="http://localhost:8080/job/mosquitto-vulnerability-monitoring/3/",
+                    duration_seconds=None,
+                    queue_url=None,
+                    message="El job está en ejecución.",
+                ),
+            ),
+        ]
+
 
 def test_pipeline_run_endpoint_queues_job() -> None:
     app.dependency_overrides[get_pipeline_run_service] = lambda: _FakePipelineRunService()
@@ -89,6 +122,43 @@ def test_pipeline_run_endpoint_queues_job() -> None:
         "queue_url": "http://localhost:8080/queue/item/42/",
         "status_code": 201,
         "message": "Job enviado a Jenkins",
+    }
+
+
+def test_pipeline_job_statuses_endpoint_returns_latest_jenkins_builds() -> None:
+    app.dependency_overrides[get_pipeline_run_service] = lambda: _FakePipelineRunService()
+    try:
+        client = TestClient(app)
+        response = client.get("/api/v1/pipeline/jobs/status")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "jobs": [
+            {
+                "job_key": "general",
+                "jenkins_job_name": "mosquitto-devsecops-local",
+                "configured": True,
+                "state": "finished",
+                "result": "SUCCESS",
+                "build_number": 7,
+                "build_url": "http://localhost:8080/job/mosquitto-devsecops-local/7/",
+                "duration_seconds": 42.5,
+                "message": "El job ha finalizado.",
+            },
+            {
+                "job_key": "monitoring",
+                "jenkins_job_name": "mosquitto-vulnerability-monitoring",
+                "configured": True,
+                "state": "running",
+                "result": None,
+                "build_number": 3,
+                "build_url": "http://localhost:8080/job/mosquitto-vulnerability-monitoring/3/",
+                "duration_seconds": None,
+                "message": "El job está en ejecución.",
+            },
+        ]
     }
 
 

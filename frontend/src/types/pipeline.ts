@@ -31,6 +31,22 @@ export interface PipelineJobsRead {
   jobs: PipelineJobRead[];
 }
 
+export interface PipelineJobStatusRead {
+  job_key: PipelineJobKey;
+  jenkins_job_name: string | null;
+  configured: boolean;
+  state: PipelineRunState;
+  result: string | null;
+  build_number: number | null;
+  build_url: string | null;
+  duration_seconds: number | null;
+  message: string;
+}
+
+export interface PipelineJobStatusesRead {
+  jobs: PipelineJobStatusRead[];
+}
+
 export interface PipelineRunPayloadPreview {
   job_key: PipelineJobKey;
   parameters: Record<string, boolean | string>;

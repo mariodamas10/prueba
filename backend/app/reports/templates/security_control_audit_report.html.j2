@@ -279,6 +279,11 @@
               <td>
                 <strong>{{ control.id }}</strong><br />
                 {{ control.title }}
+                {% if control.frameworks %}
+                <div class="control-trace">
+                  {% for fw in control.frameworks %}{{ fw | framework_label }}{% if not loop.last %} · {% endif %}{% endfor %}
+                </div>
+                {% endif %}
               </td>
               <td>{{ control.control_type_label }}</td>
               <td>{{ control.status_label }}</td>

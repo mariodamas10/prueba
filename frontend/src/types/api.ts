@@ -28,6 +28,8 @@ export type {
   PipelineJobKey,
   PipelineJobRead,
   PipelineJobsRead,
+  PipelineJobStatusRead,
+  PipelineJobStatusesRead,
   PipelineParameterGroup,
   PipelineParameterOption,
   PipelineParameterRead,

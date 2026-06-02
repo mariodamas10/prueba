@@ -34,6 +34,7 @@ class SecurityControlRead(BaseModel):
     evidence: str
     criteria: list[SecurityControlCriterionRead]
     frameworks: list[str]
+    framework_labels: list[str] = Field(default_factory=list)
     weight: int
     weight_key: str
     weight_label: str

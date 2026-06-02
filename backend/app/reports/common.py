@@ -352,6 +352,11 @@ def severity_legend() -> list[dict[str, str]]:
     ]
 
 
+def format_framework_label(key: str) -> str:
+    from app.security_controls.catalog import FRAMEWORK_LABELS
+    return FRAMEWORK_LABELS.get(key, key)
+
+
 def render_template(template_name: str, context: dict[str, Any]) -> str:
     try:
         from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -372,6 +377,7 @@ def render_template(template_name: str, context: dict[str, Any]) -> str:
             "na": format_na,
             "percent": format_percent,
             "nist_url": nist_vulnerability_url,
+            "framework_label": format_framework_label,
             "score": format_score,
             "severity": format_severity,
             "short_sha": short_sha,

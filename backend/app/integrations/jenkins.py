@@ -135,6 +135,32 @@ class JenkinsClient:
         build = self._get_json(f"{build_url}api/json")
         return _build_status_from_json(build, build_url=build_url, queue_url=None)
 
+    def get_latest_build_status(self, job_name: str) -> JenkinsBuildStatus:
+        """Consulta el último build conocido de un job de Jenkins."""
+        self._ensure_configured()
+        last_build_url = f"{self.base_url}/{_job_path(job_name)}/lastBuild/"
+        try:
+            build = self._get_json(f"{last_build_url}api/json")
+        except JenkinsRequestError as exc:
+            if exc.status_code == 404:
+                return JenkinsBuildStatus(
+                    state="unknown",
+                    result=None,
+                    build_number=None,
+                    build_url=None,
+                    duration_seconds=None,
+                    queue_url=None,
+                    message="Jenkins no tiene builds para este job.",
+                )
+            raise
+
+        build_url = build.get("url")
+        return _build_status_from_json(
+            build,
+            build_url=build_url if isinstance(build_url, str) else last_build_url,
+            queue_url=None,
+        )
+
     def _crumb_header(self) -> dict[str, str]:
         request = Request(
             f"{self.base_url}/crumbIssuer/api/json",

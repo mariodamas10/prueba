@@ -1,8 +1,11 @@
 import { CheckCircle2, ExternalLink, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { SessionNotification } from "../notifications/sessionNotificationTypes";
 import { getPipelineBuildStatus, getPipelineRunStatus } from "../../services/devsecopsApi";
 import type { PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
 import styles from "./PipelineRunNotifications.module.css";
+
+const TOAST_VISIBLE_MS = 5_000;
 
 interface PipelineRunWatchRequest {
   jobKey: PipelineJobKey;
@@ -13,14 +16,6 @@ interface PipelineRunWatchRequest {
   pollIntervalSeconds: number;
   buildNumber?: number | null;
   buildUrl?: string | null;
-}
-
-interface PipelineToast {
-  id: string;
-  title: string;
-  detail: string;
-  tone: "ok" | "bad";
-  url: string | null;
 }
 
 export interface PipelineRunWatchRecord {
@@ -41,22 +36,49 @@ export interface PipelineRunWatchRecord {
 interface PipelineRunNotificationContextValue {
   watchRun: (request: PipelineRunWatchRequest) => void;
   latestRuns: Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>;
+  notifications: SessionNotification[];
+  removeNotification: (id: string) => void;
+  clearNotifications: () => void;
 }
 
 const PipelineRunNotificationContext = createContext<PipelineRunNotificationContextValue | null>(null);
 
 export function PipelineRunNotificationProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<PipelineToast[]>([]);
+  const [toasts, setToasts] = useState<SessionNotification[]>([]);
+  const [notifications, setNotifications] = useState<SessionNotification[]>([]);
   const [latestRuns, setLatestRuns] = useState<Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>>({});
   const timersRef = useRef<Map<number, number>>(new Map());
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
-  const addToast = useCallback((toast: PipelineToast) => {
-    setToasts((current) => [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4));
+  const removeNotification = useCallback((id: string) => {
+    setNotifications((current) => current.filter((notification) => notification.id !== id));
+    dismissToast(id);
+  }, [dismissToast]);
+
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
+    toastTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    toastTimersRef.current.clear();
+    setToasts([]);
   }, []);
+
+  const addToast = useCallback((toast: SessionNotification) => {
+    setNotifications((current) => [toast, ...current.filter((item) => item.id !== toast.id)]);
+    setToasts((current) => [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4));
+    const existingTimer = toastTimersRef.current.get(toast.id);
+    if (existingTimer !== undefined) window.clearTimeout(existingTimer);
+    const timer = window.setTimeout(() => dismissToast(toast.id), TOAST_VISIBLE_MS);
+    toastTimersRef.current.set(toast.id, timer);
+  }, [dismissToast]);
 
   const stopWatching = useCallback((queueId: number) => {
     const timer = timersRef.current.get(queueId);
@@ -119,11 +141,15 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
     return () => {
       timersRef.current.forEach((timer) => window.clearTimeout(timer));
       timersRef.current.clear();
+      toastTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      toastTimersRef.current.clear();
     };
   }, []);
 
   return (
-    <PipelineRunNotificationContext.Provider value={{ watchRun, latestRuns }}>
+    <PipelineRunNotificationContext.Provider
+      value={{ watchRun, latestRuns, notifications, removeNotification, clearNotifications }}
+    >
       {children}
       <div className={styles.viewport} aria-live="polite" aria-label="Notificaciones de Jenkins">
         {toasts.map((toast) => (
@@ -157,7 +183,7 @@ export function usePipelineRunNotifications(): PipelineRunNotificationContextVal
   return context;
 }
 
-function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusRead): PipelineToast {
+function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusRead): SessionNotification {
   const result = status.result || (status.state === "canceled" ? "CANCELED" : "UNKNOWN");
   const build = status.build_number !== null ? ` #${status.build_number}` : "";
   const ok = result === "SUCCESS";
@@ -167,6 +193,7 @@ function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusR
     detail: `${request.jobLabel} (${request.jenkinsJobName}${build}): ${result}`,
     tone: ok ? "ok" : "bad",
     url: status.build_url || request.buildUrl || null,
+    createdAt: new Date().toISOString(),
   };
 }
 

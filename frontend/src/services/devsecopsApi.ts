@@ -35,6 +35,7 @@ import type {
   FindingStatus,
   Page,
   PipelineJobKey,
+  PipelineJobStatusesRead,
   PipelineJobsRead,
   PipelineRunCreate,
   PipelineRunQueued,
@@ -137,6 +138,14 @@ export function listPipelineJobs(options: RequestOptions = {}): Promise<Pipeline
   /** Consulta el contrato de jobs Jenkins expuesto por el backend. */
   return withOptionalFallback(
     apiGet<PipelineJobsRead>("/pipeline/jobs", { signal: options.signal }),
+    { jobs: [] },
+  );
+}
+
+export function listPipelineJobStatuses(options: RequestOptions = {}): Promise<PipelineJobStatusesRead> {
+  /** Consulta los últimos builds conocidos en Jenkins para los jobs configurados. */
+  return withOptionalFallback(
+    apiGet<PipelineJobStatusesRead>("/pipeline/jobs/status", { signal: options.signal }),
     { jobs: [] },
   );
 }

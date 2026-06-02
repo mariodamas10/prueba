@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import { formatExecutionType } from "../../features/executions/lib/executionLabels";
+import { SessionNotificationsDrawer } from "../../features/notifications/SessionNotificationsDrawer";
+import type { SessionNotification } from "../../features/notifications/sessionNotificationTypes";
 import { PipelineRunDrawer } from "../../features/pipeline/PipelineRunDrawer";
+import { usePipelineRunNotifications } from "../../features/pipeline/PipelineRunNotifications";
 import type { AppRoute } from "../../routes";
 import {
   downloadCveMonitorReport,
@@ -36,6 +39,8 @@ export function AppHeader({
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
+  const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
+  const { notifications, removeNotification, clearNotifications } = usePipelineRunNotifications();
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -175,9 +180,15 @@ export function AppHeader({
               </div>
             ) : null}
           </div>
-          <button className={styles.bell} type="button" aria-label="Notificaciones">
+          <button
+            aria-expanded={notificationsDrawerOpen}
+            className={styles.bell}
+            onClick={() => setNotificationsDrawerOpen(true)}
+            type="button"
+            aria-label="Notificaciones"
+          >
             <Bell size={14} aria-hidden="true" />
-            <span>3</span>
+            {notifications.length ? <span>{notifications.length}</span> : null}
           </button>
           <button className={styles.btn} onClick={() => setPipelineDrawerOpen(true)} type="button">
             <Play size={14} aria-hidden="true" />
@@ -225,8 +236,48 @@ export function AppHeader({
       </div>
 
       <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
-      {pipelineDrawerOpen ? <PipelineRunDrawer onClose={() => setPipelineDrawerOpen(false)} /> : null}
+      <HeaderDrawers
+        notifications={notifications}
+        notificationsDrawerOpen={notificationsDrawerOpen}
+        onClearNotifications={clearNotifications}
+        onCloseNotificationsDrawer={() => setNotificationsDrawerOpen(false)}
+        onClosePipelineDrawer={() => setPipelineDrawerOpen(false)}
+        onRemoveNotification={removeNotification}
+        pipelineDrawerOpen={pipelineDrawerOpen}
+      />
     </header>
+  );
+}
+
+function HeaderDrawers({
+  notifications,
+  notificationsDrawerOpen,
+  onClearNotifications,
+  onCloseNotificationsDrawer,
+  onClosePipelineDrawer,
+  onRemoveNotification,
+  pipelineDrawerOpen,
+}: {
+  notifications: SessionNotification[];
+  notificationsDrawerOpen: boolean;
+  onClearNotifications: () => void;
+  onCloseNotificationsDrawer: () => void;
+  onClosePipelineDrawer: () => void;
+  onRemoveNotification: (id: string) => void;
+  pipelineDrawerOpen: boolean;
+}) {
+  return (
+    <>
+      {notificationsDrawerOpen ? (
+        <SessionNotificationsDrawer
+          notifications={notifications}
+          onClear={onClearNotifications}
+          onClose={onCloseNotificationsDrawer}
+          onRemove={onRemoveNotification}
+        />
+      ) : null}
+      {pipelineDrawerOpen ? <PipelineRunDrawer onClose={onClosePipelineDrawer} /> : null}
+    </>
   );
 }
 

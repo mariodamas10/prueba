@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 PipelineJobKey = Literal["general", "monitoring"]
 PipelineParameterType = Literal["boolean", "string", "choice"]
 PipelineParameterGroup = Literal["project", "tool", "compliance", "execution", "ingestion"]
+PipelineRunState = Literal["queued", "running", "finished", "canceled", "unknown"]
 
 
 class PipelineParameterOption(BaseModel):
@@ -37,6 +38,22 @@ class PipelineJobsRead(BaseModel):
     jobs: list[PipelineJobRead]
 
 
+class PipelineJobStatusRead(BaseModel):
+    job_key: PipelineJobKey
+    jenkins_job_name: str | None
+    configured: bool
+    state: PipelineRunState
+    result: str | None
+    build_number: int | None
+    build_url: str | None
+    duration_seconds: float | None
+    message: str
+
+
+class PipelineJobStatusesRead(BaseModel):
+    jobs: list[PipelineJobStatusRead]
+
+
 class PipelineRunCreate(BaseModel):
     job_key: PipelineJobKey
     parameters: dict[str, bool | str] = Field(default_factory=dict)
@@ -49,9 +66,6 @@ class PipelineRunQueued(BaseModel):
     queue_url: str | None
     status_code: int
     message: str
-
-
-PipelineRunState = Literal["queued", "running", "finished", "canceled", "unknown"]
 
 
 class PipelineRunStatusRead(BaseModel):

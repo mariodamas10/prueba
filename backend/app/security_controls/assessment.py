@@ -109,6 +109,7 @@ def _build_control_row(
             for key, value in control.criteria.items()
         ],
         "frameworks": list(control.frameworks),
+        "framework_labels": [framework_display_name(f) for f in control.frameworks],
         "weight": WEIGHT_VALUES[control.weight],
         "weight_key": control.weight,
         "weight_label": WEIGHT_LABELS[control.weight],

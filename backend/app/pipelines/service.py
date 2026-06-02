@@ -1,8 +1,9 @@
 import re
+from dataclasses import dataclass
 
 from app.core.config import Settings
 from app.integrations.jenkins import JenkinsBuildStatus, JenkinsClient, JenkinsQueuedBuild
-from app.pipelines.catalog import get_pipeline_job, normalize_parameters
+from app.pipelines.catalog import get_pipeline_job, list_pipeline_jobs, normalize_parameters
 
 
 QUEUE_ID_PATTERN = re.compile(r"/queue/item/(?P<queue_id>\d+)/?")
@@ -14,6 +15,14 @@ class PipelineConfigurationError(Exception):
 
 class PipelineValidationError(Exception):
     """El payload de lanzamiento no coincide con el contrato del pipeline."""
+
+
+@dataclass(frozen=True)
+class PipelineJobStatusSnapshot:
+    job_key: str
+    jenkins_job_name: str | None
+    configured: bool
+    status: JenkinsBuildStatus
 
 
 class PipelineRunService:
@@ -52,6 +61,30 @@ class PipelineRunService:
 
         return self.jenkins_client.get_build_status(jenkins_job_name, build_number)
 
+    def list_job_statuses(self) -> list[PipelineJobStatusSnapshot]:
+        snapshots: list[PipelineJobStatusSnapshot] = []
+        for job in list_pipeline_jobs(self.settings):
+            if not job.jenkins_job_name:
+                snapshots.append(
+                    PipelineJobStatusSnapshot(
+                        job_key=job.key,
+                        jenkins_job_name=None,
+                        configured=False,
+                        status=_unknown_job_status("Jenkins no está configurado para este job."),
+                    )
+                )
+                continue
+
+            snapshots.append(
+                PipelineJobStatusSnapshot(
+                    job_key=job.key,
+                    jenkins_job_name=job.jenkins_job_name,
+                    configured=job.configured,
+                    status=self.jenkins_client.get_latest_build_status(job.jenkins_job_name),
+                )
+            )
+        return snapshots
+
 
 def extract_queue_id(queue_url: str | None) -> int | None:
     if not queue_url:
@@ -60,3 +93,15 @@ def extract_queue_id(queue_url: str | None) -> int | None:
     if not match:
         return None
     return int(match.group("queue_id"))
+
+
+def _unknown_job_status(message: str) -> JenkinsBuildStatus:
+    return JenkinsBuildStatus(
+        state="unknown",
+        result=None,
+        build_number=None,
+        build_url=None,
+        duration_seconds=None,
+        queue_url=None,
+        message=message,
+    )

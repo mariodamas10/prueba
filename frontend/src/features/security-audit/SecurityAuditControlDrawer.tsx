@@ -89,7 +89,11 @@ export function SecurityAuditControlDrawer({
               </div>
               <div>
                 <dt>Trazabilidad</dt>
-                <dd className={styles.traceabilityText}>{control.frameworks.join(", ")}</dd>
+                <dd className={styles.traceabilityList}>
+                  {control.framework_labels.map((label) => (
+                    <span key={label} className={styles.traceabilityItem}>{label}</span>
+                  ))}
+                </dd>
               </div>
               <div>
                 <dt>Capacidad</dt>

@@ -3,13 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { ApiError } from "../../services/apiClient";
-import { listPipelineJobs, triggerPipelineRun } from "../../services/devsecopsApi";
+import { listPipelineJobs, listPipelineJobStatuses, triggerPipelineRun } from "../../services/devsecopsApi";
 import type {
   PipelineJobKey,
   PipelineJobRead,
+  PipelineJobStatusRead,
   PipelineParameterRead,
   PipelineRunPayloadPreview,
   PipelineRunQueued,
+  PipelineRunState,
 } from "../../types/api";
 import { type PipelineRunWatchRecord, usePipelineRunNotifications } from "./PipelineRunNotifications";
 import styles from "./PipelineRunDrawer.module.css";
@@ -29,6 +31,7 @@ const parameterGroupLabels: Record<string, string> = {
 
 export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
   const jobsState = useApiQuery((signal) => listPipelineJobs({ signal }));
+  const jobStatusesState = useApiQuery((signal) => listPipelineJobStatuses({ signal }));
   const { latestRuns, watchRun } = usePipelineRunNotifications();
   const jobs = jobsState.data?.jobs || [];
   const [selectedJobKey, setSelectedJobKey] = useState<PipelineJobKey | null>(null);
@@ -65,6 +68,17 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
   const toolParameters = selectedJob?.parameters.filter(isToolParameter) || [];
   const configParameters = selectedJob?.parameters.filter((parameter) => !isToolParameter(parameter)) || [];
   const canSubmit = Boolean(payload && selectedJob?.configured && !submitting);
+  const jobStatuses = useMemo(
+    () =>
+      (jobStatusesState.data?.jobs || []).reduce<Partial<Record<PipelineJobKey, PipelineJobStatusRead>>>(
+        (statuses, status) => {
+          statuses[status.job_key] = status;
+          return statuses;
+        },
+        {},
+      ),
+    [jobStatusesState.data],
+  );
 
   const updateParameter = (name: string, value: boolean | string) => {
     setSubmitError(null);
@@ -230,7 +244,14 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
       ) : null}
 
       {!jobsState.loading && !jobsState.error && activeTab === "status" ? (
-        <PipelineStatusTable jobs={jobs} latestRuns={latestRuns} />
+        <PipelineStatusTable
+          jobs={jobs}
+          latestRuns={latestRuns}
+          jobStatuses={jobStatuses}
+          loading={jobStatusesState.loading}
+          error={Boolean(jobStatusesState.error)}
+          onRetry={jobStatusesState.reload}
+        />
       ) : null}
     </Drawer>
   );
@@ -239,13 +260,22 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
 function PipelineStatusTable({
   jobs,
   latestRuns,
+  jobStatuses,
+  loading,
+  error,
+  onRetry,
 }: {
   jobs: PipelineJobRead[];
   latestRuns: Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>;
+  jobStatuses: Partial<Record<PipelineJobKey, PipelineJobStatusRead>>;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
 }) {
   return (
-    <section className={styles.section}>
-      <span className={styles.eyebrow}>Últimas ejecuciones observadas</span>
+    <>
+      <section className={styles.section}>
+        <span className={styles.eyebrow}>Últimas ejecuciones de Jenkins</span>
       <div className={styles.statusTable} role="table" aria-label="Estado de jobs Jenkins">
         <div className={styles.statusHeader} role="row">
           <span role="columnheader">Job</span>
@@ -254,7 +284,7 @@ function PipelineStatusTable({
           <span role="columnheader">Duración</span>
         </div>
         {jobs.map((job) => {
-          const run = latestRuns[job.key];
+          const run = buildDisplayRun(latestRuns[job.key], jobStatuses[job.key]);
           return (
             <div className={styles.statusRow} role="row" key={job.key}>
               <span role="cell">
@@ -265,7 +295,7 @@ function PipelineStatusTable({
                 {run?.buildNumber !== null && run?.buildNumber !== undefined ? `#${run.buildNumber}` : "-"}
               </span>
               <span role="cell">
-                <StatusBadge run={run} configured={job.configured} />
+                <StatusBadge run={run} configured={job.configured} loading={loading && !run} />
               </span>
               <span className={styles.monoCell} role="cell">
                 {run?.state === "finished" && run.durationSeconds !== null
@@ -276,16 +306,49 @@ function PipelineStatusTable({
           );
         })}
       </div>
-    </section>
+      </section>
+      {error ? (
+        <section className={styles.state}>
+          <span className={styles.eyebrow}>Jenkins</span>
+          <p>No se pudieron consultar las últimas ejecuciones.</p>
+          <button className={styles.buttonGhost} onClick={onRetry} type="button">
+            Reintentar
+          </button>
+        </section>
+      ) : null}
+    </>
   );
 }
 
-function StatusBadge({ configured, run }: { configured: boolean; run?: PipelineRunWatchRecord }) {
+interface PipelineStatusDisplay {
+  state: PipelineRunState;
+  result: string | null;
+  buildNumber: number | null;
+  durationSeconds: number | null;
+}
+
+function StatusBadge({
+  configured,
+  run,
+  loading,
+}: {
+  configured: boolean;
+  run?: PipelineStatusDisplay;
+  loading: boolean;
+}) {
   if (!configured) {
     return (
       <span className={styles.statusMuted}>
         <AlertCircle size={14} aria-hidden="true" />
         Sin configurar
+      </span>
+    );
+  }
+  if (loading) {
+    return (
+      <span className={styles.statusRunning}>
+        <LoaderCircle size={14} aria-hidden="true" />
+        Consultando
       </span>
     );
   }
@@ -299,6 +362,9 @@ function StatusBadge({ configured, run }: { configured: boolean; run?: PipelineR
         {run.state === "queued" ? "En cola" : "En ejecución"}
       </span>
     );
+  }
+  if (run.state === "unknown") {
+    return <span className={styles.statusMuted}>{run.buildNumber === null ? "Sin ejecución" : "Desconocido"}</span>;
   }
   if (run.result === "SUCCESS") {
     return (
@@ -314,6 +380,29 @@ function StatusBadge({ configured, run }: { configured: boolean; run?: PipelineR
       {run.result || "Falló"}
     </span>
   );
+}
+
+function buildDisplayRun(
+  watchedRun?: PipelineRunWatchRecord,
+  jenkinsStatus?: PipelineJobStatusRead,
+): PipelineStatusDisplay | undefined {
+  if (watchedRun) {
+    return {
+      state: watchedRun.state,
+      result: watchedRun.result,
+      buildNumber: watchedRun.buildNumber,
+      durationSeconds: watchedRun.durationSeconds,
+    };
+  }
+  if (jenkinsStatus) {
+    return {
+      state: jenkinsStatus.state,
+      result: jenkinsStatus.result,
+      buildNumber: jenkinsStatus.build_number,
+      durationSeconds: jenkinsStatus.duration_seconds,
+    };
+  }
+  return undefined;
 }
 
 function BooleanParameter({
