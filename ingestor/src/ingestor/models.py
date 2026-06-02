@@ -338,3 +338,5 @@ class IngestSummary:
     fuzzing_crashes_detected: int
     hardening_results_detected: int
     firmware_summary_detected: int
+    execution_id: Optional[str] = None
+    project_id: Optional[str] = None

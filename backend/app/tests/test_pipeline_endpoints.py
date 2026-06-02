@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.api.v1.endpoints.pipeline import get_pipeline_run_service
 from app.core.config import Settings, get_settings
+from app.db.session import get_db
 from app.integrations.jenkins import JenkinsBuildStatus, JenkinsQueuedBuild
 from app.main import app
 from app.pipelines.service import PipelineJobStatusSnapshot, PipelineRunService
@@ -149,6 +150,121 @@ def test_pipeline_run_service_marks_dashboard_triggers_as_manual() -> None:
     assert jenkins_client.parameters is not None
     assert jenkins_client.parameters["RUN_COVERITY_MISRA"] is True
     assert jenkins_client.parameters["TRIGGER_TYPE"] == "manual"
+
+
+class _FakeDbSession:
+    def get(self, *_args, **_kwargs):
+        return None
+
+
+def test_jenkins_completed_event_endpoint_publishes_pipeline_notification() -> None:
+    app.dependency_overrides[get_db] = lambda: _FakeDbSession()
+    app.dependency_overrides[get_settings] = _settings
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/v1/pipeline/events/jenkins-completed",
+            json={
+                "job_key": "general",
+                "jenkins_job_name": "mosquitto-devsecops-local",
+                "build_number": 12,
+                "build_url": "http://localhost:8080/job/mosquitto-devsecops-local/12/",
+                "result": "SUCCESS",
+                "trigger_type": "jenkins",
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()[0] == {
+        "id": "pipeline:mosquitto-devsecops-local:12:SUCCESS",
+        "source": "pipeline",
+        "kind": "pipeline_finished",
+        "tone": "ok",
+        "title": "Job de Jenkins finalizado",
+        "message": "mosquitto-devsecops-local #12: SUCCESS",
+        "created_at": response.json()[0]["created_at"],
+        "project_id": None,
+        "execution_id": None,
+        "trigger_type": "jenkins",
+        "severity": None,
+        "route": None,
+        "url": "http://localhost:8080/job/mosquitto-devsecops-local/12/",
+        "counts": {},
+        "cves": [],
+        "payload": {
+            "job_key": "general",
+            "jenkins_job_name": "mosquitto-devsecops-local",
+            "build_number": 12,
+            "result": "SUCCESS",
+            "duration_seconds": None,
+        },
+    }
+
+
+def test_jenkins_completed_event_endpoint_accepts_configured_bearer_token() -> None:
+    def settings_with_webhook_token() -> Settings:
+        return Settings(
+            jenkins_base_url="http://localhost:8080",
+            jenkins_username="jenkins-user",
+            jenkins_api_token="jenkins-token",
+            jenkins_webhook_token="secret-token",
+            jenkins_job_general="mosquitto-devsecops-local",
+            jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
+        )
+
+    app.dependency_overrides[get_db] = lambda: _FakeDbSession()
+    app.dependency_overrides[get_settings] = settings_with_webhook_token
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/v1/pipeline/events/jenkins-completed",
+            headers={"Authorization": "Bearer secret-token"},
+            json={
+                "job_key": "general",
+                "jenkins_job_name": "mosquitto-devsecops-local",
+                "build_number": 12,
+                "result": "SUCCESS",
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()[0]["id"] == "pipeline:mosquitto-devsecops-local:12:SUCCESS"
+
+
+def test_jenkins_completed_event_endpoint_rejects_invalid_bearer_token() -> None:
+    def settings_with_webhook_token() -> Settings:
+        return Settings(
+            jenkins_base_url="http://localhost:8080",
+            jenkins_username="jenkins-user",
+            jenkins_api_token="jenkins-token",
+            jenkins_webhook_token="secret-token",
+            jenkins_job_general="mosquitto-devsecops-local",
+            jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
+        )
+
+    app.dependency_overrides[get_db] = lambda: _FakeDbSession()
+    app.dependency_overrides[get_settings] = settings_with_webhook_token
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/v1/pipeline/events/jenkins-completed",
+            headers={"Authorization": "Bearer wrong-token"},
+            json={
+                "job_key": "general",
+                "jenkins_job_name": "mosquitto-devsecops-local",
+                "build_number": 12,
+                "result": "SUCCESS",
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid Jenkins webhook token."
 
 
 def test_pipeline_job_statuses_endpoint_returns_latest_jenkins_builds() -> None:

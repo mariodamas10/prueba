@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     jenkins_base_url: str | None = Field(default=None, validation_alias="JENKINS_BASE_URL")
     jenkins_username: str | None = Field(default=None, validation_alias="JENKINS_USERNAME")
     jenkins_api_token: str | None = Field(default=None, validation_alias="JENKINS_API_TOKEN")
+    jenkins_webhook_token: str | None = Field(default=None, validation_alias="JENKINS_WEBHOOK_TOKEN")
     jenkins_request_timeout_seconds: float = Field(
         default=15.0,
         gt=0,

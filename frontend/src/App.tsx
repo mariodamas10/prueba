@@ -14,6 +14,7 @@ import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
 import { useApiQuery } from "./hooks/useApiQuery";
 import { getLatestVulnerabilityBundle } from "./services/devsecopsApi";
+import { NotificationEventProvider } from "./features/notifications/NotificationEvents";
 import { SecurityMonitorNotificationProvider } from "./features/notifications/SecurityMonitorNotifications";
 
 /**
@@ -43,8 +44,9 @@ export function App() {
   );
 
   return (
-    <PipelineRunNotificationProvider>
-      <SecurityMonitorNotificationProvider projectId={activeProject?.id ?? null}>
+    <NotificationEventProvider>
+      <PipelineRunNotificationProvider>
+        <SecurityMonitorNotificationProvider projectId={activeProject?.id ?? null}>
         <AppShell
           currentRoute={route}
           execution={activeExecution}
@@ -105,7 +107,8 @@ export function App() {
             <SecurityAuditPage execution={activeExecution} project={activeProject} />
           ) : null}
         </AppShell>
-      </SecurityMonitorNotificationProvider>
-    </PipelineRunNotificationProvider>
+        </SecurityMonitorNotificationProvider>
+      </PipelineRunNotificationProvider>
+    </NotificationEventProvider>
   );
 }

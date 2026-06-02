@@ -40,6 +40,7 @@ import type {
   PipelineRunCreate,
   PipelineRunQueued,
   PipelineRunStatusRead,
+  NotificationEventRead,
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
@@ -73,6 +74,7 @@ import {
   apiDownload,
   apiDownloadPost,
   apiGet,
+  apiUrl,
   apiPatch,
   apiPost,
   apiPut,
@@ -449,6 +451,19 @@ export function listSecurityAlerts(options: RequestOptions = {}): Promise<Securi
     }),
     [],
   );
+}
+
+export function listNotificationEvents(options: RequestOptions = {}): Promise<NotificationEventRead[]> {
+  return withOptionalFallback(
+    apiGet<NotificationEventRead[]>("/notifications", {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function notificationEventStreamUrl(): string {
+  return apiUrl("/notifications/stream");
 }
 
 export function getSecretSummary(executionId: string, options: RequestOptions = {}): Promise<SecretSummary> {

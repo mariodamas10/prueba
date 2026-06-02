@@ -69,7 +69,7 @@ export type {
   CveMonitorRunRead,
   CveMonitorSummary,
 } from "./cveMonitor";
-export type { SecurityNotificationRead } from "./notifications";
+export type { NotificationEventRead, SecurityNotificationRead } from "./notifications";
 export type {
   SecretFindingFilters,
   SecretFindingHistoryItem,

@@ -4,7 +4,7 @@
  * Centraliza serialización de query params, errores funcionales y descargas de
  * PDF para que las pantallas no dupliquen contratos de transporte.
  */
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 export type ApiQueryParams = Record<string, string | number | boolean | null | undefined>;
 
@@ -53,6 +53,10 @@ export function appendQueryParams<P extends ApiQueryParams>(url: URL, params?: P
     }
   });
   return url;
+}
+
+export function apiUrl(path: string): string {
+  return new URL(`${apiBaseUrl}${path}`, window.location.origin).toString();
 }
 
 export async function apiGet<T, P extends ApiQueryParams = ApiQueryParams>(

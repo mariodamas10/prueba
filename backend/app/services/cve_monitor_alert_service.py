@@ -39,6 +39,12 @@ class CveMonitorAlertService:
                 alerts.append(alert)
         return alerts
 
+    def list_alerts_for_execution(self, execution: AnalysisExecution) -> list[dict]:
+        findings = self.monitor_repository.visible_findings_for_monitor_execution(execution)
+        pending_findings = self._pending_triage_findings(execution, findings)
+        alert = self._alert_for_execution(execution, pending_findings)
+        return [alert] if alert else []
+
     def _pending_triage_findings(
         self,
         execution: AnalysisExecution,

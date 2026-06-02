@@ -1,10 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { hashFromRoute } from "../../routes";
-import { listCveMonitorAlerts } from "../../services/devsecopsApi";
-import type { SecurityNotificationRead } from "../../types/api";
+import type { NotificationEventRead, SecurityNotificationRead } from "../../types/api";
+import { useNotificationEvents } from "./NotificationEvents";
 import type { SessionNotification } from "./sessionNotificationTypes";
-
-const SECURITY_ALERT_POLL_MS = 60_000;
 
 interface SecurityMonitorNotificationContextValue {
   alerts: SecurityNotificationRead[];
@@ -24,15 +22,22 @@ export function SecurityMonitorNotificationProvider({
   children: ReactNode;
   projectId: string | null;
 }) {
-  const [alerts, setAlerts] = useState<SecurityNotificationRead[]>([]);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
-  const [loading, setLoading] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const { events, loading, reload } = useNotificationEvents();
 
-  const reload = useCallback(() => setReloadToken((value) => value + 1), []);
   const removeNotification = useCallback((id: string) => {
     setDismissedIds((current) => new Set(current).add(id));
   }, []);
+
+  const alerts = useMemo(
+    () => events
+      .filter((event) => event.source === "security")
+      .filter((event) => !projectId || event.project_id === projectId)
+      .map(eventToSecurityAlert)
+      .filter((alert): alert is SecurityNotificationRead => alert !== null),
+    [events, projectId],
+  );
+
   const clearNotifications = useCallback(() => {
     setDismissedIds((current) => {
       const next = new Set(current);
@@ -40,34 +45,6 @@ export function SecurityMonitorNotificationProvider({
       return next;
     });
   }, [alerts]);
-
-  useEffect(() => {
-    if (!projectId) {
-      setAlerts([]);
-      setLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setLoading(true);
-    listCveMonitorAlerts(projectId, { signal: controller.signal })
-      .then(setAlerts)
-      .catch((reason: unknown) => {
-        if (controller.signal.aborted) return;
-        console.error("No se pudieron cargar los avisos de seguridad.", reason);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [projectId, reloadToken]);
-
-  useEffect(() => {
-    if (!projectId) return;
-    const timer = window.setInterval(reload, SECURITY_ALERT_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [projectId, reload]);
 
   const notifications = useMemo(
     () => alerts.filter((alert) => !dismissedIds.has(alert.id)).map(securityAlertToSessionNotification),
@@ -81,6 +58,27 @@ export function SecurityMonitorNotificationProvider({
       {children}
     </SecurityMonitorNotificationContext.Provider>
   );
+}
+
+function eventToSecurityAlert(event: NotificationEventRead): SecurityNotificationRead | null {
+  if (!event.project_id || !event.execution_id || !event.severity) return null;
+  if (event.severity !== "critical" && event.severity !== "high") return null;
+  const filters = event.payload.filters;
+  return {
+    id: event.id,
+    kind: event.kind,
+    severity: event.severity,
+    project_id: event.project_id,
+    execution_id: event.execution_id,
+    trigger_type: event.trigger_type,
+    title: event.title,
+    message: event.message,
+    counts: event.counts,
+    cves: event.cves,
+    created_at: event.created_at,
+    route: event.route || "monitor",
+    filters: typeof filters === "object" && filters !== null ? filters as Record<string, unknown> : {},
+  };
 }
 
 export function useSecurityMonitorNotifications(): SecurityMonitorNotificationContextValue {

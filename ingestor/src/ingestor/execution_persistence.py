@@ -65,7 +65,7 @@ def persist_execution(
     normalized_components: NormalizedComponentSet,
     hooks: PersistenceHooks,
     started_at: datetime,
-) -> str:
+) -> tuple[str, str]:
     """Persiste una ejecución completa y sus relaciones en una transacción.
 
     Args:
@@ -171,7 +171,7 @@ def persist_execution(
         project_id=project_id,
         current_execution_id=execution_id,
     )
-    return execution_id
+    return execution_id, project_id
 
 
 def _persist_tool_runs(cursor, parsed: ParsedResults, execution_id: str, hooks: PersistenceHooks) -> dict[str, str]:

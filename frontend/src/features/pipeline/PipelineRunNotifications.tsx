@@ -1,8 +1,8 @@
 import { CheckCircle2, ExternalLink, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SessionNotification } from "../notifications/sessionNotificationTypes";
-import { getPipelineBuildStatus, getPipelineRunStatus } from "../../services/devsecopsApi";
-import type { PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
+import { useNotificationEvents } from "../notifications/NotificationEvents";
+import type { NotificationEventRead, PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
 import styles from "./PipelineRunNotifications.module.css";
 
 const TOAST_VISIBLE_MS = 5_000;
@@ -47,8 +47,10 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
   const [toasts, setToasts] = useState<SessionNotification[]>([]);
   const [notifications, setNotifications] = useState<SessionNotification[]>([]);
   const [latestRuns, setLatestRuns] = useState<Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>>({});
-  const timersRef = useRef<Map<number, number>>(new Map());
   const toastTimersRef = useRef<Map<string, number>>(new Map());
+  const initializedEventsRef = useRef(false);
+  const handledEventIdsRef = useRef<Set<string>>(new Set());
+  const { events } = useNotificationEvents();
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -80,67 +82,47 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
     toastTimersRef.current.set(toast.id, timer);
   }, [dismissToast]);
 
-  const stopWatching = useCallback((queueId: number) => {
-    const timer = timersRef.current.get(queueId);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      timersRef.current.delete(queueId);
-    }
+  const watchRun = useCallback((request: PipelineRunWatchRequest) => {
+    setLatestRuns((current) => ({
+      ...current,
+      [request.jobKey]: {
+        ...request,
+        state: "queued",
+        result: null,
+        buildNumber: null,
+        buildUrl: null,
+        durationSeconds: null,
+        updatedAt: new Date().toISOString(),
+      },
+    }));
   }, []);
 
-  const scheduleWatch = useCallback(
-    (request: PipelineRunWatchRequest) => {
-      stopWatching(request.queueId);
+  useEffect(() => {
+    const pipelineEvents = events
+      .filter((event) => event.source === "pipeline")
+      .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
 
-      const timer = window.setTimeout(async () => {
-        try {
-          const status = await getWatchedRunStatus(request);
-          const nextRequest = withBuildReference(request, status);
-          setLatestRuns((current) => ({
-            ...current,
-            [request.jobKey]: buildRunRecord(nextRequest, status),
-          }));
-          if (status.state === "finished" || status.state === "canceled") {
-            stopWatching(request.queueId);
-            addToast(buildToast(nextRequest, status));
-            return;
-          }
-          scheduleWatch(nextRequest);
-          return;
-        } catch {
-          // Reintentamos en el siguiente intervalo sin interrumpir al usuario.
-        }
-        scheduleWatch(request);
-      }, request.pollIntervalSeconds * 1000);
+    if (pipelineEvents.length) {
+      setLatestRuns((current) => {
+        const next = { ...current };
+        pipelineEvents.forEach((event) => {
+          const record = eventToRunRecord(event, next);
+          if (record) next[record.jobKey] = record;
+        });
+        return next;
+      });
+    }
 
-      timersRef.current.set(request.queueId, timer);
-    },
-    [addToast, stopWatching],
-  );
-
-  const watchRun = useCallback(
-    (request: PipelineRunWatchRequest) => {
-      setLatestRuns((current) => ({
-        ...current,
-        [request.jobKey]: {
-          ...request,
-          state: "queued",
-          result: null,
-          buildNumber: null,
-          buildUrl: null,
-          durationSeconds: null,
-          updatedAt: new Date().toISOString(),
-        },
-      }));
-      scheduleWatch(request);
-    },
-    [scheduleWatch],
-  );
+    pipelineEvents.forEach((event) => {
+      if (handledEventIdsRef.current.has(event.id)) return;
+      handledEventIdsRef.current.add(event.id);
+      if (initializedEventsRef.current) addToast(eventToToast(event));
+    });
+    initializedEventsRef.current = true;
+  }, [addToast, events]);
 
   useEffect(() => {
     return () => {
-      timersRef.current.forEach((timer) => window.clearTimeout(timer));
-      timersRef.current.clear();
       toastTimersRef.current.forEach((timer) => window.clearTimeout(timer));
       toastTimersRef.current.clear();
     };
@@ -183,50 +165,68 @@ export function usePipelineRunNotifications(): PipelineRunNotificationContextVal
   return context;
 }
 
-function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusRead): SessionNotification {
-  const result = status.result || (status.state === "canceled" ? "CANCELED" : "UNKNOWN");
-  const build = status.build_number !== null ? ` #${status.build_number}` : "";
+function eventToToast(event: NotificationEventRead): SessionNotification {
+  const result = String(event.payload.result || "UNKNOWN");
+  const buildNumber = numberFromPayload(event.payload.build_number);
+  const build = buildNumber !== null ? ` #${buildNumber}` : "";
   const ok = result === "SUCCESS";
+  const jenkinsJobName = String(event.payload.jenkins_job_name || "Jenkins");
   return {
-    id: `${request.jobKey}-${request.queueId}-${result}`,
+    id: event.id,
     source: "pipeline",
-    title: ok ? "Job de Jenkins finalizado" : "Job de Jenkins terminado con incidencias",
-    detail: `${request.jobLabel} (${request.jenkinsJobName}${build}): ${result}`,
+    title: event.title || (ok ? "Job de Jenkins finalizado" : "Job de Jenkins terminado con incidencias"),
+    detail: `${jenkinsJobName}${build}: ${result}`,
     tone: ok ? "ok" : "bad",
-    url: status.build_url || request.buildUrl || null,
-    createdAt: new Date().toISOString(),
+    url: event.url,
+    createdAt: event.created_at,
   };
 }
 
-function buildRunRecord(
-  request: PipelineRunWatchRequest,
-  status: PipelineRunStatusRead,
-): PipelineRunWatchRecord {
+function eventToRunRecord(
+  event: NotificationEventRead,
+  current: Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>,
+): PipelineRunWatchRecord | null {
+  const jobKey = normalizeJobKey(event.payload.job_key);
+  if (!jobKey) return null;
+  const previous = current[jobKey];
+  const result = String(event.payload.result || "UNKNOWN");
+  const buildNumber = numberFromPayload(event.payload.build_number);
+  const durationSeconds = numberFromPayload(event.payload.duration_seconds);
+  const jenkinsJobName = String(event.payload.jenkins_job_name || previous?.jenkinsJobName || jobKey);
+
   return {
-    ...request,
-    state: status.state,
-    result: status.result,
-    buildNumber: status.build_number ?? request.buildNumber ?? null,
-    buildUrl: status.build_url || request.buildUrl || null,
-    durationSeconds: status.duration_seconds,
-    updatedAt: new Date().toISOString(),
+    jobKey,
+    jobLabel: previous?.jobLabel || labelForJob(jobKey),
+    jenkinsJobName,
+    queueId: previous?.queueId ?? 0,
+    queueUrl: previous?.queueUrl ?? null,
+    pollIntervalSeconds: previous?.pollIntervalSeconds ?? 0,
+    state: "finished",
+    result,
+    buildNumber,
+    buildUrl: event.url,
+    durationSeconds,
+    updatedAt: event.created_at,
   };
 }
 
-function getWatchedRunStatus(request: PipelineRunWatchRequest): Promise<PipelineRunStatusRead> {
-  if (request.buildNumber !== null && request.buildNumber !== undefined) {
-    return getPipelineBuildStatus(request.jobKey, request.buildNumber);
+function numberFromPayload(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
   }
-  return getPipelineRunStatus(request.queueId);
+  return null;
 }
 
-function withBuildReference(
-  request: PipelineRunWatchRequest,
-  status: PipelineRunStatusRead,
-): PipelineRunWatchRequest {
-  return {
-    ...request,
-    buildNumber: status.build_number ?? request.buildNumber ?? null,
-    buildUrl: status.build_url || request.buildUrl || null,
-  };
+function labelForJob(jobKey: PipelineJobKey): string {
+  if (jobKey === "monitoring") return "Monitor CVE";
+  if (jobKey === "general") return "Pipeline CI";
+  return jobKey;
+}
+
+function normalizeJobKey(value: unknown): PipelineJobKey | null {
+  if (value === "general") return "general";
+  if (value === "monitoring" || value === "monitor") return "monitoring";
+  return null;
 }

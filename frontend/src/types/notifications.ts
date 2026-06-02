@@ -16,3 +16,22 @@ export interface SecurityNotificationRead {
   route: string;
   filters: Record<string, unknown>;
 }
+
+export interface NotificationEventRead {
+  id: string;
+  source: "pipeline" | "security" | string;
+  kind: string;
+  tone: "ok" | "bad" | "warning" | string;
+  title: string;
+  message: string;
+  created_at: string;
+  project_id: UUID | null;
+  execution_id: UUID | null;
+  trigger_type: string | null;
+  severity: Extract<Severity, "critical" | "high"> | string | null;
+  route: string | null;
+  url: string | null;
+  counts: Record<string, number>;
+  cves: string[];
+  payload: Record<string, unknown>;
+}

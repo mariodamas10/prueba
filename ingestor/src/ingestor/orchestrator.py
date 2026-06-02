@@ -148,13 +148,18 @@ def ingest(config: IngestConfig) -> IngestSummary:
     try:
         with db.transaction() as cursor:
             config = _resolve_offline_source_config(cursor, config)
-            execution_id = persist_execution(
+            execution_id, project_id = persist_execution(
                 cursor,
                 config=config,
                 parsed=parsed,
                 normalized_components=normalized_components,
                 hooks=_persistence_hooks(),
                 started_at=now,
+            )
+            summary = replace(
+                summary,
+                execution_id=str(execution_id),
+                project_id=str(project_id),
             )
     except Exception as exc:
         logger.exception("Ingestion failed")

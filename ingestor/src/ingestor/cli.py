@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 from pathlib import Path
 from typing import Optional
@@ -34,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--language", default="c_cpp")
     parser.add_argument("--platform-type", default="linux_embedded")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--metadata-output", type=Path)
     parser.add_argument("--log-level", default="INFO")
     return parser
 
@@ -76,10 +78,14 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     summary = ingest(config)
     _print_summary(summary)
+    if args.metadata_output:
+        _write_metadata_output(args.metadata_output, summary)
     return 0
 
 
 def _print_summary(summary) -> None:
+    print(f"execution_id: {summary.execution_id or ''}")
+    print(f"project_id: {summary.project_id or ''}")
     print(f"artifacts_detected: {summary.artifacts_detected}")
     print(f"components_detected: {summary.components_detected}")
     print(f"vulnerabilities_detected: {summary.vulnerabilities_detected}")
@@ -91,6 +97,25 @@ def _print_summary(summary) -> None:
     print(f"fuzzing_crashes_detected: {summary.fuzzing_crashes_detected}")
     print(f"hardening_results_detected: {summary.hardening_results_detected}")
     print(f"firmware_summary_detected: {summary.firmware_summary_detected}")
+
+
+def _write_metadata_output(path: Path, summary) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "execution_id": summary.execution_id,
+                "project_id": summary.project_id,
+                "artifacts_detected": summary.artifacts_detected,
+                "components_detected": summary.components_detected,
+                "vulnerabilities_detected": summary.vulnerabilities_detected,
+                "sca_findings_detected": summary.sca_findings_detected,
+            },
+            indent=2,
+            sort_keys=True,
+        ),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

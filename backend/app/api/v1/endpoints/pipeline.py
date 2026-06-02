@@ -1,10 +1,13 @@
 """Endpoints para consultar y lanzar jobs Jenkins de DevSecOps."""
 
+from secrets import compare_digest
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.db.session import get_db
 from app.integrations.jenkins import JenkinsClient, JenkinsConfigurationError, JenkinsRequestError
 from app.pipelines.catalog import list_pipeline_jobs
 from app.pipelines.service import (
@@ -21,6 +24,8 @@ from app.schemas.pipeline import (
     PipelineRunQueued,
     PipelineRunStatusRead,
 )
+from app.schemas.notifications import JenkinsCompletedEventCreate, NotificationEventRead
+from app.services.notification_service import NotificationService
 
 
 router = APIRouter(prefix="/pipeline")
@@ -40,6 +45,29 @@ def get_pipeline_run_service(
     jenkins_client: Annotated[JenkinsClient, Depends(get_jenkins_client)],
 ) -> PipelineRunService:
     return PipelineRunService(settings=settings, jenkins_client=jenkins_client)
+
+
+def verify_jenkins_webhook_token(
+    settings: Annotated[Settings, Depends(get_settings)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    expected_token = settings.jenkins_webhook_token
+    if not expected_token:
+        return
+
+    prefix = "Bearer "
+    if not authorization or not authorization.startswith(prefix):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Jenkins webhook token.",
+        )
+
+    received_token = authorization.removeprefix(prefix)
+    if not compare_digest(received_token, expected_token):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Jenkins webhook token.",
+        )
 
 
 @router.get("/jobs", response_model=PipelineJobsRead)
@@ -149,3 +177,12 @@ def get_build_status(
         queue_url=status.queue_url,
         message=status.message,
     )
+
+
+@router.post("/events/jenkins-completed", response_model=list[NotificationEventRead])
+async def publish_jenkins_completed_event(
+    payload: JenkinsCompletedEventCreate,
+    db: Annotated[Session, Depends(get_db)],
+    _: Annotated[None, Depends(verify_jenkins_webhook_token)],
+) -> list[NotificationEventRead]:
+    return await NotificationService(db).publish_jenkins_completed(payload)
