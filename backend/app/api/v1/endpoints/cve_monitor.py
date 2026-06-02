@@ -14,6 +14,8 @@ from app.reports.cve_monitor_report import (
     build_cve_monitor_report_pdf,
 )
 from app.schemas.cve_monitor import CveMonitorRead, CveMonitorRunRead
+from app.schemas.notifications import SecurityNotificationRead
+from app.services.cve_monitor_alert_service import CveMonitorAlertService
 
 
 router = APIRouter(prefix="/projects")
@@ -63,6 +65,16 @@ def list_cve_monitor_executions(
 ) -> list[CveMonitorRunRead]:
     runs = CveMonitorRepository(db).monitor_executions(project_id=project_id, limit=limit)
     return [CveMonitorRunRead.model_validate(run) for run in runs]
+
+
+@router.get("/{project_id}/cve-monitor/alerts", response_model=list[SecurityNotificationRead])
+def list_cve_monitor_alerts(
+    project_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[SecurityNotificationRead]:
+    alerts = CveMonitorAlertService(db).list_alerts(project_id=project_id, limit=limit)
+    return [SecurityNotificationRead.model_validate(alert) for alert in alerts]
 
 
 @router.get("/{project_id}/cve-monitor/latest/report.pdf", response_class=Response)

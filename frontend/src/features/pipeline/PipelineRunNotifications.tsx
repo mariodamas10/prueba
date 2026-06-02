@@ -189,6 +189,7 @@ function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusR
   const ok = result === "SUCCESS";
   return {
     id: `${request.jobKey}-${request.queueId}-${result}`,
+    source: "pipeline",
     title: ok ? "Job de Jenkins finalizado" : "Job de Jenkins terminado con incidencias",
     detail: `${request.jobLabel} (${request.jenkinsJobName}${build}): ${result}`,
     tone: ok ? "ok" : "bad",

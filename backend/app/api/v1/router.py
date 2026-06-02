@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     fuzzing,
     hardening,
     health,
+    notifications,
     overview,
     pipeline,
     projects,
@@ -25,6 +26,7 @@ api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(projects.router, tags=["projects"])
 api_router.include_router(cve_monitor.router, tags=["cve-monitor"])
+api_router.include_router(notifications.router, tags=["notifications"])
 api_router.include_router(executions.router, tags=["executions"])
 api_router.include_router(overview.router, tags=["overview"])
 api_router.include_router(pipeline.router, tags=["pipeline"])

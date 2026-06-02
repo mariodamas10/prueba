@@ -14,6 +14,7 @@ class CveMonitorExecutionRead(OrmModel):
     started_at: datetime
     finished_at: datetime | None
     status: str
+    trigger_type: str | None
     vulnerability_bundle_id: UUID | None
 
 

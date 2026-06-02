@@ -66,6 +66,7 @@ import type {
   SastFindingRead,
   SastSummary,
   VulnerabilityBundleRead,
+  SecurityNotificationRead,
 } from "../types/api";
 import {
   apiDelete,
@@ -426,6 +427,27 @@ export function listCveMonitorExecutions(
       signal: options.signal,
     }),
     fallbackCveMonitorRuns,
+  );
+}
+
+export function listCveMonitorAlerts(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<SecurityNotificationRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityNotificationRead[]>(`/projects/${projectId}/cve-monitor/alerts`, {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function listSecurityAlerts(options: RequestOptions = {}): Promise<SecurityNotificationRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityNotificationRead[]>("/notifications/security-alerts", {
+      signal: options.signal,
+    }),
+    [],
   );
 }
 

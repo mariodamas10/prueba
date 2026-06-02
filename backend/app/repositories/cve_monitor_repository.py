@@ -514,6 +514,7 @@ class CveMonitorRepository:
             "started_at": execution.started_at,
             "finished_at": execution.finished_at,
             "status": execution.status,
+            "trigger_type": execution.trigger_type,
             "vulnerability_bundle_id": execution.vulnerability_bundle_id,
         }
 

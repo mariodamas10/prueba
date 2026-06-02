@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import { formatExecutionType } from "../../features/executions/lib/executionLabels";
 import { SessionNotificationsDrawer } from "../../features/notifications/SessionNotificationsDrawer";
+import { useSecurityMonitorNotifications } from "../../features/notifications/SecurityMonitorNotifications";
 import type { SessionNotification } from "../../features/notifications/sessionNotificationTypes";
 import { PipelineRunDrawer } from "../../features/pipeline/PipelineRunDrawer";
 import { usePipelineRunNotifications } from "../../features/pipeline/PipelineRunNotifications";
@@ -43,7 +44,18 @@ export function AppHeader({
   const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
   const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
-  const { notifications, removeNotification, clearNotifications } = usePipelineRunNotifications();
+  const {
+    notifications: pipelineNotifications,
+    removeNotification,
+    clearNotifications,
+  } = usePipelineRunNotifications();
+  const {
+    notifications: securityNotifications,
+    reload: reloadSecurityNotifications,
+  } = useSecurityMonitorNotifications();
+  const notifications = [...securityNotifications, ...pipelineNotifications].sort(
+    (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -186,7 +198,10 @@ export function AppHeader({
           <button
             aria-expanded={notificationsDrawerOpen}
             className={styles.bell}
-            onClick={() => setNotificationsDrawerOpen(true)}
+            onClick={() => {
+              reloadSecurityNotifications();
+              setNotificationsDrawerOpen(true);
+            }}
             type="button"
             aria-label="Notificaciones"
           >

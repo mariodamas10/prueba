@@ -1137,6 +1137,7 @@ export const fallbackCveMonitor: CveMonitorRead = {
     started_at: "2026-05-02T08:00:00+02:00",
     finished_at: "2026-05-02T08:19:00+02:00",
     status: "success",
+    trigger_type: "scheduled",
     vulnerability_bundle_id: fallbackExecution.vulnerability_bundle_id,
   },
   comparison_execution: {
@@ -1148,6 +1149,7 @@ export const fallbackCveMonitor: CveMonitorRead = {
     started_at: fallbackExecution.started_at,
     finished_at: fallbackExecution.finished_at,
     status: fallbackExecution.status,
+    trigger_type: fallbackExecution.trigger_type,
     vulnerability_bundle_id: fallbackExecution.vulnerability_bundle_id,
   },
   summary: {
