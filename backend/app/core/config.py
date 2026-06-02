@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     gitlab_project_id: str | None = Field(default=None, validation_alias="GITLAB_PROJECT_ID")
     gitlab_access_token: str | None = Field(default=None, validation_alias="GITLAB_ACCESS_TOKEN")
     gitlab_issue_labels: str = Field(
-        default="devsecops,cve-monitor",
+        default="devsecops",
         validation_alias="GITLAB_ISSUE_LABELS",
     )
 

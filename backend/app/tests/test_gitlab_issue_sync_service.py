@@ -67,9 +67,10 @@ def test_gitlab_issue_sync_creates_one_issue_per_cve() -> None:
     created = client.created[0]
     assert created["title"] == "[DevSecOps][CVE] CVE-2026-0001 en 2 componentes"
     assert "severity::critical" in created["labels"]
+    assert "source::cve-monitor" in created["labels"]
     assert f"Ejecucion offline: `{execution.id}`" not in created["description"]
     assert "- Build CI reevaluado: `#17`" in created["description"]
-    assert "- Build monitorizacion: `42`" in created["description"]
+    assert "- Build monitorizacion: `#42`" in created["description"]
     assert "CPE `cpe:2.3:a:openssl:openssl:3.0.0:*:*:*:*:*:*:*`" in created["description"]
     assert "<!-- devsecops:cve=CVE-2026-0001 -->" in created["description"]
     assert "<!-- devsecops:fingerprint=fp-a -->" in created["description"]
@@ -132,10 +133,10 @@ def test_gitlab_issue_sync_only_creates_critical_and_high_pending_issues() -> No
     service = _service(
         client,
         [
-            _finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a", "critical"),
-            _finding("CVE-2026-0002", "zlib", "1.2.13", "fp-b", "high"),
-            _finding("CVE-2026-0003", "sqlite", "3.39.1", "fp-c", "medium"),
-            _finding("CVE-2026-0004", "curl", "8.0.0", "fp-d", "critical", status="fixed"),
+            _finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a", "Critical"),
+            _finding("CVE-2026-0002", "zlib", "1.2.13", "fp-b", "HIGH"),
+            _finding("CVE-2026-0003", "sqlite", "3.39.1", "fp-c", "MEDIUM"),
+            _finding("CVE-2026-0004", "curl", "8.0.0", "fp-d", "critical", status="Fixed"),
         ],
     )
 
@@ -149,11 +150,32 @@ def test_gitlab_issue_sync_only_creates_critical_and_high_pending_issues() -> No
     ]
 
 
-def test_gitlab_issue_sync_skips_non_offline_reanalysis() -> None:
+def test_gitlab_issue_sync_creates_sca_issues_for_ci_pipeline() -> None:
+    client = _FakeGitLabClient()
+    service = _service(
+        client,
+        [
+            _finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a", "critical"),
+            _finding("CVE-2026-0002", "zlib", "1.2.13", "fp-b", "high"),
+            _finding("CVE-2026-0003", "sqlite", "3.39.1", "fp-c", "medium"),
+        ],
+    )
+
+    result = service.sync_for_execution(_execution(execution_type="ci_pipeline"))
+
+    assert result.created == 2
+    assert result.reused == 0
+    created = client.created[0]
+    assert "source::sca" in created["labels"]
+    assert "- Build CI: `#42`" in created["description"]
+    assert "- Build monitorizacion:" not in created["description"]
+
+
+def test_gitlab_issue_sync_skips_unsupported_execution_type() -> None:
     client = _FakeGitLabClient()
     service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
 
-    result = service.sync_for_offline_reanalysis(_execution(execution_type="ci_pipeline"))
+    result = service.sync_for_execution(_execution(execution_type="manual_audit"))
 
     assert result.created == 0
     assert result.reused == 0
@@ -164,9 +186,10 @@ def _service(client: _FakeGitLabClient, findings: list[SimpleNamespace]) -> GitL
     return GitLabIssueSyncService(
         db=object(),
         gitlab_client=client,
-        labels=["devsecops", "cve-monitor"],
+        labels=["devsecops"],
         monitor_repository=_FakeMonitorRepository(findings),
         triage_repository=_FakeTriageRepository(),
+        sca_findings_loader=lambda _execution: findings,
     )
 
 
@@ -177,6 +200,7 @@ def _execution(execution_type: str = "offline_reanalysis") -> SimpleNamespace:
         execution_type=execution_type,
         build_number=42,
         source_build_number=17,
+        pipeline_id="devsecops-ci",
     )
 
 

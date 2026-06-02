@@ -55,7 +55,7 @@ class NotificationService:
             result = GitLabIssueSyncService.from_settings(
                 self.db,
                 self.settings,
-            ).sync_for_offline_reanalysis(execution)
+            ).sync_for_execution(execution)
         except Exception as exc:  # pragma: no cover - defensive boundary around external IO
             logger.warning(
                 "GitLab issue sync failed for offline reanalysis %s: %s",
@@ -66,9 +66,10 @@ class NotificationService:
 
         if result.created or result.reused or result.skipped:
             logger.info(
-                "GitLab issue sync completed for offline reanalysis %s: "
+                "GitLab issue sync completed for execution %s (%s): "
                 "created=%s reused=%s skipped=%s",
                 execution.id,
+                execution.execution_type,
                 result.created,
                 result.reused,
                 result.skipped,
