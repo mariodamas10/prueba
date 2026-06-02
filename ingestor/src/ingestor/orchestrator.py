@@ -56,6 +56,7 @@ from .parsers.gitleaks import parse_gitleaks
 from .parsers.grype import parse_grype
 from .parsers.owaspdc import parse_owasp_dependency_check
 from .parsers.sarif_codeql import parse_sarif_codeql
+from .source_execution_resolver import resolve_source_execution
 from .loaders.artifact_loader import register_artifact
 from .loaders.component_loader import insert_component_source_evidence, upsert_product_component
 from .loaders.compliance_loader import insert_compliance_finding
@@ -146,6 +147,7 @@ def ingest(config: IngestConfig) -> IngestSummary:
 
     try:
         with db.transaction() as cursor:
+            config = _resolve_offline_source_config(cursor, config)
             execution_id = persist_execution(
                 cursor,
                 config=config,
@@ -172,6 +174,27 @@ def ingest(config: IngestConfig) -> IngestSummary:
 
     log_summary(summary)
     return summary
+
+
+def _resolve_offline_source_config(cursor, config: IngestConfig) -> IngestConfig:
+    if config.execution_type != "offline_reanalysis" or config.source_pipeline_id:
+        return config
+
+    source_execution = resolve_source_execution(
+        cursor,
+        project_name=config.project_name,
+        source_build_number=config.source_build_number,
+    )
+    if source_execution is None:
+        raise ValueError(
+            "offline_reanalysis source_pipeline_id could not be resolved from existing ci_pipeline executions"
+        )
+
+    return replace(
+        config,
+        source_pipeline_id=source_execution.pipeline_id,
+        source_build_number=source_execution.build_number,
+    )
 
 
 def parse_results(
