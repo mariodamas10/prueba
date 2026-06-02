@@ -51,7 +51,21 @@ class _FakePipelineRunService:
             result="SUCCESS",
             build_number=7,
             build_url="http://localhost:8080/job/mosquitto-devsecops-local/7/",
+            duration_seconds=42.5,
             queue_url="http://localhost:8080/queue/item/42/",
+            message="El job ha finalizado.",
+        )
+
+    def get_build_status(self, job_key: str, build_number: int) -> JenkinsBuildStatus:
+        assert job_key == "general"
+        assert build_number == 7
+        return JenkinsBuildStatus(
+            state="finished",
+            result="SUCCESS",
+            build_number=7,
+            build_url="http://localhost:8080/job/mosquitto-devsecops-local/7/",
+            duration_seconds=42.5,
+            queue_url=None,
             message="El job ha finalizado.",
         )
 
@@ -92,7 +106,29 @@ def test_pipeline_queue_status_endpoint_returns_normalized_status() -> None:
         "result": "SUCCESS",
         "build_number": 7,
         "build_url": "http://localhost:8080/job/mosquitto-devsecops-local/7/",
+        "duration_seconds": 42.5,
         "queue_id": 42,
         "queue_url": "http://localhost:8080/queue/item/42/",
+        "message": "El job ha finalizado.",
+    }
+
+
+def test_pipeline_build_status_endpoint_returns_normalized_status() -> None:
+    app.dependency_overrides[get_pipeline_run_service] = lambda: _FakePipelineRunService()
+    try:
+        client = TestClient(app)
+        response = client.get("/api/v1/pipeline/runs/general/builds/7/status")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "state": "finished",
+        "result": "SUCCESS",
+        "build_number": 7,
+        "build_url": "http://localhost:8080/job/mosquitto-devsecops-local/7/",
+        "duration_seconds": 42.5,
+        "queue_id": None,
+        "queue_url": None,
         "message": "El job ha finalizado.",
     }

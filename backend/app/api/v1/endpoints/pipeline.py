@@ -86,7 +86,35 @@ def get_queue_status(
         result=status.result,
         build_number=status.build_number,
         build_url=status.build_url,
+        duration_seconds=status.duration_seconds,
         queue_id=queue_id,
+        queue_url=status.queue_url,
+        message=status.message,
+    )
+
+
+@router.get("/runs/{job_key}/builds/{build_number}/status", response_model=PipelineRunStatusRead)
+def get_build_status(
+    job_key: str,
+    build_number: int,
+    service: Annotated[PipelineRunService, Depends(get_pipeline_run_service)],
+) -> PipelineRunStatusRead:
+    try:
+        status = service.get_build_status(job_key, build_number)
+    except PipelineValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (PipelineConfigurationError, JenkinsConfigurationError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except JenkinsRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return PipelineRunStatusRead(
+        state=status.state,
+        result=status.result,
+        build_number=status.build_number,
+        build_url=status.build_url,
+        duration_seconds=status.duration_seconds,
+        queue_id=None,
         queue_url=status.queue_url,
         message=status.message,
     )

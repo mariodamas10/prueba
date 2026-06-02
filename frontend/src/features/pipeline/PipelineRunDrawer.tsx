@@ -1,4 +1,4 @@
-import { AlertCircle, Check, Play } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, LoaderCircle, Play, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Drawer } from "../../components/drawer/Drawer";
 import { useApiQuery } from "../../hooks/useApiQuery";
@@ -11,7 +11,7 @@ import type {
   PipelineRunPayloadPreview,
   PipelineRunQueued,
 } from "../../types/api";
-import { usePipelineRunNotifications } from "./PipelineRunNotifications";
+import { type PipelineRunWatchRecord, usePipelineRunNotifications } from "./PipelineRunNotifications";
 import styles from "./PipelineRunDrawer.module.css";
 
 interface PipelineRunDrawerProps {
@@ -19,7 +19,7 @@ interface PipelineRunDrawerProps {
 }
 
 type ParameterValueMap = Record<string, boolean | string>;
-type PipelineDrawerTab = "setup" | "payload";
+type PipelineDrawerTab = "setup" | "status";
 
 const parameterGroupLabels: Record<string, string> = {
   project: "Proyecto",
@@ -29,7 +29,7 @@ const parameterGroupLabels: Record<string, string> = {
 
 export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
   const jobsState = useApiQuery((signal) => listPipelineJobs({ signal }));
-  const { watchRun } = usePipelineRunNotifications();
+  const { latestRuns, watchRun } = usePipelineRunNotifications();
   const jobs = jobsState.data?.jobs || [];
   const [selectedJobKey, setSelectedJobKey] = useState<PipelineJobKey | null>(null);
   const [parameterValues, setParameterValues] = useState<ParameterValueMap>({});
@@ -111,7 +111,7 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
       icon={Play}
       tabs={[
         { id: "setup", label: "Configuración" },
-        { id: "payload", label: "Payload", disabled: !payload },
+        { id: "status", label: "Estado" },
       ]}
       activeTab={activeTab}
       onTabChange={(tabId) => setActiveTab(tabId as PipelineDrawerTab)}
@@ -226,55 +226,93 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
             </section>
           ) : null}
 
-          {queuedRun ? (
-            <section className={`${styles.state} ${styles.stateOk}`}>
-              <span className={styles.eyebrow}>En cola</span>
-              <p>
-                {queuedRun.message} ({queuedRun.jenkins_job_name})
-              </p>
-              {queuedRun.queue_url ? (
-                <a className={styles.queueLink} href={queuedRun.queue_url} rel="noreferrer" target="_blank">
-                  Abrir cola en Jenkins
-                </a>
-              ) : null}
-            </section>
-          ) : null}
         </>
       ) : null}
 
-      {!jobsState.loading && !jobsState.error && selectedJob && activeTab === "payload" && payload ? (
-        <>
-          <section className={styles.section}>
-            <span className={styles.eyebrow}>Resumen de envío</span>
-            <dl className={styles.kvTable}>
-              <div>
-                <dt>Job</dt>
-                <dd>{selectedJob.label}</dd>
-              </div>
-              <div>
-                <dt>Jenkins</dt>
-                <dd>{selectedJob.jenkins_job_name || "-"}</dd>
-              </div>
-              <div>
-                <dt>Parámetros</dt>
-                <dd>{selectedJob.parameters.length}</dd>
-              </div>
-              <div>
-                <dt>Estado</dt>
-                <dd>{queuedRun ? "En cola" : selectedJob.configured ? "Preparado" : "No configurado"}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className={styles.section}>
-            <span className={styles.eyebrow}>Payload</span>
-            <pre className={styles.payloadPreview}>
-              <code>{JSON.stringify(payload, null, 2)}</code>
-            </pre>
-          </section>
-        </>
+      {!jobsState.loading && !jobsState.error && activeTab === "status" ? (
+        <PipelineStatusTable jobs={jobs} latestRuns={latestRuns} />
       ) : null}
     </Drawer>
+  );
+}
+
+function PipelineStatusTable({
+  jobs,
+  latestRuns,
+}: {
+  jobs: PipelineJobRead[];
+  latestRuns: Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>;
+}) {
+  return (
+    <section className={styles.section}>
+      <span className={styles.eyebrow}>Últimas ejecuciones observadas</span>
+      <div className={styles.statusTable} role="table" aria-label="Estado de jobs Jenkins">
+        <div className={styles.statusHeader} role="row">
+          <span role="columnheader">Job</span>
+          <span role="columnheader">Build</span>
+          <span role="columnheader">Estado</span>
+          <span role="columnheader">Duración</span>
+        </div>
+        {jobs.map((job) => {
+          const run = latestRuns[job.key];
+          return (
+            <div className={styles.statusRow} role="row" key={job.key}>
+              <span role="cell">
+                <strong>{job.label}</strong>
+                <small>{job.jenkins_job_name || "Sin configurar"}</small>
+              </span>
+              <span className={styles.monoCell} role="cell">
+                {run?.buildNumber !== null && run?.buildNumber !== undefined ? `#${run.buildNumber}` : "-"}
+              </span>
+              <span role="cell">
+                <StatusBadge run={run} configured={job.configured} />
+              </span>
+              <span className={styles.monoCell} role="cell">
+                {run?.state === "finished" && run.durationSeconds !== null
+                  ? formatDurationSeconds(run.durationSeconds)
+                  : "-"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function StatusBadge({ configured, run }: { configured: boolean; run?: PipelineRunWatchRecord }) {
+  if (!configured) {
+    return (
+      <span className={styles.statusMuted}>
+        <AlertCircle size={14} aria-hidden="true" />
+        Sin configurar
+      </span>
+    );
+  }
+  if (!run) {
+    return <span className={styles.statusMuted}>Sin ejecución</span>;
+  }
+  if (run.state === "queued" || run.state === "running") {
+    return (
+      <span className={styles.statusRunning}>
+        <LoaderCircle size={14} aria-hidden="true" />
+        {run.state === "queued" ? "En cola" : "En ejecución"}
+      </span>
+    );
+  }
+  if (run.result === "SUCCESS") {
+    return (
+      <span className={styles.statusOk}>
+        <CheckCircle2 size={14} aria-hidden="true" />
+        Correcto
+      </span>
+    );
+  }
+  return (
+    <span className={styles.statusBad}>
+      <XCircle size={14} aria-hidden="true" />
+      {run.result || "Falló"}
+    </span>
   );
 }
 
@@ -371,6 +409,16 @@ function errorMessage(reason: unknown): string {
   if (reason instanceof ApiError) return reason.message;
   if (reason instanceof Error) return reason.message;
   return "No se pudo enviar el job a Jenkins.";
+}
+
+function formatDurationSeconds(value: number): string {
+  const totalSeconds = Math.max(0, Math.round(value));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
 }
 
 function defaultParameterValues(parameters: PipelineParameterRead[]): ParameterValueMap {

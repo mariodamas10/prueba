@@ -1,6 +1,6 @@
 import { CheckCircle2, ExternalLink, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { getPipelineRunStatus } from "../../services/devsecopsApi";
+import { getPipelineBuildStatus, getPipelineRunStatus } from "../../services/devsecopsApi";
 import type { PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
 import styles from "./PipelineRunNotifications.module.css";
 
@@ -11,6 +11,8 @@ interface PipelineRunWatchRequest {
   queueId: number;
   queueUrl: string | null;
   pollIntervalSeconds: number;
+  buildNumber?: number | null;
+  buildUrl?: string | null;
 }
 
 interface PipelineToast {
@@ -21,14 +23,31 @@ interface PipelineToast {
   url: string | null;
 }
 
+export interface PipelineRunWatchRecord {
+  jobKey: PipelineJobKey;
+  jobLabel: string;
+  jenkinsJobName: string;
+  queueId: number;
+  queueUrl: string | null;
+  pollIntervalSeconds: number;
+  state: PipelineRunStatusRead["state"];
+  result: string | null;
+  buildNumber: number | null;
+  buildUrl: string | null;
+  durationSeconds: number | null;
+  updatedAt: string;
+}
+
 interface PipelineRunNotificationContextValue {
   watchRun: (request: PipelineRunWatchRequest) => void;
+  latestRuns: Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>;
 }
 
 const PipelineRunNotificationContext = createContext<PipelineRunNotificationContextValue | null>(null);
 
 export function PipelineRunNotificationProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<PipelineToast[]>([]);
+  const [latestRuns, setLatestRuns] = useState<Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>>({});
   const timersRef = useRef<Map<number, number>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
@@ -53,12 +72,19 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
 
       const timer = window.setTimeout(async () => {
         try {
-          const status = await getPipelineRunStatus(request.queueId);
+          const status = await getWatchedRunStatus(request);
+          const nextRequest = withBuildReference(request, status);
+          setLatestRuns((current) => ({
+            ...current,
+            [request.jobKey]: buildRunRecord(nextRequest, status),
+          }));
           if (status.state === "finished" || status.state === "canceled") {
             stopWatching(request.queueId);
-            addToast(buildToast(request, status));
+            addToast(buildToast(nextRequest, status));
             return;
           }
+          scheduleWatch(nextRequest);
+          return;
         } catch {
           // Reintentamos en el siguiente intervalo sin interrumpir al usuario.
         }
@@ -72,6 +98,18 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
 
   const watchRun = useCallback(
     (request: PipelineRunWatchRequest) => {
+      setLatestRuns((current) => ({
+        ...current,
+        [request.jobKey]: {
+          ...request,
+          state: "queued",
+          result: null,
+          buildNumber: null,
+          buildUrl: null,
+          durationSeconds: null,
+          updatedAt: new Date().toISOString(),
+        },
+      }));
       scheduleWatch(request);
     },
     [scheduleWatch],
@@ -85,7 +123,7 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
   }, []);
 
   return (
-    <PipelineRunNotificationContext.Provider value={{ watchRun }}>
+    <PipelineRunNotificationContext.Provider value={{ watchRun, latestRuns }}>
       {children}
       <div className={styles.viewport} aria-live="polite" aria-label="Notificaciones de Jenkins">
         {toasts.map((toast) => (
@@ -128,6 +166,39 @@ function buildToast(request: PipelineRunWatchRequest, status: PipelineRunStatusR
     title: ok ? "Job de Jenkins finalizado" : "Job de Jenkins terminado con incidencias",
     detail: `${request.jobLabel} (${request.jenkinsJobName}${build}): ${result}`,
     tone: ok ? "ok" : "bad",
-    url: status.build_url || request.queueUrl,
+    url: status.build_url || request.buildUrl || null,
+  };
+}
+
+function buildRunRecord(
+  request: PipelineRunWatchRequest,
+  status: PipelineRunStatusRead,
+): PipelineRunWatchRecord {
+  return {
+    ...request,
+    state: status.state,
+    result: status.result,
+    buildNumber: status.build_number ?? request.buildNumber ?? null,
+    buildUrl: status.build_url || request.buildUrl || null,
+    durationSeconds: status.duration_seconds,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function getWatchedRunStatus(request: PipelineRunWatchRequest): Promise<PipelineRunStatusRead> {
+  if (request.buildNumber !== null && request.buildNumber !== undefined) {
+    return getPipelineBuildStatus(request.jobKey, request.buildNumber);
+  }
+  return getPipelineRunStatus(request.queueId);
+}
+
+function withBuildReference(
+  request: PipelineRunWatchRequest,
+  status: PipelineRunStatusRead,
+): PipelineRunWatchRequest {
+  return {
+    ...request,
+    buildNumber: status.build_number ?? request.buildNumber ?? null,
+    buildUrl: status.build_url || request.buildUrl || null,
   };
 }

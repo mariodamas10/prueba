@@ -1,6 +1,7 @@
 import base64
 import json
 from dataclasses import dataclass
+from socket import timeout as SocketTimeout
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -30,6 +31,7 @@ class JenkinsBuildStatus:
     result: str | None
     build_number: int | None
     build_url: str | None
+    duration_seconds: float | None
     queue_url: str | None
     message: str
 
@@ -77,6 +79,8 @@ class JenkinsClient:
             ) from exc
         except URLError as exc:
             raise JenkinsRequestError(f"Jenkins is not reachable: {exc.reason}") from exc
+        except (TimeoutError, SocketTimeout) as exc:
+            raise JenkinsRequestError("Jenkins request timed out") from exc
 
     def get_queue_status(self, queue_id: int) -> JenkinsBuildStatus:
         """Consulta un item de cola y, si ya tiene build, el estado del build."""
@@ -90,6 +94,7 @@ class JenkinsClient:
                 result="CANCELED",
                 build_number=None,
                 build_url=None,
+                duration_seconds=None,
                 queue_url=queue_url,
                 message="El item de cola fue cancelado.",
             )
@@ -102,6 +107,7 @@ class JenkinsClient:
                 result=None,
                 build_number=None,
                 build_url=None,
+                duration_seconds=None,
                 queue_url=queue_url,
                 message=str(why) if why else "El job sigue en cola.",
             )
@@ -114,22 +120,20 @@ class JenkinsClient:
                 result=None,
                 build_number=build_number if isinstance(build_number, int) else None,
                 build_url=None,
+                duration_seconds=None,
                 queue_url=queue_url,
                 message="Jenkins no informó URL de build.",
             )
 
         build = self._get_json(f"{build_url.rstrip('/')}/api/json")
-        building = bool(build.get("building"))
-        result = build.get("result")
-        number = build.get("number")
-        return JenkinsBuildStatus(
-            state="running" if building else "finished",
-            result=result if isinstance(result, str) else None,
-            build_number=number if isinstance(number, int) else None,
-            build_url=build_url,
-            queue_url=queue_url,
-            message="El job está en ejecución." if building else "El job ha finalizado.",
-        )
+        return _build_status_from_json(build, build_url=build_url, queue_url=queue_url)
+
+    def get_build_status(self, job_name: str, build_number: int) -> JenkinsBuildStatus:
+        """Consulta directamente un build de Jenkins ya materializado."""
+        self._ensure_configured()
+        build_url = f"{self.base_url}/{_job_path(job_name)}/{build_number}/"
+        build = self._get_json(f"{build_url}api/json")
+        return _build_status_from_json(build, build_url=build_url, queue_url=None)
 
     def _crumb_header(self) -> dict[str, str]:
         request = Request(
@@ -146,6 +150,8 @@ class JenkinsClient:
             raise JenkinsRequestError(f"Jenkins crumb issuer returned HTTP {exc.code}", exc.code) from exc
         except URLError as exc:
             raise JenkinsRequestError(f"Jenkins is not reachable: {exc.reason}") from exc
+        except (TimeoutError, SocketTimeout) as exc:
+            raise JenkinsRequestError("Jenkins request timed out") from exc
         except (json.JSONDecodeError, KeyError) as exc:
             raise JenkinsRequestError("Jenkins crumb response is invalid") from exc
 
@@ -172,6 +178,8 @@ class JenkinsClient:
             raise JenkinsRequestError(f"Jenkins returned HTTP {exc.code}", exc.code) from exc
         except URLError as exc:
             raise JenkinsRequestError(f"Jenkins is not reachable: {exc.reason}") from exc
+        except (TimeoutError, SocketTimeout) as exc:
+            raise JenkinsRequestError("Jenkins request timed out") from exc
         except json.JSONDecodeError as exc:
             raise JenkinsRequestError("Jenkins JSON response is invalid") from exc
 
@@ -205,3 +213,24 @@ def _jenkins_parameters(parameters: dict[str, bool | str]) -> dict[str, str]:
         name: "true" if value is True else "false" if value is False else value
         for name, value in parameters.items()
     }
+
+
+def _build_status_from_json(
+    build: dict[str, object],
+    *,
+    build_url: str,
+    queue_url: str | None,
+) -> JenkinsBuildStatus:
+    building = bool(build.get("building"))
+    result = build.get("result")
+    number = build.get("number")
+    duration = build.get("duration")
+    return JenkinsBuildStatus(
+        state="running" if building else "finished",
+        result=result if isinstance(result, str) else None,
+        build_number=number if isinstance(number, int) else None,
+        build_url=build_url,
+        duration_seconds=(duration / 1000) if not building and isinstance(duration, (int, float)) else None,
+        queue_url=queue_url,
+        message="El job está en ejecución." if building else "El job ha finalizado.",
+    )

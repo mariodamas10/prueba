@@ -34,6 +34,7 @@ import type {
   ExecutionOverview,
   FindingStatus,
   Page,
+  PipelineJobKey,
   PipelineJobsRead,
   PipelineRunCreate,
   PipelineRunQueued,
@@ -156,6 +157,17 @@ export function getPipelineRunStatus(
 ): Promise<PipelineRunStatusRead> {
   /** Consulta el estado normalizado de un item de cola/build Jenkins. */
   return apiGet<PipelineRunStatusRead>(`/pipeline/runs/queue/${queueId}/status`, {
+    signal: options.signal,
+  });
+}
+
+export function getPipelineBuildStatus(
+  jobKey: PipelineJobKey,
+  buildNumber: number,
+  options: RequestOptions = {},
+): Promise<PipelineRunStatusRead> {
+  /** Consulta el estado normalizado de un build Jenkins ya materializado. */
+  return apiGet<PipelineRunStatusRead>(`/pipeline/runs/${jobKey}/builds/${buildNumber}/status`, {
     signal: options.signal,
   });
 }

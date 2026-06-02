@@ -59,6 +59,7 @@ class PipelineRunStatusRead(BaseModel):
     result: str | None
     build_number: int | None
     build_url: str | None
-    queue_id: int
+    duration_seconds: float | None
+    queue_id: int | None
     queue_url: str | None
     message: str

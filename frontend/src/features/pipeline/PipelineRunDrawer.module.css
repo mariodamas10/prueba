@@ -218,6 +218,102 @@
   border-radius: var(--radius);
 }
 
+.statusTable {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.statusHeader,
+.statusRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(76px, .5fr) minmax(130px, .8fr) minmax(90px, .6fr);
+  align-items: center;
+}
+
+.statusHeader {
+  color: var(--fg-muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.statusHeader span,
+.statusRow span {
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.statusRow {
+  border-bottom: 1px solid var(--border);
+}
+
+.statusRow:last-child {
+  border-bottom: 0;
+}
+
+.statusRow strong,
+.statusRow small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusRow strong {
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.statusRow small {
+  margin-top: 2px;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.monoCell {
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.statusOk,
+.statusBad,
+.statusMuted,
+.statusRunning {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.statusOk {
+  color: var(--ok);
+}
+
+.statusBad {
+  color: var(--sev-critical);
+}
+
+.statusMuted {
+  color: var(--fg-muted);
+}
+
+.statusRunning {
+  color: var(--brand-link);
+}
+
+.statusRunning svg {
+  animation: spin .9s linear infinite;
+}
+
 .kvTable {
   overflow: hidden;
   max-width: 100%;
@@ -293,11 +389,6 @@
   border-color: rgba(240, 110, 102, .24);
 }
 
-.queueLink {
-  color: var(--brand-link);
-  font-weight: 700;
-}
-
 .footer {
   display: flex;
   align-items: center;
@@ -363,6 +454,15 @@
     border-right: 0;
   }
 
+  .statusHeader {
+    display: none;
+  }
+
+  .statusRow {
+    grid-template-columns: 1fr;
+    padding: 8px 0;
+  }
+
   .footer {
     align-items: flex-start;
     flex-direction: column;
@@ -370,5 +470,11 @@
 
   .footerActions {
     width: 100%;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }

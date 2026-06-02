@@ -54,7 +54,8 @@ export interface PipelineRunStatusRead {
   result: string | null;
   build_number: number | null;
   build_url: string | null;
-  queue_id: number;
+  duration_seconds: number | null;
+  queue_id: number | null;
   queue_url: string | null;
   message: string;
 }

@@ -41,6 +41,17 @@ class PipelineRunService:
     def get_queue_status(self, queue_id: int) -> JenkinsBuildStatus:
         return self.jenkins_client.get_queue_status(queue_id)
 
+    def get_build_status(self, job_key: str, build_number: int) -> JenkinsBuildStatus:
+        job = get_pipeline_job(job_key)
+        if job is None:
+            raise PipelineValidationError(f"Unknown pipeline job: {job_key}")
+
+        jenkins_job_name = self.settings.jenkins_job_map.get(job.settings_job_key)
+        if not jenkins_job_name:
+            raise PipelineConfigurationError(f"Jenkins job is not configured for key: {job_key}")
+
+        return self.jenkins_client.get_build_status(jenkins_job_name, build_number)
+
 
 def extract_queue_id(queue_url: str | None) -> int | None:
     if not queue_url:
