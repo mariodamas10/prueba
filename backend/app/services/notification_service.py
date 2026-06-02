@@ -1,18 +1,25 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.db.models import AnalysisExecution
 from app.schemas.notifications import JenkinsCompletedEventCreate, NotificationEventRead
 from app.services.cve_monitor_alert_service import CveMonitorAlertService
+from app.services.gitlab_issue_sync_service import GitLabIssueSyncService
 from app.services.notification_event_bus import notification_event_bus
 
 
+logger = logging.getLogger(__name__)
+
+
 class NotificationService:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, settings: Settings | None = None) -> None:
         self.db = db
+        self.settings = settings or get_settings()
 
     async def publish_jenkins_completed(
         self,
@@ -26,6 +33,9 @@ class NotificationService:
 
         for event in events:
             await notification_event_bus.publish(event)
+
+        if execution and execution.execution_type == "offline_reanalysis":
+            self._sync_gitlab_issues(execution)
         return events
 
     def _resolve_execution(
@@ -40,6 +50,30 @@ class NotificationService:
         if payload.project_id is not None and execution.project_id != payload.project_id:
             return None
         return execution
+
+    def _sync_gitlab_issues(self, execution: AnalysisExecution) -> None:
+        try:
+            result = GitLabIssueSyncService.from_settings(
+                self.db,
+                self.settings,
+            ).sync_for_offline_reanalysis(execution)
+        except Exception as exc:  # pragma: no cover - defensive boundary around external IO
+            logger.warning(
+                "GitLab issue sync failed for offline reanalysis %s: %s",
+                execution.id,
+                exc,
+            )
+            return
+
+        if result.created or result.reused or result.skipped:
+            logger.info(
+                "GitLab issue sync completed for offline reanalysis %s: "
+                "created=%s reused=%s skipped=%s",
+                execution.id,
+                result.created,
+                result.reused,
+                result.skipped,
+            )
 
     @staticmethod
     def _pipeline_event(payload: JenkinsCompletedEventCreate) -> NotificationEventRead:

@@ -183,6 +183,7 @@ def get_build_status(
 async def publish_jenkins_completed_event(
     payload: JenkinsCompletedEventCreate,
     db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
     _: Annotated[None, Depends(verify_jenkins_webhook_token)],
 ) -> list[NotificationEventRead]:
-    return await NotificationService(db).publish_jenkins_completed(payload)
+    return await NotificationService(db, settings=settings).publish_jenkins_completed(payload)

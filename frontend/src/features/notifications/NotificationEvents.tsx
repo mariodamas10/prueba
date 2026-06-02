@@ -4,6 +4,7 @@ import type { NotificationEventRead } from "../../types/api";
 
 interface NotificationEventContextValue {
   events: NotificationEventRead[];
+  liveEventIds: Set<string>;
   loading: boolean;
   reload: () => void;
 }
@@ -12,6 +13,7 @@ const NotificationEventContext = createContext<NotificationEventContextValue | n
 
 export function NotificationEventProvider({ children }: { children: ReactNode }) {
   const [events, setEvents] = useState<NotificationEventRead[]>([]);
+  const [liveEventIds, setLiveEventIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -38,6 +40,7 @@ export function NotificationEventProvider({ children }: { children: ReactNode })
     source.onmessage = (message) => {
       try {
         const event = JSON.parse(message.data) as NotificationEventRead;
+        setLiveEventIds((current) => new Set(current).add(event.id));
         setEvents((current) => mergeEvents([event], current));
       } catch (reason) {
         console.error("No se pudo interpretar un evento de notificación.", reason);
@@ -51,8 +54,8 @@ export function NotificationEventProvider({ children }: { children: ReactNode })
   }, []);
 
   const value = useMemo(
-    () => ({ events, loading, reload }),
-    [events, loading, reload],
+    () => ({ events, liveEventIds, loading, reload }),
+    [events, liveEventIds, loading, reload],
   );
 
   return <NotificationEventContext.Provider value={value}>{children}</NotificationEventContext.Provider>;

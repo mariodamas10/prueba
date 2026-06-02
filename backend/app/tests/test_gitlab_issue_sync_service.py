@@ -1,0 +1,160 @@
+from types import SimpleNamespace
+from uuid import uuid4
+
+from app.integrations.gitlab import GitLabIssue
+from app.services.gitlab_issue_sync_service import GitLabIssueSyncService
+
+
+class _FakeGitLabClient:
+    def __init__(self, issues: list[GitLabIssue] | None = None) -> None:
+        self.issues = issues or []
+        self.created: list[dict] = []
+        self.search_queries: list[str] = []
+
+    def search_open_issues(self, query: str, *, limit: int = 20) -> list[GitLabIssue]:
+        self.search_queries.append(query)
+        return [
+            issue for issue in self.issues
+            if query in issue.title or query in issue.description
+        ][:limit]
+
+    def create_issue(self, *, title: str, description: str, labels: list[str]) -> GitLabIssue:
+        issue = GitLabIssue(
+            iid=len(self.issues) + 1,
+            title=title,
+            description=description,
+            web_url=f"https://gitlab.example/issues/{len(self.issues) + 1}",
+        )
+        self.created.append({"title": title, "description": description, "labels": labels})
+        self.issues.append(issue)
+        return issue
+
+
+class _FakeMonitorRepository:
+    def __init__(self, findings: list[SimpleNamespace]) -> None:
+        self.findings = findings
+
+    def visible_findings_for_monitor_execution(self, execution: SimpleNamespace) -> list[SimpleNamespace]:
+        return self.findings
+
+
+def test_gitlab_issue_sync_creates_one_issue_per_cve() -> None:
+    client = _FakeGitLabClient()
+    service = _service(
+        client,
+        [
+            _finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a", "critical"),
+            _finding("CVE-2026-0001", "libssl", "3.0.0", "fp-b", "high"),
+        ],
+    )
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 1
+    assert result.reused == 0
+    created = client.created[0]
+    assert created["title"] == "[DevSecOps][CVE] CVE-2026-0001 en 2 componentes"
+    assert "severity::critical" in created["labels"]
+    assert "<!-- devsecops:cve=CVE-2026-0001 -->" in created["description"]
+    assert "<!-- devsecops:fingerprint=fp-a -->" in created["description"]
+    assert "<!-- devsecops:fingerprint=fp-b -->" in created["description"]
+    assert "<!-- devsecops:component=openssl@3.0.0 -->" in created["description"]
+
+
+def test_gitlab_issue_sync_reuses_existing_issue_by_fingerprint_first() -> None:
+    client = _FakeGitLabClient([
+        GitLabIssue(
+            iid=7,
+            title="Existing issue",
+            description="<!-- devsecops:fingerprint=fp-a -->",
+        )
+    ])
+    service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 0
+    assert result.reused == 1
+    assert client.search_queries == ["fp-a"]
+
+
+def test_gitlab_issue_sync_reuses_existing_issue_by_cve_after_fingerprint_miss() -> None:
+    client = _FakeGitLabClient([
+        GitLabIssue(
+            iid=8,
+            title="Existing issue",
+            description="<!-- devsecops:cve=CVE-2026-0001 -->",
+        )
+    ])
+    service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-new")])
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 0
+    assert result.reused == 1
+    assert client.search_queries == ["fp-new", "CVE-2026-0001"]
+
+
+def test_gitlab_issue_sync_reuses_existing_issue_by_component_after_cve_miss() -> None:
+    client = _FakeGitLabClient([
+        GitLabIssue(
+            iid=9,
+            title="Existing issue",
+            description="<!-- devsecops:component=openssl@3.0.0 -->",
+        )
+    ])
+    service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-new")])
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 0
+    assert result.reused == 1
+    assert client.search_queries == ["fp-new", "CVE-2026-0001", "openssl@3.0.0"]
+
+
+def test_gitlab_issue_sync_skips_non_offline_reanalysis() -> None:
+    client = _FakeGitLabClient()
+    service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
+
+    result = service.sync_for_offline_reanalysis(_execution(execution_type="ci_pipeline"))
+
+    assert result.created == 0
+    assert result.reused == 0
+    assert client.created == []
+
+
+def _service(client: _FakeGitLabClient, findings: list[SimpleNamespace]) -> GitLabIssueSyncService:
+    return GitLabIssueSyncService(
+        db=object(),
+        gitlab_client=client,
+        labels=["devsecops", "cve-monitor"],
+        monitor_repository=_FakeMonitorRepository(findings),
+    )
+
+
+def _execution(execution_type: str = "offline_reanalysis") -> SimpleNamespace:
+    return SimpleNamespace(
+        id=uuid4(),
+        execution_type=execution_type,
+        build_number=42,
+    )
+
+
+def _finding(
+    cve: str,
+    component_name: str,
+    component_version: str,
+    fingerprint: str,
+    severity: str = "high",
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        fingerprint=fingerprint,
+        reported_severity=severity,
+        detection_phase="sbom",
+        component=SimpleNamespace(name=component_name, version=component_version),
+        vulnerability=SimpleNamespace(
+            vulnerability_id=cve,
+            data_source_url=f"https://nvd.nist.gov/vuln/detail/{cve}",
+            reference_urls=[],
+        ),
+    )

@@ -43,6 +43,13 @@ class Settings(BaseSettings):
         default=None,
         validation_alias="JENKINS_JOB_MONITORING",
     )
+    gitlab_base_url: str | None = Field(default=None, validation_alias="GITLAB_BASE_URL")
+    gitlab_project_id: str | None = Field(default=None, validation_alias="GITLAB_PROJECT_ID")
+    gitlab_access_token: str | None = Field(default=None, validation_alias="GITLAB_ACCESS_TOKEN")
+    gitlab_issue_labels: str = Field(
+        default="devsecops,cve-monitor",
+        validation_alias="GITLAB_ISSUE_LABELS",
+    )
 
     @field_validator("db_dsn", mode="before")
     @classmethod
@@ -64,6 +71,18 @@ class Settings(BaseSettings):
             return None
         token = value.strip()
         return token or None
+
+    @field_validator("gitlab_base_url", "gitlab_project_id", "gitlab_access_token", mode="before")
+    @classmethod
+    def normalize_optional_secret(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @property
+    def gitlab_issue_label_list(self) -> list[str]:
+        return [label.strip() for label in self.gitlab_issue_labels.split(",") if label.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:

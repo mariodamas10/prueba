@@ -1,9 +1,9 @@
-import { CheckCircle2, ExternalLink, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { SessionNotification } from "../notifications/sessionNotificationTypes";
-import { useNotificationEvents } from "../notifications/NotificationEvents";
+import { hashFromRoute } from "../../routes";
 import type { NotificationEventRead, PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
-import styles from "./PipelineRunNotifications.module.css";
+import { SessionNotificationToasts } from "../notifications/SessionNotificationToasts";
+import { useNotificationEvents } from "../notifications/NotificationEvents";
+import type { SessionNotification } from "../notifications/sessionNotificationTypes";
 
 const TOAST_VISIBLE_MS = 5_000;
 
@@ -48,9 +48,8 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
   const [notifications, setNotifications] = useState<SessionNotification[]>([]);
   const [latestRuns, setLatestRuns] = useState<Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>>({});
   const toastTimersRef = useRef<Map<string, number>>(new Map());
-  const initializedEventsRef = useRef(false);
   const handledEventIdsRef = useRef<Set<string>>(new Set());
-  const { events } = useNotificationEvents();
+  const { events, liveEventIds } = useNotificationEvents();
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -73,8 +72,10 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
     setToasts([]);
   }, []);
 
-  const addToast = useCallback((toast: SessionNotification) => {
-    setNotifications((current) => [toast, ...current.filter((item) => item.id !== toast.id)]);
+  const addToast = useCallback((toast: SessionNotification, persist = true) => {
+    if (persist) {
+      setNotifications((current) => [toast, ...current.filter((item) => item.id !== toast.id)]);
+    }
     setToasts((current) => [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4));
     const existingTimer = toastTimersRef.current.get(toast.id);
     if (existingTimer !== undefined) window.clearTimeout(existingTimer);
@@ -98,9 +99,9 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
   }, []);
 
   useEffect(() => {
-    const pipelineEvents = events
-      .filter((event) => event.source === "pipeline")
+    const orderedEvents = [...events]
       .sort((left, right) => Date.parse(left.created_at) - Date.parse(right.created_at));
+    const pipelineEvents = orderedEvents.filter((event) => event.source === "pipeline");
 
     if (pipelineEvents.length) {
       setLatestRuns((current) => {
@@ -113,13 +114,13 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
       });
     }
 
-    pipelineEvents.forEach((event) => {
+    orderedEvents.forEach((event) => {
+      if (!liveEventIds.has(event.id)) return;
       if (handledEventIdsRef.current.has(event.id)) return;
       handledEventIdsRef.current.add(event.id);
-      if (initializedEventsRef.current) addToast(eventToToast(event));
+      addToast(eventToToast(event), event.source === "pipeline");
     });
-    initializedEventsRef.current = true;
-  }, [addToast, events]);
+  }, [addToast, events, liveEventIds]);
 
   useEffect(() => {
     return () => {
@@ -133,26 +134,7 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
       value={{ watchRun, latestRuns, notifications, removeNotification, clearNotifications }}
     >
       {children}
-      <div className={styles.viewport} aria-live="polite" aria-label="Notificaciones de Jenkins">
-        {toasts.map((toast) => (
-          <article className={`${styles.toast} ${toast.tone === "ok" ? styles.toastOk : styles.toastBad}`} key={toast.id}>
-            {toast.tone === "ok" ? <CheckCircle2 size={17} aria-hidden="true" /> : <XCircle size={17} aria-hidden="true" />}
-            <div>
-              <strong>{toast.title}</strong>
-              <span>{toast.detail}</span>
-              {toast.url ? (
-                <a href={toast.url} target="_blank" rel="noreferrer">
-                  Abrir Jenkins
-                  <ExternalLink size={12} aria-hidden="true" />
-                </a>
-              ) : null}
-            </div>
-            <button type="button" onClick={() => dismissToast(toast.id)} aria-label="Cerrar notificación">
-              <X size={14} aria-hidden="true" />
-            </button>
-          </article>
-        ))}
-      </div>
+      <SessionNotificationToasts toasts={toasts} onDismiss={dismissToast} />
     </PipelineRunNotificationContext.Provider>
   );
 }
@@ -166,6 +148,8 @@ export function usePipelineRunNotifications(): PipelineRunNotificationContextVal
 }
 
 function eventToToast(event: NotificationEventRead): SessionNotification {
+  if (event.source === "security") return securityEventToToast(event);
+
   const result = String(event.payload.result || "UNKNOWN");
   const buildNumber = numberFromPayload(event.payload.build_number);
   const build = buildNumber !== null ? ` #${buildNumber}` : "";
@@ -179,6 +163,28 @@ function eventToToast(event: NotificationEventRead): SessionNotification {
     tone: ok ? "ok" : "bad",
     url: event.url,
     createdAt: event.created_at,
+  };
+}
+
+function securityEventToToast(event: NotificationEventRead): SessionNotification {
+  const cvePreview = event.cves.length ? ` CVEs: ${event.cves.slice(0, 4).join(", ")}.` : "";
+  const severity = typeof event.severity === "string" ? event.severity : null;
+
+  return {
+    id: event.id,
+    source: "security",
+    title: event.title,
+    detail: `${event.message}${cvePreview}`,
+    tone: severity === "critical" ? "bad" : "warning",
+    url: hashFromRoute("monitor"),
+    createdAt: event.created_at,
+    label: severity ? `Severidad ${severity}` : undefined,
+    metadata: {
+      severity: severity ?? undefined,
+      triggerType: event.trigger_type,
+      cves: event.cves,
+      counts: event.counts,
+    },
   };
 }
 

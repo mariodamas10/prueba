@@ -19,7 +19,7 @@ router = APIRouter(prefix="/notifications")
 @router.get("/security-alerts", response_model=list[SecurityNotificationRead])
 def list_security_alerts(
     db: Annotated[Session, Depends(get_db)],
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=1, ge=1, le=100),
 ) -> list[SecurityNotificationRead]:
     alerts = CveMonitorAlertService(db).list_alerts(limit=limit)
     return [SecurityNotificationRead.model_validate(alert) for alert in alerts]
@@ -33,7 +33,7 @@ def list_notifications(
     events = notification_event_bus.snapshot(limit=limit)
     security_alerts = [
         _security_alert_to_event(alert)
-        for alert in CveMonitorAlertService(db).list_alerts(limit=limit)
+        for alert in CveMonitorAlertService(db).list_alerts(limit=1)
     ]
     merged = {event.id: event for event in [*security_alerts, *events]}
     return sorted(

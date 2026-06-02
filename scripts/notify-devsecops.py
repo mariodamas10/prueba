@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     metadata_paths = _collect_metadata_paths(args.metadata_file, args.metadata_glob)
+    if args.job_key == "monitoring":
+        metadata_paths = _latest_metadata_paths(metadata_paths)
     metadata_items = [_load_metadata(path) for path in metadata_paths] or [{}]
 
     for metadata in metadata_items:
@@ -48,6 +50,19 @@ def _collect_metadata_paths(files: list[str], patterns: list[str]) -> list[Path]
     for pattern in patterns:
         paths.extend(Path(match) for match in glob.glob(pattern, recursive=True))
     return sorted({path.resolve(): path for path in paths}.values())
+
+
+def _latest_metadata_paths(paths: list[Path]) -> list[Path]:
+    if not paths:
+        return []
+    return [max(paths, key=_metadata_mtime)]
+
+
+def _metadata_mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 def _load_metadata(path: Path) -> dict[str, Any]:
