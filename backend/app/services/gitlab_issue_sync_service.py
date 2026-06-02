@@ -10,14 +10,16 @@ from app.core.config import Settings
 from app.db.models import AnalysisExecution, ScaFinding
 from app.integrations.gitlab import GitLabClient, GitLabConfigurationError, GitLabIssue, GitLabRequestError
 from app.repositories.cve_monitor_repository import CveMonitorRepository
+from app.repositories.finding_triage_repository import FINDING_TYPE_SCA, FindingTriageRepository
 
 
 logger = logging.getLogger(__name__)
 
 FINGERPRINT_MARKER = "devsecops:fingerprint="
 CVE_MARKER = "devsecops:cve="
-COMPONENT_MARKER = "devsecops:component="
 DEFAULT_LABELS = ["devsecops", "cve-monitor"]
+ISSUE_SEVERITIES = ("critical", "high")
+PENDING_TRIAGE_STATUSES = ("new", "unreviewed")
 
 
 @dataclass(frozen=True)
@@ -35,10 +37,6 @@ class CveIssueCandidate:
     @property
     def fingerprints(self) -> list[str]:
         return sorted({finding.fingerprint for finding in self.findings if finding.fingerprint})
-
-    @property
-    def component_keys(self) -> list[str]:
-        return sorted({_component_key(finding) for finding in self.findings})
 
     @property
     def max_severity(self) -> str:
@@ -67,11 +65,13 @@ class GitLabIssueSyncService:
         gitlab_client: GitLabClient | None,
         labels: list[str],
         monitor_repository: CveMonitorRepository | None = None,
+        triage_repository: FindingTriageRepository | None = None,
     ) -> None:
         self.db = db
         self.gitlab_client = gitlab_client
         self.labels = labels or DEFAULT_LABELS
         self.monitor_repository = monitor_repository or CveMonitorRepository(db)
+        self.triage_repository = triage_repository or FindingTriageRepository(db)
 
     @classmethod
     def from_settings(cls, db: Session, settings: Settings) -> "GitLabIssueSyncService":
@@ -96,9 +96,8 @@ class GitLabIssueSyncService:
         if execution.execution_type != "offline_reanalysis":
             return IssueSyncResult(created=0, reused=0, skipped=0)
 
-        candidates = _group_findings_by_cve(
-            self.monitor_repository.visible_findings_for_monitor_execution(execution)
-        )
+        visible_findings = self.monitor_repository.visible_findings_for_monitor_execution(execution)
+        candidates = _group_findings_by_cve(self._issueable_findings(execution, visible_findings))
         created = 0
         reused = 0
         skipped = 0
@@ -131,11 +130,27 @@ class GitLabIssueSyncService:
         if issue:
             return issue
 
-        for component_key in candidate.component_keys:
-            issue = self._find_issue_by_marker(COMPONENT_MARKER, component_key)
-            if issue:
-                return issue
         return None
+
+    def _issueable_findings(
+        self,
+        execution: AnalysisExecution,
+        findings: list[ScaFinding],
+    ) -> list[ScaFinding]:
+        fingerprints = [finding.fingerprint for finding in findings if finding.fingerprint is not None]
+        triage_by_fingerprint = self.triage_repository.get_by_fingerprints(
+            project_id=execution.project_id,
+            finding_type=FINDING_TYPE_SCA,
+            fingerprints=fingerprints,
+        )
+
+        issueable_findings: list[ScaFinding] = []
+        for finding in findings:
+            triage = triage_by_fingerprint.get(finding.fingerprint or "")
+            status = triage.status if triage else finding.status
+            if finding.reported_severity in ISSUE_SEVERITIES and status in PENDING_TRIAGE_STATUSES:
+                issueable_findings.append(finding)
+        return issueable_findings
 
     def _find_issue_by_marker(self, marker: str, value: str) -> GitLabIssue | None:
         if self.gitlab_client is None:
@@ -175,7 +190,6 @@ def _issue_description(execution: AnalysisExecution, candidate: CveIssueCandidat
         for finding in sorted(candidate.findings, key=_component_key)
     )
     fingerprints = "\n".join(_marker(FINGERPRINT_MARKER, fingerprint) for fingerprint in candidate.fingerprints)
-    component_markers = "\n".join(_marker(COMPONENT_MARKER, key) for key in candidate.component_keys)
     references = _reference_lines(candidate)
 
     return "\n".join(
@@ -196,7 +210,6 @@ def _issue_description(execution: AnalysisExecution, candidate: CveIssueCandidat
             "## Identidad de deduplicacion",
             _marker(CVE_MARKER, candidate.cve),
             fingerprints,
-            component_markers,
         ]
     )
 
