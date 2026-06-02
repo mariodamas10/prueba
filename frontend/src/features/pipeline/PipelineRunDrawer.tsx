@@ -11,6 +11,7 @@ import type {
   PipelineRunPayloadPreview,
   PipelineRunQueued,
 } from "../../types/api";
+import { usePipelineRunNotifications } from "./PipelineRunNotifications";
 import styles from "./PipelineRunDrawer.module.css";
 
 interface PipelineRunDrawerProps {
@@ -28,6 +29,7 @@ const parameterGroupLabels: Record<string, string> = {
 
 export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
   const jobsState = useApiQuery((signal) => listPipelineJobs({ signal }));
+  const { watchRun } = usePipelineRunNotifications();
   const jobs = jobsState.data?.jobs || [];
   const [selectedJobKey, setSelectedJobKey] = useState<PipelineJobKey | null>(null);
   const [parameterValues, setParameterValues] = useState<ParameterValueMap>({});
@@ -85,6 +87,16 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
     try {
       const result = await triggerPipelineRun(payload);
       setQueuedRun(result);
+      if (result.queue_id !== null) {
+        watchRun({
+          jobKey: selectedJob.key,
+          jobLabel: selectedJob.label,
+          jenkinsJobName: result.jenkins_job_name,
+          queueId: result.queue_id,
+          queueUrl: result.queue_url,
+          pollIntervalSeconds: selectedJob.status_poll_interval_seconds,
+        });
+      }
     } catch (reason) {
       setSubmitError(errorMessage(reason));
     } finally {

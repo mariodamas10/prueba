@@ -7,11 +7,11 @@ from urllib.request import Request, urlopen
 
 
 class JenkinsConfigurationError(Exception):
-    """La integracion Jenkins no tiene la configuracion minima necesaria."""
+    """La integración con Jenkins no tiene la configuración mínima necesaria."""
 
 
 class JenkinsRequestError(Exception):
-    """Jenkins rechazo o no pudo procesar una peticion."""
+    """Jenkins rechazó o no pudo procesar una petición."""
 
     def __init__(self, message: str, status_code: int | None = None) -> None:
         self.status_code = status_code
@@ -22,6 +22,16 @@ class JenkinsRequestError(Exception):
 class JenkinsQueuedBuild:
     queue_url: str | None
     status_code: int
+
+
+@dataclass(frozen=True)
+class JenkinsBuildStatus:
+    state: str
+    result: str | None
+    build_number: int | None
+    build_url: str | None
+    queue_url: str | None
+    message: str
 
 
 class JenkinsClient:
@@ -38,7 +48,7 @@ class JenkinsClient:
         self.timeout_seconds = timeout_seconds
 
     def trigger_job(self, job_name: str, parameters: dict[str, bool | str]) -> JenkinsQueuedBuild:
-        """Lanza un build parametrizado y devuelve la ubicacion del item de cola."""
+        """Lanza un build parametrizado y devuelve la ubicación del item de cola."""
         self._ensure_configured()
         headers = self._base_headers()
         headers.update(self._crumb_header())
@@ -68,6 +78,59 @@ class JenkinsClient:
         except URLError as exc:
             raise JenkinsRequestError(f"Jenkins is not reachable: {exc.reason}") from exc
 
+    def get_queue_status(self, queue_id: int) -> JenkinsBuildStatus:
+        """Consulta un item de cola y, si ya tiene build, el estado del build."""
+        self._ensure_configured()
+        queue_url = f"{self.base_url}/queue/item/{queue_id}/"
+        queue_item = self._get_json(f"{queue_url}api/json")
+
+        if bool(queue_item.get("cancelled")):
+            return JenkinsBuildStatus(
+                state="canceled",
+                result="CANCELED",
+                build_number=None,
+                build_url=None,
+                queue_url=queue_url,
+                message="El item de cola fue cancelado.",
+            )
+
+        executable = queue_item.get("executable")
+        if not isinstance(executable, dict):
+            why = queue_item.get("why")
+            return JenkinsBuildStatus(
+                state="queued",
+                result=None,
+                build_number=None,
+                build_url=None,
+                queue_url=queue_url,
+                message=str(why) if why else "El job sigue en cola.",
+            )
+
+        build_url = executable.get("url")
+        build_number = executable.get("number")
+        if not isinstance(build_url, str):
+            return JenkinsBuildStatus(
+                state="unknown",
+                result=None,
+                build_number=build_number if isinstance(build_number, int) else None,
+                build_url=None,
+                queue_url=queue_url,
+                message="Jenkins no informó URL de build.",
+            )
+
+        build = self._get_json(f"{build_url.rstrip('/')}/api/json")
+        building = bool(build.get("building"))
+        result = build.get("result")
+        number = build.get("number")
+        return JenkinsBuildStatus(
+            state="running" if building else "finished",
+            result=result if isinstance(result, str) else None,
+            build_number=number if isinstance(number, int) else None,
+            build_url=build_url,
+            queue_url=queue_url,
+            message="El job está en ejecución." if building else "El job ha finalizado.",
+        )
+
     def _crumb_header(self) -> dict[str, str]:
         request = Request(
             f"{self.base_url}/crumbIssuer/api/json",
@@ -95,6 +158,26 @@ class JenkinsClient:
     def _base_headers(self) -> dict[str, str]:
         token = base64.b64encode(f"{self.username}:{self.api_token}".encode("utf-8")).decode("ascii")
         return {"Authorization": f"Basic {token}"}
+
+    def _get_json(self, url: str) -> dict[str, object]:
+        request = Request(
+            url,
+            headers={**self._base_headers(), "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urlopen(request, timeout=self.timeout_seconds) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            raise JenkinsRequestError(f"Jenkins returned HTTP {exc.code}", exc.code) from exc
+        except URLError as exc:
+            raise JenkinsRequestError(f"Jenkins is not reachable: {exc.reason}") from exc
+        except json.JSONDecodeError as exc:
+            raise JenkinsRequestError("Jenkins JSON response is invalid") from exc
+
+        if not isinstance(payload, dict):
+            raise JenkinsRequestError("Jenkins JSON response is not an object")
+        return payload
 
     def _ensure_configured(self) -> None:
         missing = [

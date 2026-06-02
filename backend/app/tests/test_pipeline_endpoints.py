@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.api.v1.endpoints.pipeline import get_pipeline_run_service
 from app.core.config import Settings, get_settings
-from app.integrations.jenkins import JenkinsQueuedBuild
+from app.integrations.jenkins import JenkinsBuildStatus, JenkinsQueuedBuild
 from app.main import app
 
 
@@ -28,7 +28,9 @@ def test_pipeline_jobs_expose_configured_jenkins_names() -> None:
     jobs = {job["key"]: job for job in response.json()["jobs"]}
     assert jobs["general"]["jenkins_job_name"] == "mosquitto-devsecops-local"
     assert jobs["general"]["configured"] is True
+    assert jobs["general"]["status_poll_interval_seconds"] == 1800
     assert jobs["monitoring"]["jenkins_job_name"] == "mosquitto-vulnerability-monitoring"
+    assert jobs["monitoring"]["status_poll_interval_seconds"] == 60
     assert "RUN_COVERITY_CERT" in {parameter["name"] for parameter in jobs["general"]["parameters"]}
     assert "RUN_COVERITY_MISRA" in {parameter["name"] for parameter in jobs["general"]["parameters"]}
 
@@ -40,6 +42,17 @@ class _FakePipelineRunService:
         return "mosquitto-devsecops-local", JenkinsQueuedBuild(
             queue_url="http://localhost:8080/queue/item/42/",
             status_code=201,
+        )
+
+    def get_queue_status(self, queue_id: int) -> JenkinsBuildStatus:
+        assert queue_id == 42
+        return JenkinsBuildStatus(
+            state="finished",
+            result="SUCCESS",
+            build_number=7,
+            build_url="http://localhost:8080/job/mosquitto-devsecops-local/7/",
+            queue_url="http://localhost:8080/queue/item/42/",
+            message="El job ha finalizado.",
         )
 
 
@@ -58,7 +71,28 @@ def test_pipeline_run_endpoint_queues_job() -> None:
     assert response.json() == {
         "job_key": "general",
         "jenkins_job_name": "mosquitto-devsecops-local",
+        "queue_id": 42,
         "queue_url": "http://localhost:8080/queue/item/42/",
         "status_code": 201,
         "message": "Job enviado a Jenkins",
+    }
+
+
+def test_pipeline_queue_status_endpoint_returns_normalized_status() -> None:
+    app.dependency_overrides[get_pipeline_run_service] = lambda: _FakePipelineRunService()
+    try:
+        client = TestClient(app)
+        response = client.get("/api/v1/pipeline/runs/queue/42/status")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "state": "finished",
+        "result": "SUCCESS",
+        "build_number": 7,
+        "build_url": "http://localhost:8080/job/mosquitto-devsecops-local/7/",
+        "queue_id": 42,
+        "queue_url": "http://localhost:8080/queue/item/42/",
+        "message": "El job ha finalizado.",
     }

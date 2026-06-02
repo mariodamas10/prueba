@@ -37,6 +37,7 @@ import type {
   PipelineJobsRead,
   PipelineRunCreate,
   PipelineRunQueued,
+  PipelineRunStatusRead,
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
@@ -145,6 +146,16 @@ export function triggerPipelineRun(
 ): Promise<PipelineRunQueued> {
   /** Lanza un job Jenkins parametrizado a traves del backend. */
   return apiPost<PipelineRunQueued, PipelineRunCreate>("/pipeline/runs", payload, {
+    signal: options.signal,
+  });
+}
+
+export function getPipelineRunStatus(
+  queueId: number,
+  options: RequestOptions = {},
+): Promise<PipelineRunStatusRead> {
+  /** Consulta el estado normalizado de un item de cola/build Jenkins. */
+  return apiGet<PipelineRunStatusRead>(`/pipeline/runs/queue/${queueId}/status`, {
     signal: options.signal,
   });
 }

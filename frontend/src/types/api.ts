@@ -35,6 +35,8 @@ export type {
   PipelineRunCreate,
   PipelineRunPayloadPreview,
   PipelineRunQueued,
+  PipelineRunState,
+  PipelineRunStatusRead,
 } from "./pipeline";
 export type {
   FindingStatus,

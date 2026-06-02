@@ -30,19 +30,21 @@ class PipelineJobDefinition:
     label: str
     description: str
     settings_job_key: str
+    status_poll_interval_seconds: int
     parameters: tuple[PipelineParameterDefinition, ...]
 
 
 PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
     PipelineJobDefinition(
         key="general",
-        label="Analisis DevSecOps completo",
+        label="Análisis DevSecOps completo",
         description="Ejecuta el pipeline principal de seguridad para Mosquitto.",
         settings_job_key="general",
+        status_poll_interval_seconds=1800,
         parameters=(
             PipelineParameterDefinition(
                 "PROJECT_CONFIG",
-                "Configuracion del proyecto",
+                "Configuración del proyecto",
                 "Ruta del contrato DevSecOps dentro del repositorio.",
                 "string",
                 "project",
@@ -67,7 +69,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_SECRETS",
                 "Secretos",
-                "Ejecutar deteccion de secretos con Gitleaks.",
+                "Ejecutar detección de secretos con Gitleaks.",
                 "boolean",
                 "tool",
                 True,
@@ -75,7 +77,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_CODEQL",
                 "CodeQL",
-                "Ejecutar analisis SAST con CodeQL.",
+                "Ejecutar análisis SAST con CodeQL.",
                 "boolean",
                 "tool",
                 True,
@@ -83,7 +85,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_COVERITY_STANDARD",
                 "Coverity SAST",
-                "Ejecutar analisis SAST estandar con Coverity.",
+                "Ejecutar análisis SAST estándar con Coverity.",
                 "boolean",
                 "tool",
                 True,
@@ -107,7 +109,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_SCA",
                 "SCA / SBOM",
-                "Ejecutar generacion SBOM y analisis SCA con Syft y Grype.",
+                "Ejecutar generación de SBOM y análisis SCA con Syft y Grype.",
                 "boolean",
                 "tool",
                 True,
@@ -115,7 +117,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_OWASPDC",
                 "OWASP Dependency-Check",
-                "Ejecutar analisis SCA complementario con OWASP Dependency-Check.",
+                "Ejecutar análisis SCA complementario con OWASP Dependency-Check.",
                 "boolean",
                 "tool",
                 True,
@@ -123,7 +125,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_FUZZING",
                 "Fuzzing",
-                "Ejecutar campanas de fuzzing del proyecto.",
+                "Ejecutar campañas de fuzzing del proyecto.",
                 "boolean",
                 "tool",
                 True,
@@ -139,7 +141,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_EMBA",
                 "EMBA",
-                "Ejecutar analisis de firmware con EMBA.",
+                "Ejecutar análisis de firmware con EMBA.",
                 "boolean",
                 "tool",
                 True,
@@ -170,7 +172,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             ),
             PipelineParameterDefinition(
                 "FUZZING_CAMPAIGN_TIME",
-                "Duracion de fuzzing",
+                "Duración de fuzzing",
                 "Segundos por harness de fuzzing.",
                 "string",
                 "execution",
@@ -180,14 +182,15 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
     ),
     PipelineJobDefinition(
         key="monitoring",
-        label="Monitorizacion de vulnerabilidades",
-        description="Reevalua inventarios persistidos con el bundle de vulnerabilidades activo.",
+        label="Monitorización de vulnerabilidades",
+        description="Reevalúa inventarios persistidos con el bundle de vulnerabilidades activo.",
         settings_job_key="monitoring",
+        status_poll_interval_seconds=60,
         parameters=(
             PipelineParameterDefinition(
                 "PROJECT",
                 "Proyecto",
-                "Namespace de artefactos que Jenkins reevalua.",
+                "Namespace de artefactos que Jenkins reevalúa.",
                 "string",
                 "project",
                 "mosquitto",
@@ -226,17 +229,17 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             ),
             PipelineParameterDefinition(
                 "REEVALUATE_SCOPE",
-                "Alcance de reevaluacion",
-                "Reevaluar solo la ultima ejecucion retenida o todas.",
+                "Alcance de reevaluación",
+                "Reevaluar solo la última ejecución retenida o todas.",
                 "choice",
                 "execution",
                 "latest",
-                (("latest", "Ultima"), ("all", "Todas")),
+                (("latest", "Última"), ("all", "Todas")),
             ),
             PipelineParameterDefinition(
                 "IMPORT_LATEST_BUNDLE",
                 "Importar bundle",
-                "Importar el ultimo bundle de vulnerabilidades antes del reanalisis.",
+                "Importar el último bundle de vulnerabilidades antes del reanálisis.",
                 "boolean",
                 "tool",
                 True,
@@ -244,15 +247,15 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
             PipelineParameterDefinition(
                 "RUN_ETL",
                 "Persistir resultados",
-                "Ingerir el reanalisis offline en PostgreSQL.",
+                "Ingerir el reanálisis offline en PostgreSQL.",
                 "boolean",
                 "ingestion",
                 True,
             ),
             PipelineParameterDefinition(
                 "RUN_RETENTION",
-                "Aplicar retencion",
-                "Aplicar politica de retencion de monitorizacion.",
+                "Aplicar retención",
+                "Aplicar política de retención de monitorización.",
                 "boolean",
                 "execution",
                 True,
@@ -263,7 +266,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
 
 
 def list_pipeline_jobs(settings: Settings) -> list[PipelineJobRead]:
-    """Devuelve el catalogo funcional enriquecido con la configuracion local."""
+    """Devuelve el catálogo funcional enriquecido con la configuración local."""
     configured_jobs = settings.jenkins_job_map
     return [
         PipelineJobRead(
@@ -272,6 +275,7 @@ def list_pipeline_jobs(settings: Settings) -> list[PipelineJobRead]:
             description=job.description,
             jenkins_job_name=configured_jobs.get(job.settings_job_key),
             configured=job.settings_job_key in configured_jobs,
+            status_poll_interval_seconds=job.status_poll_interval_seconds,
             parameters=[_parameter_to_schema(parameter) for parameter in job.parameters],
         )
         for job in PIPELINE_JOBS

@@ -5,6 +5,7 @@ import { useExecutionSelection } from "./features/executions/hooks/useExecutionS
 import { FuzzingPage } from "./features/fuzzing/FuzzingPage";
 import { HardeningPage } from "./features/hardening/HardeningPage";
 import { OverviewPage } from "./features/overview/OverviewPage";
+import { PipelineRunNotificationProvider } from "./features/pipeline/PipelineRunNotifications";
 import { ScaPage } from "./features/sca/ScaPage";
 import { SecretPage } from "./features/secret-detection/SecretPage";
 import { SecurityAuditPage } from "./features/security-audit/SecurityAuditPage";
@@ -30,64 +31,66 @@ export function App() {
   } = useExecutionSelection();
 
   return (
-    <AppShell
-      currentRoute={route}
-      execution={activeExecution}
-      executions={executions}
-      onExecutionChange={setSelectedExecutionId}
-      onNavigate={navigate}
-      project={activeProject}
-      selectedExecutionId={selectedExecutionId}
-    >
-      {route === "overview" ? (
-        <OverviewPage
-          execution={activeExecution}
-          project={activeProject}
-          onNavigateSast={() => navigate("sast")}
-          onNavigateSecrets={() => navigate("secrets")}
-          onNavigateSbom={() => navigate("sbom")}
-          onNavigateSca={() => navigate("sca")}
-          onNavigateFuzzing={() => navigate("fuzzing")}
-          onNavigateHardening={() => navigate("hardening")}
-          onNavigateMonitor={() => navigate("monitor")}
-          onNavigateAudit={() => navigate("audit")}
-        />
-      ) : null}
-      {route === "sast" ? (
-        <SastPage execution={activeExecution} />
-      ) : null}
-      {route === "secrets" ? (
-        <SecretPage execution={activeExecution} />
-      ) : null}
-      {route === "sbom" ? (
-        <SbomPage
-          execution={activeExecution}
-          project={activeProject}
-          onScaFindingClick={(findingId) => {
-            setPendingScaFindingId(findingId);
-            navigate("sca");
-          }}
-        />
-      ) : null}
-      {route === "sca" ? (
-        <ScaPage
-          execution={activeExecution}
-          pendingFindingId={pendingScaFindingId}
-          onPendingFindingHandled={() => setPendingScaFindingId(null)}
-        />
-      ) : null}
-      {route === "fuzzing" ? (
-        <FuzzingPage execution={activeExecution} />
-      ) : null}
-      {route === "hardening" ? (
-        <HardeningPage execution={activeExecution} project={activeProject} />
-      ) : null}
-      {route === "monitor" ? (
-        <CveMonitorPage project={activeProject} />
-      ) : null}
-      {route === "audit" ? (
-        <SecurityAuditPage execution={activeExecution} project={activeProject} />
-      ) : null}
-    </AppShell>
+    <PipelineRunNotificationProvider>
+      <AppShell
+        currentRoute={route}
+        execution={activeExecution}
+        executions={executions}
+        onExecutionChange={setSelectedExecutionId}
+        onNavigate={navigate}
+        project={activeProject}
+        selectedExecutionId={selectedExecutionId}
+      >
+        {route === "overview" ? (
+          <OverviewPage
+            execution={activeExecution}
+            project={activeProject}
+            onNavigateSast={() => navigate("sast")}
+            onNavigateSecrets={() => navigate("secrets")}
+            onNavigateSbom={() => navigate("sbom")}
+            onNavigateSca={() => navigate("sca")}
+            onNavigateFuzzing={() => navigate("fuzzing")}
+            onNavigateHardening={() => navigate("hardening")}
+            onNavigateMonitor={() => navigate("monitor")}
+            onNavigateAudit={() => navigate("audit")}
+          />
+        ) : null}
+        {route === "sast" ? (
+          <SastPage execution={activeExecution} />
+        ) : null}
+        {route === "secrets" ? (
+          <SecretPage execution={activeExecution} />
+        ) : null}
+        {route === "sbom" ? (
+          <SbomPage
+            execution={activeExecution}
+            project={activeProject}
+            onScaFindingClick={(findingId) => {
+              setPendingScaFindingId(findingId);
+              navigate("sca");
+            }}
+          />
+        ) : null}
+        {route === "sca" ? (
+          <ScaPage
+            execution={activeExecution}
+            pendingFindingId={pendingScaFindingId}
+            onPendingFindingHandled={() => setPendingScaFindingId(null)}
+          />
+        ) : null}
+        {route === "fuzzing" ? (
+          <FuzzingPage execution={activeExecution} />
+        ) : null}
+        {route === "hardening" ? (
+          <HardeningPage execution={activeExecution} project={activeProject} />
+        ) : null}
+        {route === "monitor" ? (
+          <CveMonitorPage project={activeProject} />
+        ) : null}
+        {route === "audit" ? (
+          <SecurityAuditPage execution={activeExecution} project={activeProject} />
+        ) : null}
+      </AppShell>
+    </PipelineRunNotificationProvider>
   );
 }

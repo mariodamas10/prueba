@@ -23,6 +23,7 @@ export interface PipelineJobRead {
   description: string;
   jenkins_job_name: string | null;
   configured: boolean;
+  status_poll_interval_seconds: number;
   parameters: PipelineParameterRead[];
 }
 
@@ -40,7 +41,20 @@ export type PipelineRunCreate = PipelineRunPayloadPreview;
 export interface PipelineRunQueued {
   job_key: PipelineJobKey;
   jenkins_job_name: string;
+  queue_id: number | null;
   queue_url: string | null;
   status_code: number;
+  message: string;
+}
+
+export type PipelineRunState = "queued" | "running" | "finished" | "canceled" | "unknown";
+
+export interface PipelineRunStatusRead {
+  state: PipelineRunState;
+  result: string | null;
+  build_number: number | null;
+  build_url: string | null;
+  queue_id: number;
+  queue_url: string | null;
   message: string;
 }

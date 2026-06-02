@@ -11,8 +11,14 @@ from app.pipelines.service import (
     PipelineConfigurationError,
     PipelineRunService,
     PipelineValidationError,
+    extract_queue_id,
 )
-from app.schemas.pipeline import PipelineJobsRead, PipelineRunCreate, PipelineRunQueued
+from app.schemas.pipeline import (
+    PipelineJobsRead,
+    PipelineRunCreate,
+    PipelineRunQueued,
+    PipelineRunStatusRead,
+)
 
 
 router = APIRouter(prefix="/pipeline")
@@ -56,7 +62,31 @@ def trigger_run(
     return PipelineRunQueued(
         job_key=payload.job_key,
         jenkins_job_name=jenkins_job_name,
+        queue_id=extract_queue_id(queued_build.queue_url),
         queue_url=queued_build.queue_url,
         status_code=queued_build.status_code,
         message="Job enviado a Jenkins",
+    )
+
+
+@router.get("/runs/queue/{queue_id}/status", response_model=PipelineRunStatusRead)
+def get_queue_status(
+    queue_id: int,
+    service: Annotated[PipelineRunService, Depends(get_pipeline_run_service)],
+) -> PipelineRunStatusRead:
+    try:
+        status = service.get_queue_status(queue_id)
+    except (PipelineConfigurationError, JenkinsConfigurationError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except JenkinsRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return PipelineRunStatusRead(
+        state=status.state,
+        result=status.result,
+        build_number=status.build_number,
+        build_url=status.build_url,
+        queue_id=queue_id,
+        queue_url=status.queue_url,
+        message=status.message,
     )

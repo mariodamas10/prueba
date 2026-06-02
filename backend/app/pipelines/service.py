@@ -1,10 +1,15 @@
+import re
+
 from app.core.config import Settings
-from app.integrations.jenkins import JenkinsClient, JenkinsQueuedBuild
+from app.integrations.jenkins import JenkinsBuildStatus, JenkinsClient, JenkinsQueuedBuild
 from app.pipelines.catalog import get_pipeline_job, normalize_parameters
 
 
+QUEUE_ID_PATTERN = re.compile(r"/queue/item/(?P<queue_id>\d+)/?")
+
+
 class PipelineConfigurationError(Exception):
-    """No existe configuracion local para el job solicitado."""
+    """No existe configuración local para el job solicitado."""
 
 
 class PipelineValidationError(Exception):
@@ -32,3 +37,15 @@ class PipelineRunService:
 
         queued_build = self.jenkins_client.trigger_job(jenkins_job_name, normalized_parameters)
         return jenkins_job_name, queued_build
+
+    def get_queue_status(self, queue_id: int) -> JenkinsBuildStatus:
+        return self.jenkins_client.get_queue_status(queue_id)
+
+
+def extract_queue_id(queue_url: str | None) -> int | None:
+    if not queue_url:
+        return None
+    match = QUEUE_ID_PATTERN.search(queue_url)
+    if not match:
+        return None
+    return int(match.group("queue_id"))

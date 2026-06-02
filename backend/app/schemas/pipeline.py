@@ -29,6 +29,7 @@ class PipelineJobRead(BaseModel):
     description: str
     jenkins_job_name: str | None
     configured: bool
+    status_poll_interval_seconds: int
     parameters: list[PipelineParameterRead]
 
 
@@ -44,6 +45,20 @@ class PipelineRunCreate(BaseModel):
 class PipelineRunQueued(BaseModel):
     job_key: PipelineJobKey
     jenkins_job_name: str
+    queue_id: int | None
     queue_url: str | None
     status_code: int
+    message: str
+
+
+PipelineRunState = Literal["queued", "running", "finished", "canceled", "unknown"]
+
+
+class PipelineRunStatusRead(BaseModel):
+    state: PipelineRunState
+    result: str | None
+    build_number: int | None
+    build_url: str | None
+    queue_id: int
+    queue_url: str | None
     message: str
