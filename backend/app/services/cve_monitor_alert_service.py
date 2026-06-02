@@ -6,15 +6,18 @@ from sqlalchemy.orm import Session
 from app.db.models import AnalysisExecution, ScaFinding
 from app.repositories.cve_monitor_alert_repository import CveMonitorAlertRepository
 from app.repositories.cve_monitor_repository import CveMonitorRepository
+from app.repositories.finding_triage_repository import FINDING_TYPE_SCA, FindingTriageRepository
 
 
 ALERT_KIND_CVE_MONITOR_HIGH_RISK = "cve_monitor_high_risk"
 HIGH_RISK_SEVERITIES = ("critical", "high")
+PENDING_TRIAGE_STATUSES = ("new", "unreviewed")
 SEVERITY_RANK = {"critical": 0, "high": 1}
 
 
 class CveMonitorAlertService:
     def __init__(self, db: Session) -> None:
+        self.db = db
         self.alert_repository = CveMonitorAlertRepository(db)
         self.monitor_repository = CveMonitorRepository(db)
 
@@ -30,10 +33,31 @@ class CveMonitorAlertService:
             limit=limit,
         ):
             findings = self.monitor_repository.visible_findings_for_monitor_execution(execution)
-            alert = self._alert_for_execution(execution, findings)
+            pending_findings = self._pending_triage_findings(execution, findings)
+            alert = self._alert_for_execution(execution, pending_findings)
             if alert:
                 alerts.append(alert)
         return alerts
+
+    def _pending_triage_findings(
+        self,
+        execution: AnalysisExecution,
+        findings: list[ScaFinding],
+    ) -> list[ScaFinding]:
+        fingerprints = [finding.fingerprint for finding in findings if finding.fingerprint is not None]
+        triage_by_fingerprint = FindingTriageRepository(self.db).get_by_fingerprints(
+            project_id=execution.project_id,
+            finding_type=FINDING_TYPE_SCA,
+            fingerprints=fingerprints,
+        )
+
+        pending_findings: list[ScaFinding] = []
+        for finding in findings:
+            triage = triage_by_fingerprint.get(finding.fingerprint or "")
+            status = triage.status if triage else finding.status
+            if status in PENDING_TRIAGE_STATUSES:
+                pending_findings.append(finding)
+        return pending_findings
 
     @staticmethod
     def _alert_for_execution(

@@ -10,6 +10,8 @@ interface SecurityMonitorNotificationContextValue {
   alerts: SecurityNotificationRead[];
   notifications: SessionNotification[];
   loading: boolean;
+  removeNotification: (id: string) => void;
+  clearNotifications: () => void;
   reload: () => void;
 }
 
@@ -23,10 +25,21 @@ export function SecurityMonitorNotificationProvider({
   projectId: string | null;
 }) {
   const [alerts, setAlerts] = useState<SecurityNotificationRead[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const reload = useCallback(() => setReloadToken((value) => value + 1), []);
+  const removeNotification = useCallback((id: string) => {
+    setDismissedIds((current) => new Set(current).add(id));
+  }, []);
+  const clearNotifications = useCallback(() => {
+    setDismissedIds((current) => {
+      const next = new Set(current);
+      alerts.forEach((alert) => next.add(alert.id));
+      return next;
+    });
+  }, [alerts]);
 
   useEffect(() => {
     if (!projectId) {
@@ -57,12 +70,14 @@ export function SecurityMonitorNotificationProvider({
   }, [projectId, reload]);
 
   const notifications = useMemo(
-    () => alerts.map(securityAlertToSessionNotification),
-    [alerts],
+    () => alerts.filter((alert) => !dismissedIds.has(alert.id)).map(securityAlertToSessionNotification),
+    [alerts, dismissedIds],
   );
 
   return (
-    <SecurityMonitorNotificationContext.Provider value={{ alerts, notifications, loading, reload }}>
+    <SecurityMonitorNotificationContext.Provider
+      value={{ alerts, notifications, loading, removeNotification, clearNotifications, reload }}
+    >
       {children}
     </SecurityMonitorNotificationContext.Provider>
   );

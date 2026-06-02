@@ -6,18 +6,22 @@ import styles from "./SessionNotificationsDrawer.module.css";
 
 interface SessionNotificationsDrawerProps {
   notifications: SessionNotification[];
-  onClear: () => void;
+  onClearPipeline: () => void;
+  onClearSecurity: () => void;
   onClose: () => void;
-  onRemove: (id: string) => void;
+  onRemovePipeline: (id: string) => void;
+  onRemoveSecurity: (id: string) => void;
 }
 
 type NotificationFilter = "all" | "security" | "pipeline";
 
 export function SessionNotificationsDrawer({
   notifications,
-  onClear,
+  onClearPipeline,
+  onClearSecurity,
   onClose,
-  onRemove,
+  onRemovePipeline,
+  onRemoveSecurity,
 }: SessionNotificationsDrawerProps) {
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const filteredNotifications = useMemo(
@@ -35,10 +39,29 @@ export function SessionNotificationsDrawer({
       onClose={onClose}
       footer={
         <div className={styles.footer}>
-          <span>{notifications.length ? `${notifications.length} avisos disponibles` : "Sin notificaciones"}</span>
-          <button className={styles.clearButton} disabled={pipelineCount === 0} onClick={onClear} type="button">
-            Limpiar Jenkins
-          </button>
+          <span>{footerLabel(filter, notifications.length, securityCount, pipelineCount)}</span>
+          <div className={styles.footerActions}>
+            {filter !== "pipeline" ? (
+              <button
+                className={styles.clearButton}
+                disabled={securityCount === 0}
+                onClick={onClearSecurity}
+                type="button"
+              >
+                Limpiar seguridad
+              </button>
+            ) : null}
+            {filter !== "security" ? (
+              <button
+                className={styles.clearButton}
+                disabled={pipelineCount === 0}
+                onClick={onClearPipeline}
+                type="button"
+              >
+                Limpiar Jenkins
+              </button>
+            ) : null}
+          </div>
         </div>
       }
     >
@@ -86,12 +109,19 @@ export function SessionNotificationsDrawer({
                       <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   ) : null}
-                  {notificationSource(notification) !== "security" ? (
-                    <button type="button" onClick={() => onRemove(notification.id)}>
-                      <Trash2 size={13} aria-hidden="true" />
-                      Eliminar
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (notificationSource(notification) === "security") {
+                        onRemoveSecurity(notification.id);
+                        return;
+                      }
+                      onRemovePipeline(notification.id);
+                    }}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                    Eliminar
+                  </button>
                 </div>
               </div>
             </article>
@@ -130,6 +160,21 @@ function FilterButton({
 
 function notificationSource(notification: SessionNotification): "security" | "pipeline" {
   return notification.source === "security" ? "security" : "pipeline";
+}
+
+function footerLabel(
+  filter: NotificationFilter,
+  totalCount: number,
+  securityCount: number,
+  pipelineCount: number,
+): string {
+  if (filter === "security") {
+    return securityCount ? `${securityCount} avisos de seguridad` : "Sin avisos de seguridad";
+  }
+  if (filter === "pipeline") {
+    return pipelineCount ? "Eventos Jenkins de esta sesion" : "Sin eventos Jenkins";
+  }
+  return totalCount ? `${totalCount} notificaciones` : "Sin notificaciones";
 }
 
 function iconClass(notification: SessionNotification): string {

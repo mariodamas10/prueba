@@ -176,6 +176,14 @@
   gap: 12px;
 }
 
+.footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .footer span {
   color: var(--fg-muted);
   font-size: 12px;

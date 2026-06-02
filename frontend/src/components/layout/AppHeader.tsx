@@ -51,6 +51,8 @@ export function AppHeader({
   } = usePipelineRunNotifications();
   const {
     notifications: securityNotifications,
+    removeNotification: removeSecurityNotification,
+    clearNotifications: clearSecurityNotifications,
     reload: reloadSecurityNotifications,
   } = useSecurityMonitorNotifications();
   const notifications = [...securityNotifications, ...pipelineNotifications].sort(
@@ -257,10 +259,12 @@ export function AppHeader({
       <HeaderDrawers
         notifications={notifications}
         notificationsDrawerOpen={notificationsDrawerOpen}
-        onClearNotifications={clearNotifications}
+        onClearPipelineNotifications={clearNotifications}
+        onClearSecurityNotifications={clearSecurityNotifications}
         onCloseNotificationsDrawer={() => setNotificationsDrawerOpen(false)}
         onClosePipelineDrawer={() => setPipelineDrawerOpen(false)}
-        onRemoveNotification={removeNotification}
+        onRemovePipelineNotification={removeNotification}
+        onRemoveSecurityNotification={removeSecurityNotification}
         pipelineDrawerOpen={pipelineDrawerOpen}
       />
     </header>
@@ -270,18 +274,22 @@ export function AppHeader({
 function HeaderDrawers({
   notifications,
   notificationsDrawerOpen,
-  onClearNotifications,
+  onClearPipelineNotifications,
+  onClearSecurityNotifications,
   onCloseNotificationsDrawer,
   onClosePipelineDrawer,
-  onRemoveNotification,
+  onRemovePipelineNotification,
+  onRemoveSecurityNotification,
   pipelineDrawerOpen,
 }: {
   notifications: SessionNotification[];
   notificationsDrawerOpen: boolean;
-  onClearNotifications: () => void;
+  onClearPipelineNotifications: () => void;
+  onClearSecurityNotifications: () => void;
   onCloseNotificationsDrawer: () => void;
   onClosePipelineDrawer: () => void;
-  onRemoveNotification: (id: string) => void;
+  onRemovePipelineNotification: (id: string) => void;
+  onRemoveSecurityNotification: (id: string) => void;
   pipelineDrawerOpen: boolean;
 }) {
   return (
@@ -289,9 +297,11 @@ function HeaderDrawers({
       {notificationsDrawerOpen ? (
         <SessionNotificationsDrawer
           notifications={notifications}
-          onClear={onClearNotifications}
+          onClearPipeline={onClearPipelineNotifications}
+          onClearSecurity={onClearSecurityNotifications}
           onClose={onCloseNotificationsDrawer}
-          onRemove={onRemoveNotification}
+          onRemovePipeline={onRemovePipelineNotification}
+          onRemoveSecurity={onRemoveSecurityNotification}
         />
       ) : null}
       {pipelineDrawerOpen ? <PipelineRunDrawer onClose={onClosePipelineDrawer} /> : null}
