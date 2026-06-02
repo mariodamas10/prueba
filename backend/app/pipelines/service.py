@@ -7,6 +7,8 @@ from app.pipelines.catalog import get_pipeline_job, list_pipeline_jobs, normaliz
 
 
 QUEUE_ID_PATTERN = re.compile(r"/queue/item/(?P<queue_id>\d+)/?")
+DASHBOARD_TRIGGER_TYPE_PARAMETER = "TRIGGER_TYPE"
+DASHBOARD_TRIGGER_TYPE_VALUE = "manual"
 
 
 class PipelineConfigurationError(Exception):
@@ -44,6 +46,7 @@ class PipelineRunService:
         except ValueError as exc:
             raise PipelineValidationError(str(exc)) from exc
 
+        normalized_parameters[DASHBOARD_TRIGGER_TYPE_PARAMETER] = DASHBOARD_TRIGGER_TYPE_VALUE
         queued_build = self.jenkins_client.trigger_job(jenkins_job_name, normalized_parameters)
         return jenkins_job_name, queued_build
 

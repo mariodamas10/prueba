@@ -50,3 +50,13 @@ class IngestConfig:
             raise NotADirectoryError(f"source_root is not a directory: {self.source_root}")
         if not self.dry_run and not self.dsn:
             raise ValueError("dsn is required when dry_run is False")
+        if (
+            self.execution_type == "offline_reanalysis"
+            and self.pipeline_id
+            and self.source_pipeline_id
+            and self.pipeline_id == self.source_pipeline_id
+        ):
+            raise ValueError(
+                "offline_reanalysis source_pipeline_id must reference the original CI pipeline, "
+                "not the offline reanalysis pipeline itself"
+            )

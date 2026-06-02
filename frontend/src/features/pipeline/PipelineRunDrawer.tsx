@@ -133,9 +133,6 @@ export function PipelineRunDrawer({ onClose }: PipelineRunDrawerProps) {
         <div className={styles.footer}>
           <span>{queuedRun ? "Job enviado a Jenkins." : "Payload preparado para Jenkins."}</span>
           <div className={styles.footerActions}>
-            <button className={styles.buttonGhost} disabled={submitting} onClick={onClose} type="button">
-              Cancelar
-            </button>
             <button
               className={styles.button}
               disabled={!canSubmit}

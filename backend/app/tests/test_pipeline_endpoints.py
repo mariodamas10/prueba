@@ -4,7 +4,7 @@ from app.api.v1.endpoints.pipeline import get_pipeline_run_service
 from app.core.config import Settings, get_settings
 from app.integrations.jenkins import JenkinsBuildStatus, JenkinsQueuedBuild
 from app.main import app
-from app.pipelines.service import PipelineJobStatusSnapshot
+from app.pipelines.service import PipelineJobStatusSnapshot, PipelineRunService
 
 
 def _settings() -> Settings:
@@ -123,6 +123,32 @@ def test_pipeline_run_endpoint_queues_job() -> None:
         "status_code": 201,
         "message": "Job enviado a Jenkins",
     }
+
+
+class _CapturingJenkinsClient:
+    def __init__(self) -> None:
+        self.job_name: str | None = None
+        self.parameters: dict[str, bool | str] | None = None
+
+    def trigger_job(self, job_name: str, parameters: dict[str, bool | str]) -> JenkinsQueuedBuild:
+        self.job_name = job_name
+        self.parameters = parameters
+        return JenkinsQueuedBuild(
+            queue_url="http://localhost:8080/queue/item/84/",
+            status_code=201,
+        )
+
+
+def test_pipeline_run_service_marks_dashboard_triggers_as_manual() -> None:
+    jenkins_client = _CapturingJenkinsClient()
+    service = PipelineRunService(settings=_settings(), jenkins_client=jenkins_client)  # type: ignore[arg-type]
+
+    service.trigger("general", {"RUN_COVERITY_MISRA": True})
+
+    assert jenkins_client.job_name == "mosquitto-devsecops-local"
+    assert jenkins_client.parameters is not None
+    assert jenkins_client.parameters["RUN_COVERITY_MISRA"] is True
+    assert jenkins_client.parameters["TRIGGER_TYPE"] == "manual"
 
 
 def test_pipeline_job_statuses_endpoint_returns_latest_jenkins_builds() -> None:

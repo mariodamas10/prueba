@@ -12,6 +12,8 @@ import { SecurityAuditPage } from "./features/security-audit/SecurityAuditPage";
 import { SastPage } from "./features/sast/SastPage";
 import { SbomPage } from "./features/sbom/SbomPage";
 import { useHashRoute } from "./hooks/useHashRoute";
+import { useApiQuery } from "./hooks/useApiQuery";
+import { getLatestVulnerabilityBundle } from "./services/devsecopsApi";
 
 /**
  * Componente raíz de la consola DevSecOps.
@@ -29,6 +31,15 @@ export function App() {
     selectedExecutionId,
     setSelectedExecutionId,
   } = useExecutionSelection();
+  const latestBundle = useApiQuery(
+    (signal) => (
+      activeProject
+        ? getLatestVulnerabilityBundle(activeProject.id, { signal })
+        : Promise.resolve(null)
+    ),
+    [activeProject?.id],
+    { enabled: Boolean(activeProject), keepPreviousData: true },
+  );
 
   return (
     <PipelineRunNotificationProvider>
@@ -40,6 +51,7 @@ export function App() {
         onNavigate={navigate}
         project={activeProject}
         selectedExecutionId={selectedExecutionId}
+        vulnerabilityBundleOverride={latestBundle.data ?? null}
       >
         {route === "overview" ? (
           <OverviewPage

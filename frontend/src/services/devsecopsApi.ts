@@ -65,6 +65,7 @@ import type {
   SastFindingHistoryItem,
   SastFindingRead,
   SastSummary,
+  VulnerabilityBundleRead,
 } from "../types/api";
 import {
   apiDelete,
@@ -125,6 +126,18 @@ export function getExecutionDetail(executionId: string, options: RequestOptions 
     ...fallbackExecutionDetail,
     id: executionId || fallbackExecutionDetail.id,
   });
+}
+
+export function getLatestVulnerabilityBundle(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<VulnerabilityBundleRead | null> {
+  return withOptionalFallback(
+    apiGet<VulnerabilityBundleRead | null>(`/projects/${projectId}/vulnerability-bundle/latest`, {
+      signal: options.signal,
+    }),
+    fallbackExecutionDetail.vulnerability_bundle,
+  );
 }
 
 export function getExecutionOverview(executionId: string, options: RequestOptions = {}): Promise<ExecutionOverview> {

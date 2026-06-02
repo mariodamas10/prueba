@@ -21,7 +21,6 @@ from app.repositories.finding_triage_repository import (
 from app.repositories.sca_repository import ScaRepository
 
 
-MONITOR_EXECUTION_TYPES = ("ci_pipeline", "offline_reanalysis")
 PENDING_TRIAGE_STATUSES = ("new", "unreviewed")
 SEVERITY_RANK = {
     "critical": 0,
@@ -285,7 +284,7 @@ class CveMonitorRepository:
             .where(
                 AnalysisExecution.project_id == monitor_execution.project_id,
                 AnalysisExecution.started_at < monitor_execution.started_at,
-                AnalysisExecution.execution_type.in_(MONITOR_EXECUTION_TYPES),
+                AnalysisExecution.execution_type == "ci_pipeline",
             )
             .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
             .limit(1)

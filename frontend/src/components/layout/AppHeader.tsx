@@ -24,6 +24,7 @@ interface AppHeaderProps {
   onNavigate: (route: AppRoute) => void;
   project: ProjectRead | null;
   selectedExecutionId: string | null;
+  vulnerabilityBundleOverride?: VulnerabilityBundleRead | null;
 }
 
 export function AppHeader({
@@ -34,8 +35,10 @@ export function AppHeader({
   onNavigate,
   project,
   selectedExecutionId,
+  vulnerabilityBundleOverride,
 }: AppHeaderProps) {
-  const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const executionBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const vulnerabilityBundle = vulnerabilityBundleOverride ?? executionBundle;
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
@@ -333,20 +336,27 @@ function ExecutionSelector({
 }
 
 function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRead | null }) {
+  const validityState = bundleValidityState(bundle);
+  const validityClass = validityState === "expired"
+    ? styles.bundleValidityExpired
+    : validityState === "warning"
+      ? styles.bundleValidityWarning
+      : "";
+
   return (
-    <div className={styles.bundleBar}>
+    <div className={`${styles.bundleBar} ${validityClass}`}>
       <div className={styles.bundleTitle}>
         <PackageCheck size={16} aria-hidden="true" />
         <div>
-          <span>Paquete de nuevas vulnerabilidades</span>
-          <strong>{bundle?.bundle_name || "Sin paquete asociado"}</strong>
+          <span>Paquete de vulnerabilidades activo</span>
+          <strong>{bundle?.bundle_name || "Sin paquete registrado"}</strong>
         </div>
       </div>
 
       <div className={styles.bundleMeta}>
         <span>Versión {bundle?.bundle_version || "-"}</span>
         <span>Generado {formatDateTime(bundle?.generated_at)}</span>
-        <span>Válido hasta {formatDateTime(bundle?.valid_until)}</span>
+        <span className={validityClass}>Válido hasta {formatDateTime(bundle?.valid_until)}</span>
         <span>{bundle?.source_host_label || "-"}</span>
         <span className={bundle?.signature_verified ? styles.signatureOk : styles.signatureMuted}>
           {bundle?.signature_verified ? "Firma verificada" : "Firma no verificada"}
@@ -354,6 +364,16 @@ function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRea
       </div>
     </div>
   );
+}
+
+function bundleValidityState(bundle: VulnerabilityBundleRead | null): "ok" | "warning" | "expired" | "unknown" {
+  if (!bundle?.valid_until) return "unknown";
+  const validUntil = new Date(bundle.valid_until).getTime();
+  if (Number.isNaN(validUntil)) return "unknown";
+  const remainingMs = validUntil - Date.now();
+  if (remainingMs < 0) return "expired";
+  const warningThresholdMs = 7 * 24 * 60 * 60 * 1000;
+  return remainingMs <= warningThresholdMs ? "warning" : "ok";
 }
 
 function executionOptionLabel(execution: ProjectExecutionRead): string {
