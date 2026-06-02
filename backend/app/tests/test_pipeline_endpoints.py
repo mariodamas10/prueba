@@ -235,6 +235,37 @@ def test_jenkins_completed_event_endpoint_accepts_configured_bearer_token() -> N
     assert response.json()[0]["id"] == "pipeline:mosquitto-devsecops-local:12:SUCCESS"
 
 
+def test_jenkins_completed_event_endpoint_trims_bearer_token_whitespace() -> None:
+    def settings_with_webhook_token() -> Settings:
+        return Settings(
+            jenkins_base_url="http://localhost:8080",
+            jenkins_username="jenkins-user",
+            jenkins_api_token="jenkins-token",
+            jenkins_webhook_token=" secret-token \n",
+            jenkins_job_general="mosquitto-devsecops-local",
+            jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
+        )
+
+    app.dependency_overrides[get_db] = lambda: _FakeDbSession()
+    app.dependency_overrides[get_settings] = settings_with_webhook_token
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/api/v1/pipeline/events/jenkins-completed",
+            headers={"Authorization": "Bearer secret-token "},
+            json={
+                "job_key": "general",
+                "jenkins_job_name": "mosquitto-devsecops-local",
+                "build_number": 12,
+                "result": "SUCCESS",
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+
+
 def test_jenkins_completed_event_endpoint_rejects_invalid_bearer_token() -> None:
     def settings_with_webhook_token() -> Settings:
         return Settings(

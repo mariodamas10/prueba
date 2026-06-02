@@ -74,7 +74,8 @@ def _payload(args: argparse.Namespace, metadata: dict[str, Any]) -> dict[str, An
 
 def _publish(api_base: str, payload: dict[str, Any]) -> bool:
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    token = os.environ.get("JENKINS_WEBHOOK_TOKEN") or os.environ.get("DEVSECOPS_API_TOKEN")
+    raw_token = os.environ.get("JENKINS_WEBHOOK_TOKEN") or os.environ.get("DEVSECOPS_API_TOKEN")
+    token = raw_token.strip() if raw_token else ""
     if token:
         headers["Authorization"] = f"Bearer {token}"
 

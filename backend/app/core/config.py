@@ -57,6 +57,14 @@ class Settings(BaseSettings):
             )
         return value
 
+    @field_validator("jenkins_webhook_token", mode="before")
+    @classmethod
+    def normalize_jenkins_webhook_token(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        token = value.strip()
+        return token or None
+
     @property
     def cors_origin_list(self) -> list[str]:
         """Devuelve los orígenes CORS como lista limpia."""

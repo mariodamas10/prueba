@@ -51,7 +51,7 @@ def verify_jenkins_webhook_token(
     settings: Annotated[Settings, Depends(get_settings)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
-    expected_token = settings.jenkins_webhook_token
+    expected_token = settings.jenkins_webhook_token.strip() if settings.jenkins_webhook_token else None
     if not expected_token:
         return
 
@@ -62,7 +62,7 @@ def verify_jenkins_webhook_token(
             detail="Missing Jenkins webhook token.",
         )
 
-    received_token = authorization.removeprefix(prefix)
+    received_token = authorization.removeprefix(prefix).strip()
     if not compare_digest(received_token, expected_token):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
