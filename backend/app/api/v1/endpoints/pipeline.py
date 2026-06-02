@@ -3,7 +3,7 @@
 from secrets import compare_digest
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -25,7 +25,7 @@ from app.schemas.pipeline import (
     PipelineRunStatusRead,
 )
 from app.schemas.notifications import JenkinsCompletedEventCreate, NotificationEventRead
-from app.services.notification_service import NotificationService
+from app.services.notification_service import NotificationService, sync_gitlab_issues_for_execution
 
 
 router = APIRouter(prefix="/pipeline")
@@ -182,8 +182,17 @@ def get_build_status(
 @router.post("/events/jenkins-completed", response_model=list[NotificationEventRead])
 async def publish_jenkins_completed_event(
     payload: JenkinsCompletedEventCreate,
+    background_tasks: BackgroundTasks,
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
     _: Annotated[None, Depends(verify_jenkins_webhook_token)],
 ) -> list[NotificationEventRead]:
-    return await NotificationService(db, settings=settings).publish_jenkins_completed(payload)
+    events = await NotificationService(db, settings=settings).publish_jenkins_completed(payload)
+    if payload.execution_id is not None:
+        background_tasks.add_task(
+            sync_gitlab_issues_for_execution,
+            payload.execution_id,
+            project_id=payload.project_id,
+            settings=settings,
+        )
+    return events

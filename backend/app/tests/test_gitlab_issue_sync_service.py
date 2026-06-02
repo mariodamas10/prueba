@@ -48,13 +48,18 @@ def test_gitlab_issue_sync_creates_one_issue_per_cve() -> None:
         ],
     )
 
-    result = service.sync_for_offline_reanalysis(_execution())
+    execution = _execution()
+    result = service.sync_for_offline_reanalysis(execution)
 
     assert result.created == 1
     assert result.reused == 0
     created = client.created[0]
     assert created["title"] == "[DevSecOps][CVE] CVE-2026-0001 en 2 componentes"
     assert "severity::critical" in created["labels"]
+    assert f"Ejecucion offline: `{execution.id}`" not in created["description"]
+    assert "- Build CI reevaluado: `#17`" in created["description"]
+    assert "- Build monitorizacion: `42`" in created["description"]
+    assert "CPE `cpe:2.3:a:openssl:openssl:3.0.0:*:*:*:*:*:*:*`" in created["description"]
     assert "<!-- devsecops:cve=CVE-2026-0001 -->" in created["description"]
     assert "<!-- devsecops:fingerprint=fp-a -->" in created["description"]
     assert "<!-- devsecops:fingerprint=fp-b -->" in created["description"]
@@ -137,6 +142,7 @@ def _execution(execution_type: str = "offline_reanalysis") -> SimpleNamespace:
         id=uuid4(),
         execution_type=execution_type,
         build_number=42,
+        source_build_number=17,
     )
 
 
@@ -146,12 +152,17 @@ def _finding(
     component_version: str,
     fingerprint: str,
     severity: str = "high",
+    cpe: str | None = None,
 ) -> SimpleNamespace:
     return SimpleNamespace(
         fingerprint=fingerprint,
         reported_severity=severity,
         detection_phase="sbom",
-        component=SimpleNamespace(name=component_name, version=component_version),
+        component=SimpleNamespace(
+            name=component_name,
+            version=component_version,
+            cpe=cpe or f"cpe:2.3:a:{component_name}:{component_name}:{component_version}:*:*:*:*:*:*:*",
+        ),
         vulnerability=SimpleNamespace(
             vulnerability_id=cve,
             data_source_url=f"https://nvd.nist.gov/vuln/detail/{cve}",

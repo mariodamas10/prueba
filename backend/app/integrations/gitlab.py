@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
@@ -35,6 +36,8 @@ class GitLabClient:
         project_id: str,
         access_token: str,
         timeout_seconds: float = 15.0,
+        max_retries: int = 3,
+        retry_backoff_seconds: float = 1.0,
     ) -> None:
         if not base_url.strip():
             raise GitLabConfigurationError("GITLAB_BASE_URL is required")
@@ -47,6 +50,8 @@ class GitLabClient:
         self.project_id = project_id.strip()
         self.access_token = access_token.strip()
         self.timeout_seconds = timeout_seconds
+        self.max_retries = max(0, max_retries)
+        self.retry_backoff_seconds = max(0.1, retry_backoff_seconds)
 
     def search_open_issues(self, query: str, *, limit: int = 20) -> list[GitLabIssue]:
         params = urlencode({"state": "opened", "search": query, "per_page": limit})
@@ -87,13 +92,18 @@ class GitLabClient:
             headers["Content-Type"] = "application/json"
 
         request = Request(url, data=data, headers=headers, method=method)
-        try:
-            with urlopen(request, timeout=self.timeout_seconds) as response:
-                body = response.read().decode("utf-8")
-        except HTTPError as exc:
-            raise GitLabRequestError(f"GitLab API returned HTTP {exc.code}") from exc
-        except URLError as exc:
-            raise GitLabRequestError(f"GitLab API request failed: {exc.reason}") from exc
+        for attempt in range(self.max_retries + 1):
+            try:
+                with urlopen(request, timeout=self.timeout_seconds) as response:
+                    body = response.read().decode("utf-8")
+                break
+            except HTTPError as exc:
+                if exc.code == 429 and attempt < self.max_retries:
+                    time.sleep(_retry_delay(exc, self.retry_backoff_seconds, attempt))
+                    continue
+                raise GitLabRequestError(f"GitLab API returned HTTP {exc.code}") from exc
+            except URLError as exc:
+                raise GitLabRequestError(f"GitLab API request failed: {exc.reason}") from exc
 
         try:
             return json.loads(body) if body else None
@@ -108,3 +118,13 @@ def _issue_from_payload(payload: dict) -> GitLabIssue:
         description=str(payload.get("description") or ""),
         web_url=payload.get("web_url"),
     )
+
+
+def _retry_delay(exc: HTTPError, base_delay: float, attempt: int) -> float:
+    retry_after = exc.headers.get("Retry-After")
+    if retry_after:
+        try:
+            return min(float(retry_after), 10.0)
+        except ValueError:
+            pass
+    return min(base_delay * (2 ** attempt), 10.0)

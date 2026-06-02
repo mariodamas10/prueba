@@ -104,7 +104,7 @@ def _publish(api_base: str, payload: dict[str, Any]) -> bool:
         with urllib.request.urlopen(request, timeout=10) as response:
             print(f"DevSecOps notification event published: HTTP {response.status}")
         return True
-    except urllib.error.URLError as exc:
+    except (TimeoutError, OSError, urllib.error.URLError) as exc:
         print(f"WARNING: could not publish DevSecOps notification event: {exc}")
         return False
 

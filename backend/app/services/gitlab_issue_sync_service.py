@@ -171,8 +171,7 @@ def _issue_title(candidate: CveIssueCandidate) -> str:
 
 def _issue_description(execution: AnalysisExecution, candidate: CveIssueCandidate) -> str:
     components = "\n".join(
-        f"- `{_component_key(finding)}` "
-        f"fase `{finding.detection_phase}`, severidad `{finding.reported_severity}`"
+        _component_line(finding)
         for finding in sorted(candidate.findings, key=_component_key)
     )
     fingerprints = "\n".join(_marker(FINGERPRINT_MARKER, fingerprint) for fingerprint in candidate.fingerprints)
@@ -185,7 +184,7 @@ def _issue_description(execution: AnalysisExecution, candidate: CveIssueCandidat
             "",
             f"- CVE: `{candidate.cve}`",
             f"- Severidad maxima: `{candidate.max_severity}`",
-            f"- Ejecucion offline: `{execution.id}`",
+            f"- Build CI reevaluado: `{_build_label(execution.source_build_number)}`",
             f"- Build monitorizacion: `{execution.build_number or 'N/A'}`",
             "",
             "## Componentes afectados",
@@ -223,6 +222,21 @@ def _issue_labels(base_labels: list[str], candidate: CveIssueCandidate) -> list[
 
 def _marker(prefix: str, value: str) -> str:
     return f"<!-- {prefix}{value.strip()} -->"
+
+
+def _component_line(finding: ScaFinding) -> str:
+    component = finding.component
+    cpe = component.cpe.strip() if component and component.cpe else None
+    cpe_suffix = f", CPE `{cpe}`" if cpe else ""
+    return (
+        f"- `{_component_key(finding)}` "
+        f"fase `{finding.detection_phase}`, severidad `{finding.reported_severity}`"
+        f"{cpe_suffix}"
+    )
+
+
+def _build_label(build_number: int | None) -> str:
+    return f"#{build_number}" if build_number is not None else "N/A"
 
 
 def _component_key(finding: ScaFinding) -> str:

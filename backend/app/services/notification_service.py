@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.models import AnalysisExecution
+from app.db.session import SessionLocal
 from app.schemas.notifications import JenkinsCompletedEventCreate, NotificationEventRead
 from app.services.cve_monitor_alert_service import CveMonitorAlertService
 from app.services.gitlab_issue_sync_service import GitLabIssueSyncService
@@ -33,9 +35,6 @@ class NotificationService:
 
         for event in events:
             await notification_event_bus.publish(event)
-
-        if execution and execution.execution_type == "offline_reanalysis":
-            self._sync_gitlab_issues(execution)
         return events
 
     def _resolve_execution(
@@ -123,3 +122,25 @@ class NotificationService:
             cves=alert["cves"],
             payload={"filters": alert["filters"]},
         )
+
+
+def sync_gitlab_issues_for_execution(
+    execution_id: UUID,
+    *,
+    project_id: UUID | None,
+    settings: Settings | None = None,
+) -> None:
+    settings = settings or get_settings()
+    with SessionLocal() as db:
+        execution = db.get(AnalysisExecution, execution_id)
+        if execution is None:
+            logger.warning("GitLab issue sync skipped: execution %s was not found", execution_id)
+            return
+        if project_id is not None and execution.project_id != project_id:
+            logger.warning(
+                "GitLab issue sync skipped: execution %s does not belong to project %s",
+                execution_id,
+                project_id,
+            )
+            return
+        NotificationService(db, settings=settings)._sync_gitlab_issues(execution)
