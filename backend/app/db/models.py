@@ -430,9 +430,6 @@ class SastFindingLocation(Base):
     end_column: Mapped[int | None] = mapped_column(Integer)
     function_name: Mapped[str | None] = mapped_column(String(200))
     message: Mapped[str | None] = mapped_column(Text)
-    snippet: Mapped[str | None] = mapped_column(Text)
-    snippet_start_line: Mapped[int | None] = mapped_column(Integer)
-    snippet_end_line: Mapped[int | None] = mapped_column(Integer)
 
     finding: Mapped[SastFinding] = relationship(back_populates="locations")
 

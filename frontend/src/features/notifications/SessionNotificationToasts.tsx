@@ -9,7 +9,7 @@ interface SessionNotificationToastsProps {
 
 export function SessionNotificationToasts({ toasts, onDismiss }: SessionNotificationToastsProps) {
   return (
-    <div className={styles.viewport} aria-live="polite" aria-label="Notificaciones de sesion">
+    <div className={styles.viewport} aria-live="polite" aria-label="Notificaciones de sesión">
       {toasts.map((toast) => (
         <article className={`${styles.toast} ${toneClass(toast.tone)}`} key={toast.id}>
           <ToastIcon tone={toast.tone} />
@@ -23,7 +23,7 @@ export function SessionNotificationToasts({ toasts, onDismiss }: SessionNotifica
               </a>
             ) : null}
           </div>
-          <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Cerrar notificacion">
+          <button type="button" onClick={() => onDismiss(toast.id)} aria-label="Cerrar notificación">
             <X size={14} aria-hidden="true" />
           </button>
         </article>

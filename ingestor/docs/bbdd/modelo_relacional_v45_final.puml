@@ -288,9 +288,6 @@ entity "sast_finding_location" as SASTFL {
     end_column         : INTEGER
     function_name      : VARCHAR(200)
     message            : TEXT
-    snippet            : TEXT
-    snippet_start_line : INTEGER
-    snippet_end_line   : INTEGER
 }
 
 entity "component_source_evidence" as CSE {

@@ -6,6 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
+from app.core.errors import EntityNotFoundError
 from app.db.session import get_db
 from app.repositories.sast_analytics_repository import SastAnalyticsRepository
 from app.repositories.sast_repository import SastRepository
@@ -14,8 +16,10 @@ from app.schemas.sast import (
     SastFindingHistoryItem,
     SastFindingRead,
     SastFindingTriageUpdate,
+    SastSourceEvidenceRead,
     SastSummary,
 )
+from app.services.source_code_evidence_service import SourceCodeEvidenceService
 
 
 router = APIRouter(prefix="/executions")
@@ -92,3 +96,24 @@ def get_sast_finding_history(
         SastFindingHistoryItem.model_validate(item)
         for item in SastRepository(db).finding_history(finding_id)
     ]
+
+
+@router.get(
+    "/findings/sast/{finding_id}/locations/{location_id}/source-evidence",
+    response_model=SastSourceEvidenceRead,
+)
+def get_sast_location_source_evidence(
+    finding_id: UUID,
+    location_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> SastSourceEvidenceRead:
+    """Devuelve evidencia SAST volátil recuperada desde GitLab en el commit analizado."""
+    try:
+        evidence = SourceCodeEvidenceService(db, settings=settings).sast_location_evidence(
+            finding_id=finding_id,
+            location_id=location_id,
+        )
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return SastSourceEvidenceRead.model_validate(evidence)

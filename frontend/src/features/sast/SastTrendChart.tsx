@@ -21,12 +21,12 @@ export function SastTrendChart({ points, ariaLabelPrefix = "SAST" }: SastTrendCh
       ariaLabelPrefix={ariaLabelPrefix}
       defaultMetric="active"
       getLabel={(point) => {
-        const build = point.build_number !== null ? `build #${point.build_number}` : "ejecucion";
+        const build = point.build_number !== null ? `build #${point.build_number}` : "ejecución";
         return `${point.date} - ${build}`;
       }}
       getMetricValue={(point, metric) => point[metric]}
       getTooltip={(point, metric, value) => {
-        const build = point && point.build_number !== null ? `Build #${point.build_number}` : "Ejecucion";
+        const build = point && point.build_number !== null ? `Build #${point.build_number}` : "Ejecución";
         return {
           title: point ? `${point.date} - ${build}` : metric.label,
           value: `${formatNumber(value)} ${metric.label.toLowerCase()}`,

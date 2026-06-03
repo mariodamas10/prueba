@@ -104,7 +104,7 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
                 "Ejecutar comprobaciones MISRA C 2012 con Coverity.",
                 "boolean",
                 "compliance",
-                False,
+                True,
             ),
             PipelineParameterDefinition(
                 "RUN_SCA",

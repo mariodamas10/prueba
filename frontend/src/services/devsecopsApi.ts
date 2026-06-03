@@ -65,6 +65,7 @@ import type {
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
+  SastSourceEvidenceRead,
   SastSummary,
   VulnerabilityBundleRead,
   SecurityNotificationRead,
@@ -170,7 +171,7 @@ export function triggerPipelineRun(
   payload: PipelineRunCreate,
   options: RequestOptions = {},
 ): Promise<PipelineRunQueued> {
-  /** Lanza un job Jenkins parametrizado a traves del backend. */
+  /** Lanza un job Jenkins parametrizado a través del backend. */
   return apiPost<PipelineRunQueued, PipelineRunCreate>("/pipeline/runs", payload, {
     signal: options.signal,
   });
@@ -242,6 +243,17 @@ export function getSastFindingHistory(
       signal: options.signal,
     }),
     [],
+  );
+}
+
+export function getSastSourceEvidence(
+  findingId: string,
+  locationId: string,
+  options: RequestOptions = {},
+): Promise<SastSourceEvidenceRead> {
+  return apiGet<SastSourceEvidenceRead>(
+    `/executions/findings/sast/${findingId}/locations/${locationId}/source-evidence`,
+    { signal: options.signal },
   );
 }
 

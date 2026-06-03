@@ -19,9 +19,6 @@ export interface SastFindingLocationRead {
   end_column: number | null;
   function_name: string | null;
   message: string | null;
-  snippet: string | null;
-  snippet_start_line: number | null;
-  snippet_end_line: number | null;
 }
 
 export interface SastFindingRead {
@@ -42,6 +39,19 @@ export interface SastFindingRead {
   reviewed_by: string | null;
   reviewed_at: string | null;
   locations: SastFindingLocationRead[];
+}
+
+export interface SastSourceEvidenceRead {
+  available: boolean;
+  file_path: string;
+  start_line: number;
+  end_line: number | null;
+  content: string | null;
+  content_start_line: number | null;
+  content_end_line: number | null;
+  highlighted_line: number;
+  commit_sha: string | null;
+  reason: string | null;
 }
 
 export interface SastFindingHistoryItem {

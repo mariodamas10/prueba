@@ -213,8 +213,7 @@ def parse_results(
         results_dir: Raíz del árbol generado por el pipeline o por un reanálisis.
         execution_type: Tipo de ejecución usado para activar reglas específicas,
             como el consumo de Grype sobre SBOM de EMBA en reanálisis offline.
-        source_root: Raíz opcional del código fuente para normalizar rutas y
-            recuperar snippets SAST.
+        source_root: Raíz opcional del código fuente para normalizar rutas SAST.
 
     Returns:
         Contenedor normalizado con tool runs, artefactos, componentes,
@@ -277,7 +276,6 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
                 for f in parse_sarif_codeql(
                     codeql_path,
                     tool_name=tool_name_for(RunKeys.CODEQL) or "codeql",
-                    source_root=source_root,
                 )
             ]
         )
@@ -295,7 +293,6 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
                     coverity_sast_path,
                     tool_name="coverity-standard",
                     source_root=str(source_root) if source_root is not None else None,
-                    snippet_source_root=source_root,
                 )
             ]
         )

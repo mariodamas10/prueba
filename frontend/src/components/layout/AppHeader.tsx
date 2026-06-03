@@ -355,7 +355,7 @@ function ExecutionSelector({
           </option>
         ))}
       </select>
-      <small>Solo ejecuciones ci_pipeline</small>
+      <small>Solo ejecuciones CI</small>
     </label>
   );
 }

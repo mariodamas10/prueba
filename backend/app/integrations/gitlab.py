@@ -63,6 +63,16 @@ class GitLabClient:
             raise GitLabRequestError("GitLab issue search returned an unexpected payload")
         return [_issue_from_payload(item) for item in payload if isinstance(item, dict)]
 
+    def get_repository_file_text(self, *, file_path: str, ref: str) -> str:
+        if not file_path.strip():
+            raise GitLabRequestError("GitLab repository file path is required")
+        if not ref.strip():
+            raise GitLabRequestError("GitLab repository ref is required")
+
+        encoded_path = quote(file_path.strip(), safe="")
+        params = urlencode({"ref": ref.strip()})
+        return self._request_text("GET", f"/repository/files/{encoded_path}/raw?{params}")
+
     def create_issue(
         self,
         *,
@@ -104,6 +114,13 @@ class GitLabClient:
         return _issue_from_payload(payload)
 
     def _request(self, method: str, path: str, payload: dict | None = None):
+        body = self._request_text(method, path, payload)
+        try:
+            return json.loads(body) if body else None
+        except json.JSONDecodeError as exc:
+            raise GitLabRequestError("GitLab API returned invalid JSON") from exc
+
+    def _request_text(self, method: str, path: str, payload: dict | None = None) -> str:
         project = quote(self.project_id, safe="")
         url = f"{self.base_url}/api/v4/projects/{project}{path}"
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -128,10 +145,7 @@ class GitLabClient:
             except URLError as exc:
                 raise GitLabRequestError(f"GitLab API request failed: {exc.reason}") from exc
 
-        try:
-            return json.loads(body) if body else None
-        except json.JSONDecodeError as exc:
-            raise GitLabRequestError("GitLab API returned invalid JSON") from exc
+        return body
 
 
 def _issue_from_payload(payload: dict) -> GitLabIssue:

@@ -98,9 +98,6 @@ class NormalizedSastLocation:
     end_column: Optional[int] = None
     function_name: Optional[str] = None
     message: Optional[str] = None
-    snippet: Optional[str] = None
-    snippet_start_line: Optional[int] = None
-    snippet_end_line: Optional[int] = None
 
 
 @dataclass(frozen=True)

@@ -46,6 +46,7 @@ export type {
   SastFindingHistoryItem,
   SastFindingLocationRead,
   SastFindingRead,
+  SastSourceEvidenceRead,
   Severity,
   SastSummary,
   SastSummaryBreakdownItem,

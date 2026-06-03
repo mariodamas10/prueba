@@ -15,7 +15,7 @@ from typing import Any, Optional
 
 from ..filesystem import read_json
 from ..models import NormalizedComplianceFinding, NormalizedSastFinding, NormalizedSastLocation
-from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
+from ..sast_evidence import fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,6 @@ def parse_coverity_sast(
     path: Path,
     tool_name: str = "coverity",
     source_root: str | None = None,
-    snippet_source_root: Path | None = None,
 ) -> list[NormalizedSastFinding]:
     """Parsea hallazgos SAST de Coverity.
 
@@ -36,7 +35,6 @@ def parse_coverity_sast(
         path: Ruta del JSON exportado por Coverity.
         tool_name: Nombre lógico usado para fingerprints y trazabilidad.
         source_root: Prefijo de workspace que debe eliminarse de rutas absolutas.
-        snippet_source_root: Raíz local para recuperar fragmentos de código.
 
     Returns:
         Lista de hallazgos SAST normalizados con ubicaciones y fingerprints.
@@ -94,7 +92,6 @@ def parse_coverity_sast(
             )
             if event_location:
                 locations.append(event_location)
-        locations = add_source_snippets(locations, snippet_source_root)
         fingerprint, fingerprint_algorithm = _fingerprint_for_issue(
             issue=issue,
             tool_name=tool_name,

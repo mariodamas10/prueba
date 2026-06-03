@@ -7,7 +7,7 @@ from typing import Any
 
 from ..filesystem import read_json
 from ..models import NormalizedSastFinding, NormalizedSastLocation
-from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
+from ..sast_evidence import fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,6 @@ _CWE_PATTERN = re.compile(r"\bCWE[-_/]?(\d+)\b", re.IGNORECASE)
 def parse_sarif_codeql(
     path: Path,
     tool_name: str = "codeql",
-    source_root: Path | None = None,
 ) -> list[NormalizedSastFinding]:
     data = read_json(path)
     if not isinstance(data, dict):
@@ -62,7 +61,6 @@ def parse_sarif_codeql(
                 parsed = _parse_location(loc)
                 if parsed:
                     locations.append(parsed)
-            locations = add_source_snippets(locations, source_root)
             fingerprint, fingerprint_algorithm = _fingerprint_for_result(
                 result=result,
                 rule_id=rule_id,

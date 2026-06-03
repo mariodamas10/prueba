@@ -457,10 +457,7 @@ CREATE TABLE sast_finding_location (
     start_column   INTEGER,
     end_column     INTEGER,
     function_name  VARCHAR(200),
-    message        TEXT,
-    snippet        TEXT,
-    snippet_start_line INTEGER,
-    snippet_end_line   INTEGER
+    message        TEXT
 );
 
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';

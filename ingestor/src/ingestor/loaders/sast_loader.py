@@ -65,9 +65,6 @@ def insert_sast_location(
     end_column: Optional[int],
     function_name: Optional[str],
     message: Optional[str],
-    snippet: Optional[str],
-    snippet_start_line: Optional[int],
-    snippet_end_line: Optional[int],
 ) -> str:
     cursor.execute(
         """
@@ -79,12 +76,9 @@ def insert_sast_location(
             start_column,
             end_column,
             function_name,
-            message,
-            snippet,
-            snippet_start_line,
-            snippet_end_line
+            message
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -96,9 +90,6 @@ def insert_sast_location(
             end_column,
             function_name,
             message,
-            snippet,
-            snippet_start_line,
-            snippet_end_line,
         ),
     )
     return cursor.fetchone()[0]

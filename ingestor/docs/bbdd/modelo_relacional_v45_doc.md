@@ -285,9 +285,6 @@ Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas
 | `end_column` | INTEGER | Sí | Columna de fin |
 | `function_name` | VARCHAR(200) | Sí | Función en la que se encuentra la ubicación |
 | `message` | TEXT | Sí | Mensaje contextual asociado a esta ubicación concreta |
-| `snippet` | TEXT | Sí | Fragmento de código fuente capturado durante la ingesta |
-| `snippet_start_line` | INTEGER | Sí | Primera línea incluida en `snippet` |
-| `snippet_end_line` | INTEGER | Sí | Última línea incluida en `snippet` |
 
 ---
 

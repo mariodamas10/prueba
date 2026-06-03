@@ -93,7 +93,7 @@ export function SessionNotificationsDrawer({
                 <p>{notification.detail}</p>
                 {notification.metadata?.counts ? (
                   <div className={styles.counts}>
-                    <span>Criticas {notification.metadata.counts.critical || 0}</span>
+                    <span>Críticas {notification.metadata.counts.critical || 0}</span>
                     <span>Altas {notification.metadata.counts.high || 0}</span>
                     <span>Total {notification.metadata.counts.total || 0}</span>
                   </div>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { hashFromRoute } from "../../routes";
 import type { NotificationEventRead, PipelineJobKey, PipelineRunStatusRead } from "../../types/api";
 import { SessionNotificationToasts } from "../notifications/SessionNotificationToasts";
@@ -45,7 +45,7 @@ const PipelineRunNotificationContext = createContext<PipelineRunNotificationCont
 
 export function PipelineRunNotificationProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<SessionNotification[]>([]);
-  const [notifications, setNotifications] = useState<SessionNotification[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set());
   const [latestRuns, setLatestRuns] = useState<Partial<Record<PipelineJobKey, PipelineRunWatchRecord>>>({});
   const toastTimersRef = useRef<Map<string, number>>(new Map());
   const handledEventIdsRef = useRef<Set<string>>(new Set());
@@ -61,21 +61,24 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
   }, []);
 
   const removeNotification = useCallback((id: string) => {
-    setNotifications((current) => current.filter((notification) => notification.id !== id));
+    setDismissedIds((current) => new Set(current).add(id));
     dismissToast(id);
   }, [dismissToast]);
 
   const clearNotifications = useCallback(() => {
-    setNotifications([]);
+    setDismissedIds((current) => {
+      const next = new Set(current);
+      events
+        .filter((event) => event.source === "pipeline")
+        .forEach((event) => next.add(event.id));
+      return next;
+    });
     toastTimersRef.current.forEach((timer) => window.clearTimeout(timer));
     toastTimersRef.current.clear();
     setToasts([]);
-  }, []);
+  }, [events]);
 
-  const addToast = useCallback((toast: SessionNotification, persist = true) => {
-    if (persist) {
-      setNotifications((current) => [toast, ...current.filter((item) => item.id !== toast.id)]);
-    }
+  const addToast = useCallback((toast: SessionNotification) => {
     setToasts((current) => [toast, ...current.filter((item) => item.id !== toast.id)].slice(0, 4));
     const existingTimer = toastTimersRef.current.get(toast.id);
     if (existingTimer !== undefined) window.clearTimeout(existingTimer);
@@ -118,9 +121,17 @@ export function PipelineRunNotificationProvider({ children }: { children: ReactN
       if (!liveEventIds.has(event.id)) return;
       if (handledEventIdsRef.current.has(event.id)) return;
       handledEventIdsRef.current.add(event.id);
-      addToast(eventToToast(event), event.source === "pipeline");
+      addToast(eventToToast(event));
     });
   }, [addToast, events, liveEventIds]);
+
+  const notifications = useMemo(
+    () => events
+      .filter((event) => event.source === "pipeline")
+      .filter((event) => !dismissedIds.has(event.id))
+      .map(eventToToast),
+    [dismissedIds, events],
+  );
 
   useEffect(() => {
     return () => {
