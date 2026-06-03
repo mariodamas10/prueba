@@ -110,7 +110,11 @@ def get_sast_location_source_evidence(
 ) -> SastSourceEvidenceRead:
     """Devuelve evidencia SAST volátil recuperada desde GitLab en el commit analizado."""
     try:
-        evidence = SourceCodeEvidenceService(db, settings=settings).sast_location_evidence(
+        evidence = SourceCodeEvidenceService(
+            db,
+            settings=settings,
+            context_lines=settings.gitlab_source_context_lines,
+        ).sast_location_evidence(
             finding_id=finding_id,
             location_id=location_id,
         )

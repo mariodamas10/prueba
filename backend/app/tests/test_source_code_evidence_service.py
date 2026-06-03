@@ -1,4 +1,23 @@
-from app.services.source_code_evidence_service import _normalize_repo_path, _slice_source
+from app.integrations.gitlab import GitLabRequestError
+from app.services.source_code_evidence_service import (
+    _gitlab_error_reason,
+    _normalize_repo_path,
+    _slice_source,
+)
+
+
+def test_gitlab_error_reason_explains_forbidden_repository_read() -> None:
+    reason = _gitlab_error_reason(GitLabRequestError("HTTP 403", status_code=403))
+
+    assert "403" in reason
+    assert "Reporter" in reason
+    assert "Guest" in reason
+
+
+def test_gitlab_error_reason_distinguishes_token_and_missing_resource() -> None:
+    assert "401" in _gitlab_error_reason(GitLabRequestError("x", status_code=401))
+    assert "404" in _gitlab_error_reason(GitLabRequestError("x", status_code=404))
+    assert "GitLab" in _gitlab_error_reason(GitLabRequestError("boom", status_code=None))
 
 
 def test_slice_source_returns_context_around_target_line() -> None:

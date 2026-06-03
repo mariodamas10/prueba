@@ -120,6 +120,12 @@ run_ci_ingest() {
   source_root="$(pwd -P)"
   test -d "${source_root}"
 
+  # El webhook de notificación (notify-devsecops.py) lee la metadata de ingesta
+  # desde el workspace (`results/metadata/ingest-metadata.json`), no desde el
+  # snapshot. Escribirla aquí garantiza que el `execution_id` llegue al backend
+  # y se sincronicen las issues de GitLab del job principal.
+  local notify_metadata="${source_root}/results/metadata/ingest-metadata.json"
+
   local commit_sha
   local branch_safe
   local repo_url_safe
@@ -142,7 +148,7 @@ run_ci_ingest() {
     --build-number "${build_id}" \
     --execution-type "${EXECUTION_TYPE:-ci_pipeline}" \
     --trigger-type "${TRIGGER_TYPE:-jenkins}" \
-    --metadata-output "${results_dir}/metadata/ingest-metadata.json"
+    --metadata-output "${notify_metadata}"
 }
 
 run_monitoring_ingest() {

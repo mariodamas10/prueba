@@ -17,7 +17,16 @@ class GitLabConfigurationError(RuntimeError):
 
 
 class GitLabRequestError(RuntimeError):
-    pass
+    """Error de transporte/autorización de la API de GitLab.
+
+    Conserva el ``status_code`` HTTP para que las capas superiores puedan
+    traducir el fallo a un mensaje accionable (401 token, 403 permisos, 404
+    recurso) sin volver a inspeccionar la excepción de red original.
+    """
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 @dataclass(frozen=True)
@@ -141,7 +150,10 @@ class GitLabClient:
                 if exc.code == 429 and attempt < self.max_retries:
                     time.sleep(_retry_delay(exc, self.retry_backoff_seconds, attempt))
                     continue
-                raise GitLabRequestError(f"GitLab API returned HTTP {exc.code}") from exc
+                raise GitLabRequestError(
+                    f"GitLab API returned HTTP {exc.code}{_error_detail(exc)}",
+                    status_code=exc.code,
+                ) from exc
             except URLError as exc:
                 raise GitLabRequestError(f"GitLab API request failed: {exc.reason}") from exc
 
@@ -170,6 +182,28 @@ def _labels_from_payload(value) -> list[str]:
 
 def _normalized_labels(labels) -> list[str]:
     return sorted({str(label).strip() for label in labels if str(label).strip()})
+
+
+def _error_detail(exc: HTTPError) -> str:
+    """Extrae el mensaje del cuerpo de error de GitLab para diagnósticos claros.
+
+    GitLab responde con ``{"message": ...}`` o ``{"error": ...}``; capturarlo
+    distingue, por ejemplo, un 403 por scope insuficiente de un 403 por rol.
+    """
+    try:
+        raw = exc.read().decode("utf-8", errors="replace").strip()
+    except Exception:  # pragma: no cover - lectura defensiva del stream de error
+        return ""
+    if not raw:
+        return ""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return f": {raw[:200]}"
+    message = payload.get("message") or payload.get("error") or payload.get("error_description")
+    if isinstance(message, (dict, list)):
+        message = json.dumps(message, ensure_ascii=False)
+    return f": {message}" if message else ""
 
 
 def _retry_delay(exc: HTTPError, base_delay: float, attempt: int) -> float:

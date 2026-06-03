@@ -12,7 +12,7 @@ from app.db.models import SastFinding, SastFindingLocation, ToolRun
 from app.integrations.gitlab import GitLabClient, GitLabConfigurationError, GitLabRequestError
 
 
-DEFAULT_CONTEXT_LINES = 3
+DEFAULT_CONTEXT_LINES = 8
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,7 @@ class SourceCodeEvidenceService:
         try:
             source = client.get_repository_file_text(file_path=file_path, ref=commit_sha)
         except GitLabRequestError as exc:
-            return _unavailable(location, commit_sha, f"No se pudo recuperar el fichero desde GitLab: {exc}")
+            return _unavailable(location, commit_sha, _gitlab_error_reason(exc))
 
         content, content_start, content_end = _slice_source(
             source,
@@ -118,6 +118,28 @@ class SourceCodeEvidenceService:
             )
         except GitLabConfigurationError:
             return None
+
+
+def _gitlab_error_reason(exc: GitLabRequestError) -> str:
+    """Traduce el fallo de GitLab a una causa accionable para la interfaz."""
+    status = getattr(exc, "status_code", None)
+    if status == 401:
+        return (
+            "GitLab rechazó el token (HTTP 401): GITLAB_ACCESS_TOKEN es inválido "
+            "o ha caducado."
+        )
+    if status == 403:
+        return (
+            "GitLab denegó la lectura del repositorio (HTTP 403). El token necesita "
+            "rol 'Reporter' o superior y scope 'read_repository' (o 'read_api'/'api'). "
+            "Un rol 'Guest' puede crear issues pero no leer el código fuente."
+        )
+    if status == 404:
+        return (
+            "GitLab no encontró el fichero o el commit (HTTP 404). Verifica que el "
+            "commit analizado existe en el proyecto GitLab configurado."
+        )
+    return f"No se pudo recuperar el fichero desde GitLab: {exc}"
 
 
 def _slice_source(

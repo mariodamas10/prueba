@@ -55,6 +55,12 @@ class Settings(BaseSettings):
         ge=1,
         validation_alias="GITLAB_ISSUE_DUE_DAYS",
     )
+    gitlab_source_context_lines: int = Field(
+        default=8,
+        ge=0,
+        le=100,
+        validation_alias="GITLAB_SOURCE_CONTEXT_LINES",
+    )
 
     @field_validator("db_dsn", mode="before")
     @classmethod
