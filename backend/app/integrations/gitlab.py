@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -25,6 +25,9 @@ class GitLabIssue:
     iid: int
     title: str
     description: str
+    labels: list[str] = field(default_factory=list)
+    start_date: str | None = None
+    due_date: str | None = None
     web_url: str | None = None
 
 
@@ -66,18 +69,38 @@ class GitLabClient:
         title: str,
         description: str,
         labels: list[str],
+        start_date: str | None = None,
+        due_date: str | None = None,
     ) -> GitLabIssue:
-        payload = self._request(
-            "POST",
-            "/issues",
-            {
-                "title": title,
-                "description": description,
-                "labels": ",".join(labels),
-            },
-        )
+        issue_payload = {
+            "title": title,
+            "description": description,
+            "labels": ",".join(labels),
+        }
+        if start_date:
+            issue_payload["start_date"] = start_date
+        if due_date:
+            issue_payload["due_date"] = due_date
+
+        payload = self._request("POST", "/issues", issue_payload)
         if not isinstance(payload, dict):
             raise GitLabRequestError("GitLab issue creation returned an unexpected payload")
+        issue = _issue_from_payload(payload)
+        return self.ensure_issue_labels(issue, labels)
+
+    def ensure_issue_labels(self, issue: GitLabIssue, labels: list[str]) -> GitLabIssue:
+        requested_labels = _normalized_labels(labels)
+        if not requested_labels or set(requested_labels).issubset(set(issue.labels)):
+            return issue
+
+        merged_labels = sorted(set(issue.labels) | set(requested_labels))
+        payload = self._request(
+            "PUT",
+            f"/issues/{issue.iid}",
+            {"labels": ",".join(merged_labels)},
+        )
+        if not isinstance(payload, dict):
+            raise GitLabRequestError("GitLab issue label update returned an unexpected payload")
         return _issue_from_payload(payload)
 
     def _request(self, method: str, path: str, payload: dict | None = None):
@@ -116,8 +139,23 @@ def _issue_from_payload(payload: dict) -> GitLabIssue:
         iid=int(payload.get("iid") or 0),
         title=str(payload.get("title") or ""),
         description=str(payload.get("description") or ""),
+        labels=_labels_from_payload(payload.get("labels")),
+        start_date=payload.get("start_date"),
+        due_date=payload.get("due_date"),
         web_url=payload.get("web_url"),
     )
+
+
+def _labels_from_payload(value) -> list[str]:
+    if isinstance(value, list):
+        return _normalized_labels(str(label) for label in value)
+    if isinstance(value, str):
+        return _normalized_labels(value.split(","))
+    return []
+
+
+def _normalized_labels(labels) -> list[str]:
+    return sorted({str(label).strip() for label in labels if str(label).strip()})
 
 
 def _retry_delay(exc: HTTPError, base_delay: float, attempt: int) -> float:

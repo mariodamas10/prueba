@@ -1,3 +1,4 @@
+from datetime import date
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -18,24 +19,64 @@ class _FakeGitLabClient:
             if query in issue.title or query in issue.description
         ][:limit]
 
-    def create_issue(self, *, title: str, description: str, labels: list[str]) -> GitLabIssue:
+    def create_issue(
+        self,
+        *,
+        title: str,
+        description: str,
+        labels: list[str],
+        start_date: str | None = None,
+        due_date: str | None = None,
+    ) -> GitLabIssue:
         issue = GitLabIssue(
             iid=len(self.issues) + 1,
             title=title,
             description=description,
+            labels=labels,
+            start_date=start_date,
+            due_date=due_date,
             web_url=f"https://gitlab.example/issues/{len(self.issues) + 1}",
         )
-        self.created.append({"title": title, "description": description, "labels": labels})
+        self.created.append(
+            {
+                "title": title,
+                "description": description,
+                "labels": labels,
+                "start_date": start_date,
+                "due_date": due_date,
+            }
+        )
         self.issues.append(issue)
         return issue
 
+    def ensure_issue_labels(self, issue: GitLabIssue, labels: list[str]) -> GitLabIssue:
+        repaired = GitLabIssue(
+            iid=issue.iid,
+            title=issue.title,
+            description=issue.description,
+            labels=sorted(set(issue.labels) | set(labels)),
+            start_date=issue.start_date,
+            due_date=issue.due_date,
+            web_url=issue.web_url,
+        )
+        self.issues = [repaired if item.iid == issue.iid else item for item in self.issues]
+        return repaired
+
 
 class _FakeMonitorRepository:
-    def __init__(self, findings: list[SimpleNamespace]) -> None:
+    def __init__(
+        self,
+        findings: list[SimpleNamespace],
+        new_findings: list[SimpleNamespace] | None = None,
+    ) -> None:
         self.findings = findings
+        self.new_findings = findings if new_findings is None else new_findings
 
     def visible_findings_for_monitor_execution(self, execution: SimpleNamespace) -> list[SimpleNamespace]:
         return self.findings
+
+    def new_findings_for_monitor_execution(self, execution: SimpleNamespace) -> list[SimpleNamespace]:
+        return self.new_findings
 
 
 class _FakeTriageRepository:
@@ -68,6 +109,8 @@ def test_gitlab_issue_sync_creates_one_issue_per_cve() -> None:
     assert created["title"] == "[DevSecOps][CVE] CVE-2026-0001 en 2 componentes"
     assert "severity::critical" in created["labels"]
     assert "source::cve-monitor" in created["labels"]
+    assert created["start_date"] == "2026-06-03"
+    assert created["due_date"] == "2026-06-10"
     assert f"Ejecucion offline: `{execution.id}`" not in created["description"]
     assert "- Build CI reevaluado: `#17`" in created["description"]
     assert "- Build monitorizacion: `#42`" in created["description"]
@@ -92,6 +135,24 @@ def test_gitlab_issue_sync_reuses_existing_issue_by_fingerprint_first() -> None:
     assert result.created == 0
     assert result.reused == 1
     assert client.search_queries == ["fp-a"]
+
+
+def test_gitlab_issue_sync_repairs_labels_when_reusing_existing_issue() -> None:
+    client = _FakeGitLabClient([
+        GitLabIssue(
+            iid=7,
+            title="Existing issue",
+            description="<!-- devsecops:fingerprint=fp-a -->",
+            labels=[],
+        )
+    ])
+    service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 0
+    assert result.reused == 1
+    assert set(client.issues[0].labels) == {"devsecops", "severity::high", "source::cve-monitor"}
 
 
 def test_gitlab_issue_sync_reuses_existing_issue_by_cve_after_fingerprint_miss() -> None:
@@ -150,6 +211,22 @@ def test_gitlab_issue_sync_only_creates_critical_and_high_pending_issues() -> No
     ]
 
 
+def test_gitlab_issue_sync_monitoring_only_uses_new_findings() -> None:
+    client = _FakeGitLabClient()
+    existing_in_source_ci = _finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a", "critical")
+    new_in_reanalysis = _finding("CVE-2026-0002", "zlib", "1.2.13", "fp-b", "high")
+    service = _service(
+        client,
+        [existing_in_source_ci, new_in_reanalysis],
+        new_findings=[new_in_reanalysis],
+    )
+
+    result = service.sync_for_offline_reanalysis(_execution())
+
+    assert result.created == 1
+    assert client.created[0]["title"] == "[DevSecOps][CVE] CVE-2026-0002 en zlib@1.2.13"
+
+
 def test_gitlab_issue_sync_creates_sca_issues_for_ci_pipeline() -> None:
     client = _FakeGitLabClient()
     service = _service(
@@ -167,6 +244,8 @@ def test_gitlab_issue_sync_creates_sca_issues_for_ci_pipeline() -> None:
     assert result.reused == 0
     created = client.created[0]
     assert "source::sca" in created["labels"]
+    assert created["start_date"] == "2026-06-03"
+    assert created["due_date"] == "2026-06-10"
     assert "- Build CI: `#42`" in created["description"]
     assert "- Build monitorizacion:" not in created["description"]
 
@@ -182,12 +261,19 @@ def test_gitlab_issue_sync_skips_unsupported_execution_type() -> None:
     assert client.created == []
 
 
-def _service(client: _FakeGitLabClient, findings: list[SimpleNamespace]) -> GitLabIssueSyncService:
+def _service(
+    client: _FakeGitLabClient,
+    findings: list[SimpleNamespace],
+    *,
+    new_findings: list[SimpleNamespace] | None = None,
+) -> GitLabIssueSyncService:
     return GitLabIssueSyncService(
         db=object(),
         gitlab_client=client,
         labels=["devsecops"],
-        monitor_repository=_FakeMonitorRepository(findings),
+        issue_due_days=7,
+        date_provider=lambda: date(2026, 6, 3),
+        monitor_repository=_FakeMonitorRepository(findings, new_findings),
         triage_repository=_FakeTriageRepository(),
         sca_findings_loader=lambda _execution: findings,
     )

@@ -146,6 +146,29 @@ class CveMonitorRepository:
         monitor_execution: AnalysisExecution,
     ) -> list[ScaFinding]:
         comparison_execution = self._comparison_execution(monitor_execution)
+        return self._new_findings_for_comparison(
+            monitor_execution=monitor_execution,
+            comparison_execution=comparison_execution,
+        )
+
+    def new_findings_for_monitor_execution(
+        self,
+        monitor_execution: AnalysisExecution,
+    ) -> list[ScaFinding]:
+        comparison_execution = self._comparison_execution(monitor_execution)
+        if comparison_execution is None:
+            return []
+        return self._new_findings_for_comparison(
+            monitor_execution=monitor_execution,
+            comparison_execution=comparison_execution,
+        )
+
+    def _new_findings_for_comparison(
+        self,
+        *,
+        monitor_execution: AnalysisExecution,
+        comparison_execution: AnalysisExecution | None,
+    ) -> list[ScaFinding]:
         finding_ids = list(
             self.db.scalars(
                 self._build_new_finding_id_statement(

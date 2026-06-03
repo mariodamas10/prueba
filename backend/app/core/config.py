@@ -50,6 +50,11 @@ class Settings(BaseSettings):
         default="devsecops",
         validation_alias="GITLAB_ISSUE_LABELS",
     )
+    gitlab_issue_due_days: int = Field(
+        default=7,
+        ge=1,
+        validation_alias="GITLAB_ISSUE_DUE_DAYS",
+    )
 
     @field_validator("db_dsn", mode="before")
     @classmethod

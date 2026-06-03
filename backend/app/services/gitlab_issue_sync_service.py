@@ -4,6 +4,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
@@ -69,6 +70,8 @@ class GitLabIssueSyncService:
         db: Session,
         gitlab_client: GitLabClient | None,
         labels: list[str],
+        issue_due_days: int = 7,
+        date_provider: Callable[[], date] | None = None,
         monitor_repository: CveMonitorRepository | None = None,
         triage_repository: FindingTriageRepository | None = None,
         sca_findings_loader: Callable[[AnalysisExecution], list[ScaFinding]] | None = None,
@@ -76,6 +79,8 @@ class GitLabIssueSyncService:
         self.db = db
         self.gitlab_client = gitlab_client
         self.labels = labels or DEFAULT_LABELS
+        self.issue_due_days = max(1, issue_due_days)
+        self.date_provider = date_provider or date.today
         self.monitor_repository = monitor_repository or CveMonitorRepository(db)
         self.triage_repository = triage_repository or FindingTriageRepository(db)
         self.sca_findings_loader = sca_findings_loader or self._load_sca_findings_for_execution
@@ -94,7 +99,12 @@ class GitLabIssueSyncService:
             )
         except GitLabConfigurationError:
             client = None
-        return cls(db=db, gitlab_client=client, labels=settings.gitlab_issue_label_list or DEFAULT_LABELS)
+        return cls(
+            db=db,
+            gitlab_client=client,
+            labels=settings.gitlab_issue_label_list or DEFAULT_LABELS,
+            issue_due_days=settings.gitlab_issue_due_days,
+        )
 
     def sync_for_execution(self, execution: AnalysisExecution) -> IssueSyncResult:
         if self.gitlab_client is None:
@@ -102,8 +112,8 @@ class GitLabIssueSyncService:
             return IssueSyncResult(created=0, reused=0, skipped=0)
 
         if execution.execution_type == "offline_reanalysis":
-            visible_findings = self.monitor_repository.visible_findings_for_monitor_execution(execution)
-            issueable_findings = self._issueable_findings(execution, visible_findings)
+            new_findings = self.monitor_repository.new_findings_for_monitor_execution(execution)
+            issueable_findings = self._issueable_findings(execution, new_findings)
             return self._sync_candidates(
                 execution=execution,
                 candidates=_group_findings_by_cve(issueable_findings),
@@ -138,17 +148,23 @@ class GitLabIssueSyncService:
         created = 0
         reused = 0
         skipped = 0
+        start_date, due_date = _issue_dates(self.date_provider(), self.issue_due_days)
 
         for candidate in candidates:
             try:
-                if self._find_existing_issue(candidate):
+                labels = _issue_labels(self.labels, candidate, issue_source)
+                existing_issue = self._find_existing_issue(candidate)
+                if existing_issue:
+                    self._ensure_existing_issue_labels(existing_issue, labels)
                     reused += 1
                     continue
 
                 self.gitlab_client.create_issue(
                     title=_issue_title(candidate),
                     description=_issue_description(execution, candidate, issue_source),
-                    labels=_issue_labels(self.labels, candidate, issue_source),
+                    labels=labels,
+                    start_date=start_date,
+                    due_date=due_date,
                 )
                 created += 1
             except GitLabRequestError as exc:
@@ -212,6 +228,14 @@ class GitLabIssueSyncService:
             if expected in haystack:
                 return issue
         return None
+
+    def _ensure_existing_issue_labels(self, issue: GitLabIssue, labels: list[str]) -> None:
+        if self.gitlab_client is None:
+            return
+        try:
+            self.gitlab_client.ensure_issue_labels(issue, labels)
+        except GitLabRequestError as exc:
+            logger.warning("GitLab issue label repair skipped for issue #%s: %s", issue.iid, exc)
 
 
 def _group_findings_by_cve(findings: list[ScaFinding]) -> list[CveIssueCandidate]:
@@ -286,6 +310,10 @@ def _issue_labels(base_labels: list[str], candidate: CveIssueCandidate, issue_so
     severity_label = f"severity::{candidate.max_severity}"
     source_label = f"source::{issue_source}"
     return sorted(set([*labels, source_label, severity_label]))
+
+
+def _issue_dates(start: date, due_days: int) -> tuple[str, str]:
+    return start.isoformat(), (start + timedelta(days=due_days)).isoformat()
 
 
 def _marker(prefix: str, value: str) -> str:
