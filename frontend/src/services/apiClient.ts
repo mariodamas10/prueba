@@ -1,4 +1,10 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+/**
+ * Cliente HTTP base para la API DevSecOps.
+ *
+ * Centraliza serialización de query params, errores funcionales y descargas de
+ * PDF para que las pantallas no dupliquen contratos de transporte.
+ */
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 export type ApiQueryParams = Record<string, string | number | boolean | null | undefined>;
 
@@ -13,6 +19,7 @@ export interface DownloadResponse {
 }
 
 export class ApiError extends Error {
+  /** Error normalizado de API mostrado por hooks y componentes de dominio. */
   constructor(
     public readonly status: number,
     public readonly operation: "consultar" | "actualizar",
@@ -39,6 +46,7 @@ function errorMessageForStatus(status: number, operation: "consultar" | "actuali
 }
 
 export function appendQueryParams<P extends ApiQueryParams>(url: URL, params?: P): URL {
+  /** Añade parámetros definidos evitando enviar valores nulos o cadenas vacías. */
   Object.entries(params || {}).forEach(([key, value]) => {
     if ((typeof value === "string" || typeof value === "number" || typeof value === "boolean") && value !== "") {
       url.searchParams.set(key, String(value));
@@ -47,10 +55,19 @@ export function appendQueryParams<P extends ApiQueryParams>(url: URL, params?: P
   return url;
 }
 
+export function apiUrl(path: string): string {
+  return new URL(`${apiBaseUrl}${path}`, window.location.origin).toString();
+}
+
 export async function apiGet<T, P extends ApiQueryParams = ApiQueryParams>(
   path: string,
   options: ApiRequestOptions<P> = {},
 ): Promise<T> {
+  /**
+   * Ejecuta una consulta GET JSON.
+   *
+   * @throws ApiError Si el backend devuelve una respuesta no satisfactoria.
+   */
   const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
   appendQueryParams(url, options.params);
 
@@ -71,6 +88,11 @@ export async function apiPatch<T, B = unknown>(
   body: B,
   options: { signal?: AbortSignal } = {},
 ): Promise<T> {
+  /**
+   * Ejecuta una actualización parcial JSON.
+   *
+   * @throws ApiError Si la actualización es rechazada por la API.
+   */
   const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
 
   const response = await fetch(url.toString(), {
@@ -144,6 +166,11 @@ export async function apiDelete(path: string, options: { signal?: AbortSignal } 
 }
 
 export async function apiDownload(path: string, options: { signal?: AbortSignal } = {}): Promise<DownloadResponse> {
+  /**
+   * Descarga un PDF y extrae el nombre de fichero si el backend lo informa.
+   *
+   * @throws ApiError Si el recurso no puede consultarse.
+   */
   const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
 
   const response = await fetch(url.toString(), {

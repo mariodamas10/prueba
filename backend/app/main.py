@@ -1,3 +1,5 @@
+"""Factoría principal de la API de visualización DevSecOps."""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,6 +10,15 @@ from app.core.logging import configure_logging
 
 
 def create_app() -> FastAPI:
+    """Construye y configura la aplicación FastAPI.
+
+    Returns:
+        Instancia FastAPI con CORS, manejadores de errores y rutas versionadas.
+
+    Notes:
+        La API se monta bajo `/api/v1` para mantener estabilidad de contrato con
+        el frontend y permitir futuras versiones sin romper consumidores.
+    """
     configure_logging()
     settings = get_settings()
 

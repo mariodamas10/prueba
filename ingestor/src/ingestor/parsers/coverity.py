@@ -1,3 +1,10 @@
+"""Parsers de salidas Coverity SAST y compliance.
+
+Los informes de Coverity pueden variar entre exportaciones por vista, issues o
+defects. Este módulo normaliza esas variantes a hallazgos SAST y hallazgos de
+cumplimiento sin depender de una única forma JSON rígida.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -8,7 +15,7 @@ from typing import Any, Optional
 
 from ..filesystem import read_json
 from ..models import NormalizedComplianceFinding, NormalizedSastFinding, NormalizedSastLocation
-from ..sast_evidence import add_source_snippets, fallback_fingerprint, native_fingerprint
+from ..sast_evidence import fallback_fingerprint, native_fingerprint
 from ..severity import map_severity
 
 logger = logging.getLogger(__name__)
@@ -21,8 +28,17 @@ def parse_coverity_sast(
     path: Path,
     tool_name: str = "coverity",
     source_root: str | None = None,
-    snippet_source_root: Path | None = None,
 ) -> list[NormalizedSastFinding]:
+    """Parsea hallazgos SAST de Coverity.
+
+    Args:
+        path: Ruta del JSON exportado por Coverity.
+        tool_name: Nombre lógico usado para fingerprints y trazabilidad.
+        source_root: Prefijo de workspace que debe eliminarse de rutas absolutas.
+
+    Returns:
+        Lista de hallazgos SAST normalizados con ubicaciones y fingerprints.
+    """
     data = read_json(path)
     issues = _extract_issue_list(data)
     normalized_source_root = _normalize_source_root(source_root) or _infer_source_root(issues)
@@ -76,7 +92,6 @@ def parse_coverity_sast(
             )
             if event_location:
                 locations.append(event_location)
-        locations = add_source_snippets(locations, snippet_source_root)
         fingerprint, fingerprint_algorithm = _fingerprint_for_issue(
             issue=issue,
             tool_name=tool_name,
@@ -111,6 +126,17 @@ def parse_coverity_compliance(
     tool_name: str = "coverity",
     source_root: str | None = None,
 ) -> list[NormalizedComplianceFinding]:
+    """Parsea hallazgos Coverity asociados a un estándar de cumplimiento.
+
+    Args:
+        path: Ruta del JSON exportado por Coverity.
+        standard: Estándar normativo representado por el informe.
+        tool_name: Nombre lógico usado en trazabilidad.
+        source_root: Prefijo opcional para normalizar rutas absolutas.
+
+    Returns:
+        Hallazgos de cumplimiento con regla, severidad y ubicación principal.
+    """
     data = read_json(path)
     issues = _extract_issue_list(data)
     normalized_source_root = _normalize_source_root(source_root) or _infer_source_root(issues)

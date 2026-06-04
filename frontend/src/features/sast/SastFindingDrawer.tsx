@@ -126,7 +126,7 @@ function SastFindingDetail({
             <dd>{formatSastPrecision(finding.precision)}</dd>
           </div>
           <div>
-            <dt>Categoria</dt>
+            <dt>Categoría</dt>
             <dd>{finding.category || "-"}</dd>
           </div>
         </dl>

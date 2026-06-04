@@ -8,7 +8,7 @@ import {
   PlusCircle,
 } from "lucide-react";
 import { MetricCard } from "../../components/ui/MetricCard";
-import type { ProjectExecutionRead } from "../../types/api";
+import type { ProjectExecutionRead, ProjectRead } from "../../types/api";
 import { CapabilityCard } from "./CapabilityCard";
 import { useOverviewData } from "./hooks/useOverviewData";
 import {
@@ -23,24 +23,30 @@ import styles from "./OverviewPage.module.css";
 
 interface OverviewPageProps {
   execution: ProjectExecutionRead | null;
+  project: ProjectRead | null;
   onNavigateSast: () => void;
   onNavigateSecrets: () => void;
   onNavigateSbom: () => void;
   onNavigateSca: () => void;
   onNavigateFuzzing: () => void;
   onNavigateHardening: () => void;
+  onNavigateMonitor: () => void;
+  onNavigateAudit: () => void;
 }
 
 export function OverviewPage({
   execution,
+  project,
   onNavigateSast,
   onNavigateSecrets,
   onNavigateSbom,
   onNavigateSca,
   onNavigateFuzzing,
   onNavigateHardening,
+  onNavigateMonitor,
+  onNavigateAudit,
 }: OverviewPageProps) {
-  const { data, loading } = useOverviewData(execution?.id);
+  const { data, loading } = useOverviewData(execution?.id, project?.id);
 
   if (loading || !data) {
     return <OverviewSkeleton />;
@@ -57,6 +63,8 @@ export function OverviewPage({
     sca: onNavigateSca,
     fuzzing: onNavigateFuzzing,
     hardening: onNavigateHardening,
+    monitor: onNavigateMonitor,
+    audit: onNavigateAudit,
   });
 
   return (
@@ -107,7 +115,7 @@ function OverviewSkeleton() {
       </div>
       <div className={`${styles.skeleton} ${styles.skeletonHeading}`} />
       <div className={styles.capGrid}>
-        {Array.from({ length: 6 }).map((_, index) => (
+        {Array.from({ length: 8 }).map((_, index) => (
           <div className={`${styles.skeleton} ${styles.skeletonCard}`} key={index} />
         ))}
       </div>

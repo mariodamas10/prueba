@@ -1,3 +1,5 @@
+"""Endpoints de consulta, filtrado, detalle y triage de hallazgos SCA."""
+
 from typing import Annotated
 from uuid import UUID
 
@@ -24,6 +26,7 @@ def get_sca_summary(
     execution_id: UUID,
     db: Annotated[Session, Depends(get_db)],
 ) -> ScaSummary:
+    """Devuelve métricas agregadas SCA para una ejecución."""
     return ScaSummary.model_validate(ScaAnalyticsRepository(db).get_summary(execution_id))
 
 
@@ -42,6 +45,7 @@ def list_sca_findings(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
 ) -> Page[ScaFindingRead]:
+    """Lista hallazgos SCA con filtros de severidad, componente e impacto."""
     items, total = ScaRepository(db).list_findings(
         execution_id=execution_id,
         page=page,
@@ -68,6 +72,7 @@ def get_sca_finding(
     finding_id: UUID,
     db: Annotated[Session, Depends(get_db)],
 ) -> ScaFindingRead:
+    """Devuelve el detalle enriquecido de un hallazgo SCA."""
     return ScaFindingRead.model_validate(ScaRepository(db).get_finding(finding_id))
 
 
@@ -77,6 +82,7 @@ def update_sca_finding_triage(
     payload: ScaFindingTriageUpdate,
     db: Annotated[Session, Depends(get_db)],
 ) -> ScaFindingRead:
+    """Actualiza el estado revisado de un hallazgo SCA por fingerprint."""
     try:
         item = ScaRepository(db).update_triage(
             finding_id=finding_id,
@@ -94,6 +100,7 @@ def get_sca_finding_history(
     finding_id: UUID,
     db: Annotated[Session, Depends(get_db)],
 ) -> list[ScaFindingHistoryItem]:
+    """Devuelve la evolución histórica de un hallazgo SCA correlacionado."""
     return [
         ScaFindingHistoryItem.model_validate(item)
         for item in ScaRepository(db).finding_history(finding_id)

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { X } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import styles from "./Drawer.module.css";
 
 interface DrawerTab {
@@ -37,7 +38,7 @@ export function Drawer({
   const resolvedActiveTab = activeTab || tabs[0]?.id;
   const activeTabButtonId = resolvedActiveTab ? `${tabPanelId}-${resolvedActiveTab}-tab` : undefined;
 
-  return (
+  const drawer = (
     <div className={styles.host} role="presentation">
       <button className={styles.scrim} aria-label="Cerrar detalle" type="button" onClick={onClose} />
       <aside className={styles.drawer} aria-label={title} aria-modal="true" role="dialog">
@@ -90,4 +91,7 @@ export function Drawer({
       </aside>
     </div>
   );
+
+  if (typeof document === "undefined") return drawer;
+  return createPortal(drawer, document.body);
 }

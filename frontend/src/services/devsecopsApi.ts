@@ -34,6 +34,13 @@ import type {
   ExecutionOverview,
   FindingStatus,
   Page,
+  PipelineJobKey,
+  PipelineJobStatusesRead,
+  PipelineJobsRead,
+  PipelineRunCreate,
+  PipelineRunQueued,
+  PipelineRunStatusRead,
+  NotificationEventRead,
   ProjectExecutionRead,
   ProjectRead,
   ScaFindingFilters,
@@ -58,19 +65,30 @@ import type {
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
+  SastSourceEvidenceRead,
   SastSummary,
+  VulnerabilityBundleRead,
+  SecurityNotificationRead,
 } from "../types/api";
 import {
   apiDelete,
   apiDownload,
   apiDownloadPost,
   apiGet,
+  apiUrl,
   apiPatch,
   apiPost,
   apiPut,
   type ApiQueryParams,
 } from "./apiClient";
 
+/**
+ * Servicio tipado de dominio para consumir la API DevSecOps.
+ *
+ * Las funciones de este módulo son el contrato usado por hooks y pantallas. El
+ * fallback opcional mantiene la consola navegable en entornos offline o durante
+ * desarrollo sin backend disponible.
+ */
 interface RequestOptions {
   signal?: AbortSignal;
 }
@@ -82,6 +100,7 @@ function isAbortError(reason: unknown): boolean {
 }
 
 async function withOptionalFallback<T>(request: Promise<T>, fallback: T): Promise<T> {
+  /** Aplica datos fallback solo ante errores no abortados y cuando está habilitado por entorno. */
   try {
     return await request;
   } catch (reason) {
@@ -91,6 +110,7 @@ async function withOptionalFallback<T>(request: Promise<T>, fallback: T): Promis
 }
 
 export function listProjects(options: RequestOptions = {}): Promise<ProjectRead[]> {
+  /** Lista proyectos disponibles para seleccionar la ejecución activa. */
   return withOptionalFallback(apiGet<ProjectRead[]>("/projects", { signal: options.signal }), [fallbackProject]);
 }
 
@@ -98,6 +118,7 @@ export function listProjectExecutions(
   projectId: string,
   options: RequestOptions = {},
 ): Promise<ProjectExecutionRead[]> {
+  /** Lista ejecuciones de un proyecto conservando compatibilidad con datos fallback. */
   return withOptionalFallback(
     apiGet<ProjectExecutionRead[]>(`/projects/${projectId}/executions`, { signal: options.signal }),
     [fallbackExecution],
@@ -111,11 +132,70 @@ export function getExecutionDetail(executionId: string, options: RequestOptions 
   });
 }
 
+export function getLatestVulnerabilityBundle(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<VulnerabilityBundleRead | null> {
+  return withOptionalFallback(
+    apiGet<VulnerabilityBundleRead | null>(`/projects/${projectId}/vulnerability-bundle/latest`, {
+      signal: options.signal,
+    }),
+    fallbackExecutionDetail.vulnerability_bundle,
+  );
+}
+
 export function getExecutionOverview(executionId: string, options: RequestOptions = {}): Promise<ExecutionOverview> {
   return withOptionalFallback(
     apiGet<ExecutionOverview>(`/executions/${executionId}/summary`, { signal: options.signal }),
     fallbackOverview,
   );
+}
+
+export function listPipelineJobs(options: RequestOptions = {}): Promise<PipelineJobsRead> {
+  /** Consulta el contrato de jobs Jenkins expuesto por el backend. */
+  return withOptionalFallback(
+    apiGet<PipelineJobsRead>("/pipeline/jobs", { signal: options.signal }),
+    { jobs: [] },
+  );
+}
+
+export function listPipelineJobStatuses(options: RequestOptions = {}): Promise<PipelineJobStatusesRead> {
+  /** Consulta los últimos builds conocidos en Jenkins para los jobs configurados. */
+  return withOptionalFallback(
+    apiGet<PipelineJobStatusesRead>("/pipeline/jobs/status", { signal: options.signal }),
+    { jobs: [] },
+  );
+}
+
+export function triggerPipelineRun(
+  payload: PipelineRunCreate,
+  options: RequestOptions = {},
+): Promise<PipelineRunQueued> {
+  /** Lanza un job Jenkins parametrizado a través del backend. */
+  return apiPost<PipelineRunQueued, PipelineRunCreate>("/pipeline/runs", payload, {
+    signal: options.signal,
+  });
+}
+
+export function getPipelineRunStatus(
+  queueId: number,
+  options: RequestOptions = {},
+): Promise<PipelineRunStatusRead> {
+  /** Consulta el estado normalizado de un item de cola/build Jenkins. */
+  return apiGet<PipelineRunStatusRead>(`/pipeline/runs/queue/${queueId}/status`, {
+    signal: options.signal,
+  });
+}
+
+export function getPipelineBuildStatus(
+  jobKey: PipelineJobKey,
+  buildNumber: number,
+  options: RequestOptions = {},
+): Promise<PipelineRunStatusRead> {
+  /** Consulta el estado normalizado de un build Jenkins ya materializado. */
+  return apiGet<PipelineRunStatusRead>(`/pipeline/runs/${jobKey}/builds/${buildNumber}/status`, {
+    signal: options.signal,
+  });
 }
 
 export function getSastSummary(executionId: string, options: RequestOptions = {}): Promise<SastSummary> {
@@ -130,6 +210,7 @@ export function listSastFindings(
   filters: SastFindingFilters,
   options: RequestOptions = {},
 ): Promise<Page<SastFindingRead>> {
+  /** Consulta hallazgos SAST paginados con filtros de severidad, regla, CWE, ruta y estado. */
   return withOptionalFallback(
     apiGet<Page<SastFindingRead>, SastFindingFilters & ApiQueryParams>(
       `/executions/${executionId}/findings/sast`,
@@ -162,6 +243,17 @@ export function getSastFindingHistory(
       signal: options.signal,
     }),
     [],
+  );
+}
+
+export function getSastSourceEvidence(
+  findingId: string,
+  locationId: string,
+  options: RequestOptions = {},
+): Promise<SastSourceEvidenceRead> {
+  return apiGet<SastSourceEvidenceRead>(
+    `/executions/findings/sast/${findingId}/locations/${locationId}/source-evidence`,
+    { signal: options.signal },
   );
 }
 
@@ -279,6 +371,7 @@ export function listScaFindings(
   filters: ScaFindingFilters,
   options: RequestOptions = {},
 ): Promise<Page<ScaFindingRead>> {
+  /** Consulta hallazgos SCA paginados con filtros de componente, CVE, fase e impacto. */
   return withOptionalFallback(
     apiGet<Page<ScaFindingRead>, ScaFindingFilters & ApiQueryParams>(
       `/executions/${executionId}/findings/sca`,
@@ -349,6 +442,40 @@ export function listCveMonitorExecutions(
     }),
     fallbackCveMonitorRuns,
   );
+}
+
+export function listCveMonitorAlerts(
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<SecurityNotificationRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityNotificationRead[]>(`/projects/${projectId}/cve-monitor/alerts`, {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function listSecurityAlerts(options: RequestOptions = {}): Promise<SecurityNotificationRead[]> {
+  return withOptionalFallback(
+    apiGet<SecurityNotificationRead[]>("/notifications/security-alerts", {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function listNotificationEvents(options: RequestOptions = {}): Promise<NotificationEventRead[]> {
+  return withOptionalFallback(
+    apiGet<NotificationEventRead[]>("/notifications", {
+      signal: options.signal,
+    }),
+    [],
+  );
+}
+
+export function notificationEventStreamUrl(): string {
+  return apiUrl("/notifications/stream");
 }
 
 export function getSecretSummary(executionId: string, options: RequestOptions = {}): Promise<SecretSummary> {
@@ -467,6 +594,7 @@ export function downloadSecurityControlAuditReport(
   payload: SecurityControlAuditExportRequest,
   options: RequestOptions = {},
 ) {
+  /** Descarga el informe PDF de auditoría incorporando overrides enviados desde la UI. */
   return apiDownloadPost(`/executions/${executionId}/security-controls/audit/report.pdf`, payload, {
     signal: options.signal,
   });

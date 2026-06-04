@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Download all pip packages listed in requirements.txt.lock files to a local directory
-# for transfer to the air-gapped server / internal PyPI mirror.
-# Run this script on a NETWORKED machine.
+# Propósito: descargar paquetes pip fijados para cargarlos posteriormente en el mirror interno.
+# Entradas: directorio destino opcional como primer argumento.
+# Salidas: ruedas/sdists en OUTPUT_DIR para transferencia física al entorno aislado.
+# Restricción: debe ejecutarse en una máquina con red; no debe ejecutarse dentro del air-gap.
 set -euo pipefail
 
 OUTPUT_DIR="${1:-/tmp/cipherbit-pip-packages}"
@@ -13,6 +14,7 @@ LOCKFILES=(
 )
 
 for LOCKFILE in "${LOCKFILES[@]}"; do
+  # Cada lockfile se procesa por separado para permitir despliegues parciales por servicio.
   if [[ ! -f "${LOCKFILE}" ]]; then
     echo "[pip] WARNING: ${LOCKFILE} not found – skipping."
     continue

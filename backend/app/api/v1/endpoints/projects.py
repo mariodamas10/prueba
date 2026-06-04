@@ -1,3 +1,5 @@
+"""Endpoints de proyectos, ejecuciones y componentes manuales."""
+
 from typing import Annotated
 from uuid import UUID
 
@@ -8,7 +10,7 @@ from app.db.session import get_db
 from app.repositories.execution_repository import ExecutionRepository
 from app.repositories.manual_component_repository import ManualComponentRepository
 from app.repositories.project_repository import ProjectRepository
-from app.schemas.execution import ProjectExecutionRead
+from app.schemas.execution import ProjectExecutionRead, VulnerabilityBundleBasic
 from app.schemas.manual_component import (
     ManualComponentCreate,
     ManualComponentExport,
@@ -44,6 +46,15 @@ def get_project(
 ) -> ProjectRead:
     project = ProjectRepository(db).get_project(project_id)
     return ProjectRead.model_validate(project)
+
+
+@router.get("/{project_id}/vulnerability-bundle/latest", response_model=VulnerabilityBundleBasic | None)
+def get_latest_vulnerability_bundle(
+    project_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+) -> VulnerabilityBundleBasic | None:
+    bundle = ExecutionRepository(db).get_latest_vulnerability_bundle(project_id)
+    return VulnerabilityBundleBasic.model_validate(bundle) if bundle else None
 
 
 @router.get("/{project_id}/manual-components", response_model=list[ManualComponentRead])

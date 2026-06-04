@@ -131,7 +131,7 @@ export function SbomDashboard({
                   />
                 </label>
                 <label className={styles.filterField}>
-                  <span>{isManualMode ? "Rol" : "Revision"}</span>
+                  <span>{isManualMode ? "Rol" : "Revisión"}</span>
                   {isManualMode ? (
                     <select
                       value={filters.component_role || ""}

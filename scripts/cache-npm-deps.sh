@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Download all npm packages listed in frontend/package-lock.json to a local cache
-# for transfer to the air-gapped server / internal npm mirror (Verdaccio/Nexus).
-# Run this script on a NETWORKED machine.
+# Propósito: precargar dependencias npm del frontend para un mirror o caché offline.
+# Entradas: directorio destino opcional como primer argumento.
+# Salidas: caché npm reutilizable en OUTPUT_DIR.
+# Restricción: se ejecuta en una máquina con red antes de transferir artefactos al air-gap.
 set -euo pipefail
 
 OUTPUT_DIR="${1:-/tmp/cipherbit-npm-cache}"
@@ -10,6 +11,7 @@ mkdir -p "${OUTPUT_DIR}"
 FRONTEND_DIR="frontend"
 
 if [[ ! -f "${FRONTEND_DIR}/package-lock.json" ]]; then
+  # El lockfile es obligatorio para garantizar reproducibilidad en el entorno aislado.
   echo "[npm] ERROR: ${FRONTEND_DIR}/package-lock.json not found."
   exit 1
 fi

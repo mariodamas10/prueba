@@ -1220,3 +1220,11 @@ td { background: transparent; }
    ============================================================ */
 .audit-frameworks-section { break-before: page; }
 .audit-category-section { break-before: page; }
+
+.control-trace {
+  margin-top: 1.2mm;
+  font-size: 7pt;
+  color: var(--muted);
+  line-height: 1.4;
+  font-family: var(--font-sans);
+}

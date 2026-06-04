@@ -298,6 +298,14 @@
   background: rgba(118, 170, 255, .05);
 }
 
+.bundleBar.bundleValidityWarning {
+  background: rgba(245, 183, 85, .08);
+}
+
+.bundleBar.bundleValidityExpired {
+  background: rgba(255, 107, 107, .08);
+}
+
 .bundleTitle {
   display: flex;
   align-items: center;
@@ -362,6 +370,18 @@
 
 .bundleMeta .signatureMuted {
   color: var(--fg-muted);
+}
+
+.bundleMeta .bundleValidityWarning {
+  color: #F5B755;
+  background: rgba(245, 183, 85, .12);
+  border-color: rgba(245, 183, 85, .32);
+}
+
+.bundleMeta .bundleValidityExpired {
+  color: #FF6B6B;
+  background: rgba(255, 107, 107, .12);
+  border-color: rgba(255, 107, 107, .32);
 }
 
 @media (max-width: 920px) {

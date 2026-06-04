@@ -22,6 +22,8 @@ RUN pip install --no-cache-dir \
 COPY pyproject.toml .
 COPY src/ ./src/
 
+# Instalación del paquete local sin resolver dependencias externas en esta fase.
 RUN pip install --no-deps --no-index .
 
+# Punto de entrada del servicio de ingesta; los parámetros reales se suministran en runtime.
 CMD ["python", "-m", "src.main"]

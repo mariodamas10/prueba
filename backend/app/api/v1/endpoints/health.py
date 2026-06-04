@@ -1,3 +1,5 @@
+"""Endpoint de salud de API y conectividad con base de datos."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException

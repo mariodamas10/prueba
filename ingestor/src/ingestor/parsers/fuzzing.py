@@ -1,3 +1,10 @@
+"""Parser de resultados libFuzzer.
+
+Extrae métricas operativas y señales de crash desde directorios por harness. El
+parser tolera ausencia de ficheros parciales para reflejar ejecuciones fallidas o
+interrumpidas sin invalidar el resto de la ingesta.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -51,6 +58,20 @@ SANITIZER_LABELS = {
 def parse_libfuzzer(
     base_dir: Path, tool_name: str = "libfuzzer"
 ) -> tuple[list[NormalizedFuzzingResult], list[NormalizedFuzzingCrash]]:
+    """Parsea campañas libFuzzer organizadas por harness.
+
+    Args:
+        base_dir: Directorio que contiene subdirectorios de harness.
+        tool_name: Nombre lógico de herramienta.
+
+    Returns:
+        Tupla con resultados agregados por harness y crashes detectados.
+
+    Notes:
+        El contrato admite entradas incompletas: si falta `metadata.txt` o
+        `run.log`, se usan valores por defecto y se conserva el estado inferido
+        desde `exit_code.txt` cuando existe.
+    """
     results: list[NormalizedFuzzingResult] = []
     crashes: list[NormalizedFuzzingCrash] = []
 
@@ -98,6 +119,14 @@ def parse_libfuzzer(
 
 
 def detect_libfuzzer_sanitizers(base_dir: Path) -> tuple[str, ...]:
+    """Detecta sanitizers configurados a partir de metadata y logs.
+
+    Args:
+        base_dir: Directorio raíz de campañas libFuzzer.
+
+    Returns:
+        Sanitizers normalizados en orden estable: address, undefined, memory.
+    """
     detected: set[str] = set()
     if not base_dir.exists() or not base_dir.is_dir():
         return ()

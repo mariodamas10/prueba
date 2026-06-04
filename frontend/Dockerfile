@@ -23,4 +23,6 @@ COPY . .
 RUN npm run build
 
 FROM ${REGISTRY}/nginx:alpine
+
+# Solo se publica el build estático; no se copian fuentes, lockfiles ni credenciales.
 COPY --from=builder /app/dist /usr/share/nginx/html

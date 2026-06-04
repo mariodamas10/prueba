@@ -1,3 +1,5 @@
+"""Endpoints de detalle de ejecuciones, tool runs y artefactos."""
+
 from typing import Annotated
 from uuid import UUID
 

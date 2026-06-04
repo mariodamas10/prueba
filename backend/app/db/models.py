@@ -1,3 +1,10 @@
+"""Mapeo ORM del esquema relacional v4.5.
+
+Los modelos reflejan tablas ya creadas por `schema_v45.sql`; el backend no
+ejecuta migraciones ni crea tipos. Los ENUM se declaran con `create_type=False`
+para consultar un esquema gestionado externamente por el proceso de despliegue.
+"""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -87,6 +94,8 @@ severity_level_enum = ENUM(*SEVERITY_LEVELS, name="severity_level", create_type=
 
 
 class Base(DeclarativeBase):
+    """Clase base declarativa común para todos los modelos ORM."""
+
     pass
 
 
@@ -421,9 +430,6 @@ class SastFindingLocation(Base):
     end_column: Mapped[int | None] = mapped_column(Integer)
     function_name: Mapped[str | None] = mapped_column(String(200))
     message: Mapped[str | None] = mapped_column(Text)
-    snippet: Mapped[str | None] = mapped_column(Text)
-    snippet_start_line: Mapped[int | None] = mapped_column(Integer)
-    snippet_end_line: Mapped[int | None] = mapped_column(Integer)
 
     finding: Mapped[SastFinding] = relationship(back_populates="locations")
 

@@ -62,10 +62,10 @@ def _status_color_hex(status: str) -> str:
 # Short labels for the radar — full capability names overflow the chart canvas.
 RADAR_LABEL_OVERRIDES = {
     "Gobernanza SSDLC": "Gobernanza",
-    "Secretos y seguridad temprana": "Detección temprana",
-    "Análisis estático": "Análisis SAST",
-    "SBOM y SCA": "SBOM / SCA",
-    "Fuzzing y sanitizers": "Fuzzing / sanit.",
+    "Secretos y seguridad temprana": "Sec. temprana",
+    "Análisis estático": "SAST",
+    "SBOM y SCA": "SBOM/SCA",
+    "Fuzzing y sanitizers": "Fuzzing",
 }
 
 

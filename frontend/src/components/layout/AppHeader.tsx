@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, Clock, Download, GitBranch, HardDrive, PackageCheck, Play, Search, Settings } from "lucide-react";
 import { formatExecutionType } from "../../features/executions/lib/executionLabels";
+import { SessionNotificationsDrawer } from "../../features/notifications/SessionNotificationsDrawer";
+import { useSecurityMonitorNotifications } from "../../features/notifications/SecurityMonitorNotifications";
+import type { SessionNotification } from "../../features/notifications/sessionNotificationTypes";
+import { PipelineRunDrawer } from "../../features/pipeline/PipelineRunDrawer";
+import { usePipelineRunNotifications } from "../../features/pipeline/PipelineRunNotifications";
 import type { AppRoute } from "../../routes";
 import {
   downloadCveMonitorReport,
@@ -20,6 +25,7 @@ interface AppHeaderProps {
   onNavigate: (route: AppRoute) => void;
   project: ProjectRead | null;
   selectedExecutionId: string | null;
+  vulnerabilityBundleOverride?: VulnerabilityBundleRead | null;
 }
 
 export function AppHeader({
@@ -30,10 +36,28 @@ export function AppHeader({
   onNavigate,
   project,
   selectedExecutionId,
+  vulnerabilityBundleOverride,
 }: AppHeaderProps) {
-  const vulnerabilityBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const executionBundle = hasVulnerabilityBundle(execution) ? execution.vulnerability_bundle : null;
+  const vulnerabilityBundle = vulnerabilityBundleOverride ?? executionBundle;
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingReport, setExportingReport] = useState<"sca" | "sast" | "monitor" | "audit" | null>(null);
+  const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
+  const [notificationsDrawerOpen, setNotificationsDrawerOpen] = useState(false);
+  const {
+    notifications: pipelineNotifications,
+    removeNotification,
+    clearNotifications,
+  } = usePipelineRunNotifications();
+  const {
+    notifications: securityNotifications,
+    removeNotification: removeSecurityNotification,
+    clearNotifications: clearSecurityNotifications,
+    reload: reloadSecurityNotifications,
+  } = useSecurityMonitorNotifications();
+  const notifications = [...securityNotifications, ...pipelineNotifications].sort(
+    (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -173,13 +197,22 @@ export function AppHeader({
               </div>
             ) : null}
           </div>
-          <button className={styles.bell} type="button" aria-label="Notificaciones">
+          <button
+            aria-expanded={notificationsDrawerOpen}
+            className={styles.bell}
+            onClick={() => {
+              reloadSecurityNotifications();
+              setNotificationsDrawerOpen(true);
+            }}
+            type="button"
+            aria-label="Notificaciones"
+          >
             <Bell size={14} aria-hidden="true" />
-            <span>3</span>
+            {notifications.length ? <span>{notifications.length}</span> : null}
           </button>
-          <button className={styles.btn} type="button">
+          <button className={styles.btn} onClick={() => setPipelineDrawerOpen(true)} type="button">
             <Play size={14} aria-hidden="true" />
-            Re-ejecutar
+            Ejecutar
           </button>
           <button className={styles.bell} type="button" aria-label="Configuración">
             <Settings size={14} aria-hidden="true" />
@@ -223,7 +256,56 @@ export function AppHeader({
       </div>
 
       <VulnerabilityBundleSummary bundle={vulnerabilityBundle} />
+      <HeaderDrawers
+        notifications={notifications}
+        notificationsDrawerOpen={notificationsDrawerOpen}
+        onClearPipelineNotifications={clearNotifications}
+        onClearSecurityNotifications={clearSecurityNotifications}
+        onCloseNotificationsDrawer={() => setNotificationsDrawerOpen(false)}
+        onClosePipelineDrawer={() => setPipelineDrawerOpen(false)}
+        onRemovePipelineNotification={removeNotification}
+        onRemoveSecurityNotification={removeSecurityNotification}
+        pipelineDrawerOpen={pipelineDrawerOpen}
+      />
     </header>
+  );
+}
+
+function HeaderDrawers({
+  notifications,
+  notificationsDrawerOpen,
+  onClearPipelineNotifications,
+  onClearSecurityNotifications,
+  onCloseNotificationsDrawer,
+  onClosePipelineDrawer,
+  onRemovePipelineNotification,
+  onRemoveSecurityNotification,
+  pipelineDrawerOpen,
+}: {
+  notifications: SessionNotification[];
+  notificationsDrawerOpen: boolean;
+  onClearPipelineNotifications: () => void;
+  onClearSecurityNotifications: () => void;
+  onCloseNotificationsDrawer: () => void;
+  onClosePipelineDrawer: () => void;
+  onRemovePipelineNotification: (id: string) => void;
+  onRemoveSecurityNotification: (id: string) => void;
+  pipelineDrawerOpen: boolean;
+}) {
+  return (
+    <>
+      {notificationsDrawerOpen ? (
+        <SessionNotificationsDrawer
+          notifications={notifications}
+          onClearPipeline={onClearPipelineNotifications}
+          onClearSecurity={onClearSecurityNotifications}
+          onClose={onCloseNotificationsDrawer}
+          onRemovePipeline={onRemovePipelineNotification}
+          onRemoveSecurity={onRemoveSecurityNotification}
+        />
+      ) : null}
+      {pipelineDrawerOpen ? <PipelineRunDrawer onClose={onClosePipelineDrawer} /> : null}
+    </>
   );
 }
 
@@ -273,26 +355,33 @@ function ExecutionSelector({
           </option>
         ))}
       </select>
-      <small>Solo ejecuciones ci_pipeline</small>
+      <small>Solo ejecuciones CI</small>
     </label>
   );
 }
 
 function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRead | null }) {
+  const validityState = bundleValidityState(bundle);
+  const validityClass = validityState === "expired"
+    ? styles.bundleValidityExpired
+    : validityState === "warning"
+      ? styles.bundleValidityWarning
+      : "";
+
   return (
-    <div className={styles.bundleBar}>
+    <div className={`${styles.bundleBar} ${validityClass}`}>
       <div className={styles.bundleTitle}>
         <PackageCheck size={16} aria-hidden="true" />
         <div>
-          <span>Paquete de nuevas vulnerabilidades</span>
-          <strong>{bundle?.bundle_name || "Sin paquete asociado"}</strong>
+          <span>Paquete de vulnerabilidades activo</span>
+          <strong>{bundle?.bundle_name || "Sin paquete registrado"}</strong>
         </div>
       </div>
 
       <div className={styles.bundleMeta}>
         <span>Versión {bundle?.bundle_version || "-"}</span>
         <span>Generado {formatDateTime(bundle?.generated_at)}</span>
-        <span>Válido hasta {formatDateTime(bundle?.valid_until)}</span>
+        <span className={validityClass}>Válido hasta {formatDateTime(bundle?.valid_until)}</span>
         <span>{bundle?.source_host_label || "-"}</span>
         <span className={bundle?.signature_verified ? styles.signatureOk : styles.signatureMuted}>
           {bundle?.signature_verified ? "Firma verificada" : "Firma no verificada"}
@@ -300,6 +389,16 @@ function VulnerabilityBundleSummary({ bundle }: { bundle: VulnerabilityBundleRea
       </div>
     </div>
   );
+}
+
+function bundleValidityState(bundle: VulnerabilityBundleRead | null): "ok" | "warning" | "expired" | "unknown" {
+  if (!bundle?.valid_until) return "unknown";
+  const validUntil = new Date(bundle.valid_until).getTime();
+  if (Number.isNaN(validUntil)) return "unknown";
+  const remainingMs = validUntil - Date.now();
+  if (remainingMs < 0) return "expired";
+  const warningThresholdMs = 7 * 24 * 60 * 60 * 1000;
+  return remainingMs <= warningThresholdMs ? "warning" : "ok";
 }
 
 function executionOptionLabel(execution: ProjectExecutionRead): string {

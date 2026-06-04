@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+"""Extracción de identificadores de componente en estructuras anidadas."""
+
 from collections.abc import Iterator
 from typing import Any, Optional
 
 
 def first_purl(*values: Any) -> Optional[str]:
+    """Devuelve el primer Package URL válido encontrado."""
     return _first_identifier("pkg:", *values)
 
 
 def first_cpe(*values: Any) -> Optional[str]:
+    """Devuelve el primer CPE válido encontrado."""
     return _first_identifier("cpe:", *values)
 
 

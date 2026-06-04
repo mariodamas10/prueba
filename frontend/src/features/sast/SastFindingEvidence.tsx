@@ -1,4 +1,6 @@
-import type { SastFindingLocationRead, SastFindingRead } from "../../types/api";
+import { useEffect, useState } from "react";
+import { getSastSourceEvidence } from "../../services/devsecopsApi";
+import type { SastFindingRead, SastSourceEvidenceRead } from "../../types/api";
 import { compactPath } from "../../utils/format";
 import styles from "./SastFindingDrawer.module.css";
 
@@ -13,17 +15,56 @@ interface CodeLine {
 
 export function SastFindingEvidence({ finding }: SastFindingEvidenceProps) {
   const location = finding.locations[0];
-  const lines = buildCodeEvidence(location);
-  const highlightedLine = location?.start_line || null;
+  const [evidence, setEvidence] = useState<SastSourceEvidenceRead | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!location || !lines.length || highlightedLine === null) {
+  useEffect(() => {
+    if (!location) return;
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    setEvidence(null);
+
+    getSastSourceEvidence(finding.id, location.id, { signal: controller.signal })
+      .then(setEvidence)
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(reason instanceof Error ? reason.message : "No se pudo recuperar la evidencia desde GitLab.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [finding.id, location]);
+
+  if (loading) {
     return (
       <section className={styles.evidenceSection}>
         <div className={styles.evidenceHead}>
-          <span>CÓDIGO FUENTE</span>
+          <span>{location ? compactPath(location.file_path, 4).toUpperCase() : "CÓDIGO FUENTE"}</span>
+          <small>Consultando GitLab</small>
+        </div>
+        <p className={styles.note}>Recuperando evidencia volátil del commit analizado.</p>
+      </section>
+    );
+  }
+
+  const lines = buildCodeEvidence(evidence);
+  const highlightedLine = evidence?.highlighted_line || location?.start_line || null;
+
+  if (!location || !evidence?.available || !lines.length || highlightedLine === null) {
+    return (
+      <section className={styles.evidenceSection}>
+        <div className={styles.evidenceHead}>
+          <span>{location ? compactPath(location.file_path, 4).toUpperCase() : "CÓDIGO FUENTE"}</span>
           <small>Snippet no disponible</small>
         </div>
-        <p className={styles.note}>La ingesta no recibió un source_root para capturar evidencia de código.</p>
+        <p className={styles.note}>
+          {error || evidence?.reason || "No hay ubicación de código fuente asociada a este hallazgo."}
+        </p>
       </section>
     );
   }
@@ -31,7 +72,7 @@ export function SastFindingEvidence({ finding }: SastFindingEvidenceProps) {
   return (
     <section className={styles.evidenceSection}>
       <div className={styles.evidenceHead}>
-        <span>{location ? compactPath(location.file_path, 4).toUpperCase() : "CÓDIGO FUENTE"}</span>
+        <span>{compactPath(evidence.file_path, 4).toUpperCase()}</span>
         <small>Línea {highlightedLine} resaltada</small>
       </div>
 
@@ -49,10 +90,10 @@ export function SastFindingEvidence({ finding }: SastFindingEvidenceProps) {
   );
 }
 
-function buildCodeEvidence(location: SastFindingLocationRead | undefined): CodeLine[] {
-  if (!location?.snippet || location.snippet_start_line === null) return [];
-  return location.snippet.split("\n").map((content, index) => ({
-    line: location.snippet_start_line! + index,
+function buildCodeEvidence(evidence: SastSourceEvidenceRead | null): CodeLine[] {
+  if (!evidence?.content || evidence.content_start_line === null) return [];
+  return evidence.content.split("\n").map((content, index) => ({
+    line: evidence.content_start_line! + index,
     content,
   }));
 }

@@ -289,9 +289,6 @@ class SastRepository:
                     "end_column": location.end_column,
                     "function_name": location.function_name,
                     "message": location.message,
-                    "snippet": location.snippet,
-                    "snippet_start_line": location.snippet_start_line,
-                    "snippet_end_line": location.snippet_end_line,
                 }
                 for location in finding.locations
             ],

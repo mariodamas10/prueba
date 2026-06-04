@@ -1,3 +1,5 @@
+"""Endpoints de persistencia de evaluaciones manuales de controles."""
+
 from typing import Annotated
 from uuid import UUID
 

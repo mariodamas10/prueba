@@ -1,3 +1,5 @@
+"""Endpoints de resultados de hardening binario."""
+
 from typing import Annotated
 from uuid import UUID
 

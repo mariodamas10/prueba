@@ -12,6 +12,7 @@ export interface CveMonitorExecutionRead {
   started_at: string;
   finished_at: string | null;
   status: ExecutionStatus;
+  trigger_type: string | null;
   vulnerability_bundle_id: UUID | null;
 }
 

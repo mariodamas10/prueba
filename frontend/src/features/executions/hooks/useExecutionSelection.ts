@@ -2,6 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useApiQuery } from "../../../hooks/useApiQuery";
 import { getExecutionDetail, listProjectExecutions, listProjects } from "../../../services/devsecopsApi";
 
+/**
+ * Selecciona proyecto y ejecución CI activa para toda la aplicación.
+ *
+ * @returns Datos de proyecto, ejecución seleccionada, estados de carga y setter
+ * para cambiar de ejecución desde el encabezado.
+ */
 export function useExecutionSelection() {
   const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
   const projects = useApiQuery((signal) => listProjects({ signal }), []);
@@ -20,6 +26,8 @@ export function useExecutionSelection() {
   useEffect(() => {
     if (!executions.data) return;
 
+    // Se priorizan ejecuciones CI para evitar que reanálisis offline desplacen
+    // la vista operativa principal del pipeline de producto.
     const nextExecution = ciExecutions.find((execution) => execution.id === selectedExecutionId)
       || ciExecutions[0]
       || null;

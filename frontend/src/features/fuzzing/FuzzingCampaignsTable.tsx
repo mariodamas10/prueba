@@ -15,15 +15,15 @@ export function FuzzingCampaignsTable({ page, onPageChange, onResultClick }: Fuz
   const totalPages = Math.max(1, Math.ceil(page.total / page.page_size));
 
   if (page.items.length === 0) {
-    return <EmptyState title="Sin campanas de fuzzing" detail="No hay resultados libFuzzer para esta ejecucion." />;
+    return <EmptyState title="Sin campañas de fuzzing" detail="No hay resultados libFuzzer para esta ejecución." />;
   }
 
   return (
     <section className={styles.panel}>
       <div className={styles.header}>
         <div>
-          <strong>{formatNumber(page.total)} campanas evaluadas</strong>
-          <span>Pagina {page.page} de {totalPages}</span>
+          <strong>{formatNumber(page.total)} campañas evaluadas</strong>
+          <span>Página {page.page} de {totalPages}</span>
         </div>
         <div className={styles.pagination}>
           <button type="button" disabled={page.page <= 1} onClick={() => onPageChange(page.page - 1)}>

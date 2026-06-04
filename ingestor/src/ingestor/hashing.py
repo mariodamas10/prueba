@@ -1,3 +1,5 @@
+"""Funciones de hashing usadas para identidades y evidencias."""
+
 from __future__ import annotations
 
 import hashlib
@@ -6,6 +8,14 @@ from typing import Optional
 
 
 def sha256_file(path: Path) -> Optional[str]:
+    """Calcula SHA-256 hexadecimal de un fichero completo.
+
+    Args:
+        path: Ruta del artefacto a hashear.
+
+    Returns:
+        Digest hexadecimal o `None` si el fichero no existe o no puede leerse.
+    """
     if not path.exists() or not path.is_file():
         return None
     hasher = hashlib.sha256()

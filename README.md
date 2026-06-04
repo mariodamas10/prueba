@@ -40,6 +40,12 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml up
 
 See [docs/OFFLINE-SETUP.md](docs/OFFLINE-SETUP.md) for the full pre-cache procedure.
 
+## Documentación del código
+
+Consulta [docs/CODE-DOCUMENTATION.md](docs/CODE-DOCUMENTATION.md) para una descripción formal en
+español del `ingestor`, el `backend`, el `frontend`, los scripts de automatización, el flujo de
+datos y los contratos de extensión.
+
 ## CI
 
 The Jenkins pipeline is defined in [ci/Jenkinsfile](ci/Jenkinsfile).

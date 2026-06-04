@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Pull Docker base images from the public internet and save them as .tar archives
-# for transfer to the air-gapped server.
-# Run this script on a NETWORKED machine before the initial air-gapped deployment.
+# Propósito: exportar imágenes base Docker necesarias para la primera carga offline.
+# Entradas: directorio destino opcional como primer argumento.
+# Salidas: archivos .tar que deben transferirse y cargarse en el registry interno.
+# Restricción: se ejecuta en una máquina con red; no usa credenciales del entorno aislado.
 set -euo pipefail
 
 OUTPUT_DIR="${1:-/tmp/cipherbit-images}"
@@ -14,6 +15,7 @@ IMAGES=(
 )
 
 for IMAGE in "${IMAGES[@]}"; do
+  # Se genera un nombre de fichero estable evitando caracteres no válidos en rutas.
   SAFE_NAME="${IMAGE//:/-}"
   SAFE_NAME="${SAFE_NAME//\//-}"
   OUT="${OUTPUT_DIR}/${SAFE_NAME}.tar"

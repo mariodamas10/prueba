@@ -25,11 +25,28 @@ export type {
 } from "./execution";
 export type { PlatformType, ProjectRead } from "./project";
 export type {
+  PipelineJobKey,
+  PipelineJobRead,
+  PipelineJobsRead,
+  PipelineJobStatusRead,
+  PipelineJobStatusesRead,
+  PipelineParameterGroup,
+  PipelineParameterOption,
+  PipelineParameterRead,
+  PipelineParameterType,
+  PipelineRunCreate,
+  PipelineRunPayloadPreview,
+  PipelineRunQueued,
+  PipelineRunState,
+  PipelineRunStatusRead,
+} from "./pipeline";
+export type {
   FindingStatus,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingLocationRead,
   SastFindingRead,
+  SastSourceEvidenceRead,
   Severity,
   SastSummary,
   SastSummaryBreakdownItem,
@@ -53,6 +70,7 @@ export type {
   CveMonitorRunRead,
   CveMonitorSummary,
 } from "./cveMonitor";
+export type { NotificationEventRead, SecurityNotificationRead } from "./notifications";
 export type {
   SecretFindingFilters,
   SecretFindingHistoryItem,

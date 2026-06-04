@@ -1,14 +1,17 @@
 version: "3.9"
 
-# Production composition – all images pulled from internal registry.
+# Composición de producción: todas las imágenes se obtienen del registry interno.
+# No se definen secretos en este fichero; deben inyectarse por entorno o compose override.
 services:
   ingestor:
+    # Servicio batch/worker de ingesta; comparte red con API y base de datos externa.
     image: registry.internal:5000/cipherbit-ingestor:${IMAGE_TAG:-latest}
     restart: unless-stopped
     networks:
       - cipherbit
 
   backend:
+    # API REST de solo lectura/triage controlado expuesta al frontend.
     image: registry.internal:5000/cipherbit-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
@@ -17,6 +20,7 @@ services:
       - cipherbit
 
   frontend:
+    # UI estática servida por nginx; consume backend por configuración de despliegue.
     image: registry.internal:5000/cipherbit-frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:

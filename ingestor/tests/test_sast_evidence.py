@@ -1,45 +1,42 @@
-from pathlib import Path
+"""Pruebas del contrato de fingerprints SAST (sast_evidence).
+
+Regresión: el módulo fue eliminado por error en 91e567c mientras los parsers
+seguían importándolo, rompiendo el ETL. Estas pruebas fijan su API pública.
+"""
 
 from ingestor.models import NormalizedSastLocation
-from ingestor.sast_evidence import add_source_snippets
+from ingestor.sast_evidence import fallback_fingerprint, native_fingerprint
 
 
-def test_add_source_snippets_reads_relative_path_inside_source_root(tmp_path: Path) -> None:
-    source_file = tmp_path / "src" / "main.c"
-    source_file.parent.mkdir()
-    source_file.write_text("\n".join(f"line {line}" for line in range(1, 21)), encoding="utf-8")
+def test_native_fingerprint_is_stable_and_namespaced() -> None:
+    result = native_fingerprint("codeql", "ruleId", "CWE-79")
+    assert result is not None
+    digest, algorithm = result
+    assert algorithm == "sast-native-v1:codeql:ruleId"
+    assert len(digest) == 64
+    assert native_fingerprint("codeql", "ruleId", "CWE-79") == result
 
-    locations = add_source_snippets(
-        [NormalizedSastLocation(file_path="src/main.c", start_line=10)],
-        tmp_path,
-        context_lines=2,
+
+def test_native_fingerprint_returns_none_for_empty_value() -> None:
+    assert native_fingerprint("codeql", "ruleId", None) is None
+    assert native_fingerprint("codeql", "ruleId", "   ") is None
+
+
+def test_fallback_fingerprint_is_deterministic_and_location_sensitive() -> None:
+    location = NormalizedSastLocation(file_path="src/main.c", start_line=10, function_name="handle")
+    base = dict(tool_name="coverity", rule_id="R1", message="buffer overflow", cwe_ids="CWE-120")
+
+    digest, algorithm = fallback_fingerprint(locations=[location], **base)
+    assert algorithm == "sast-fallback-v1"
+    assert len(digest) == 64
+    assert fallback_fingerprint(locations=[location], **base)[0] == digest
+
+    other = NormalizedSastLocation(file_path="src/other.c", start_line=10)
+    assert fallback_fingerprint(locations=[other], **base)[0] != digest
+
+
+def test_fallback_fingerprint_tolerates_empty_locations() -> None:
+    digest, _ = fallback_fingerprint(
+        tool_name="coverity", rule_id="R1", message="m", cwe_ids=None, locations=[]
     )
-
-    assert locations[0].snippet_start_line == 8
-    assert locations[0].snippet_end_line == 12
-    assert locations[0].snippet == "line 8\nline 9\nline 10\nline 11\nline 12"
-
-
-def test_add_source_snippets_rejects_path_traversal(tmp_path: Path) -> None:
-    secret_file = tmp_path.parent / "secret.c"
-    secret_file.write_text("do not persist", encoding="utf-8")
-
-    locations = add_source_snippets(
-        [NormalizedSastLocation(file_path="../secret.c", start_line=1)],
-        tmp_path,
-    )
-
-    assert locations[0].snippet is None
-
-
-def test_add_source_snippets_rejects_absolute_paths(tmp_path: Path) -> None:
-    source_file = tmp_path / "src" / "main.c"
-    source_file.parent.mkdir()
-    source_file.write_text("do not persist from absolute report paths", encoding="utf-8")
-
-    locations = add_source_snippets(
-        [NormalizedSastLocation(file_path=str(source_file), start_line=1)],
-        tmp_path,
-    )
-
-    assert locations[0].snippet is None
+    assert len(digest) == 64

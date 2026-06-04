@@ -223,19 +223,33 @@
 }
 
 .codeFrame code {
-  display: block;
-  min-width: 640px;
+  /* inline-block + min-width:100% hace que el bloque crezca hasta la línea más
+     ancha, de modo que el fondo de cada fila (incluida la resaltada) abarque
+     todo el ancho con scroll horizontal, no solo la parte visible. */
+  display: inline-block;
+  min-width: 100%;
+  box-sizing: border-box;
 }
 
 .codeFrame code > span {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 52px max-content;
+  min-width: 100%;
+  box-sizing: border-box;
   padding: 0 14px 0 0;
+  border-left: 3px solid transparent;
 }
 
 .highlightedCodeLine {
-  color: #FFD18A;
-  background: rgba(240, 110, 102, .13);
+  color: #FFD60A;
+  background: rgba(240, 80, 72, .22);
+  border-left-color: #F0504A;
+}
+
+.highlightedCodeLine .codeText,
+.highlightedCodeLine .lineNumber {
+  color: #FFD60A;
+  font-weight: 700;
 }
 
 .lineNumber {

@@ -29,6 +29,7 @@ export interface SecurityControlRead {
   evidence: string;
   criteria: SecurityControlCriterionRead[];
   frameworks: string[];
+  framework_labels: string[];
   weight: number;
   weight_key: string;
   weight_label: string;

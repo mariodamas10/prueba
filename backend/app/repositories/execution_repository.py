@@ -75,6 +75,22 @@ class ExecutionRepository:
             raise EntityNotFoundError("analysis_execution", str(execution_id))
         return execution
 
+    def get_latest_vulnerability_bundle(self, project_id: UUID) -> VulnerabilityBundle | None:
+        if self.db.get(Project, project_id) is None:
+            raise EntityNotFoundError("project", str(project_id))
+
+        statement = (
+            select(VulnerabilityBundle)
+            .where(VulnerabilityBundle.status.notin_(("rejected", "archived")))
+            .order_by(
+                VulnerabilityBundle.generated_at.desc(),
+                VulnerabilityBundle.imported_at.desc().nulls_last(),
+                VulnerabilityBundle.id.desc(),
+            )
+            .limit(1)
+        )
+        return self.db.scalar(statement)
+
     def list_tool_runs(self, execution_id: UUID) -> list[ToolRun]:
         self.get_execution(execution_id)
         statement = (

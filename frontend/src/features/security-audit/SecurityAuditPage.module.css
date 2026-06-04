@@ -671,6 +671,18 @@ details[open] > summary .disclosureIcon {
   line-height: 1.45;
 }
 
+.traceabilityList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.traceabilityItem {
+  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .controlBody section {
   display: grid;
   gap: 6px;

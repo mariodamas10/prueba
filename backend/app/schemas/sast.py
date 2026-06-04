@@ -14,9 +14,19 @@ class SastFindingLocationRead(OrmModel):
     end_column: int | None
     function_name: str | None
     message: str | None
-    snippet: str | None
-    snippet_start_line: int | None
-    snippet_end_line: int | None
+
+
+class SastSourceEvidenceRead(OrmModel):
+    available: bool
+    file_path: str
+    start_line: int
+    end_line: int | None
+    content: str | None
+    content_start_line: int | None
+    content_end_line: int | None
+    highlighted_line: int
+    commit_sha: str | None
+    reason: str | None
 
 
 class SastFindingRead(OrmModel):

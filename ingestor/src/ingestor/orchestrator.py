@@ -1,3 +1,16 @@
+"""Orquestación de la ingesta de resultados DevSecOps.
+
+Este módulo concentra la detección de artefactos, la invocación de parsers,
+la normalización de componentes y la persistencia transaccional. No contiene
+lógica específica de SQL ni detalles de formato más allá de las rutas esperadas
+por cada herramienta.
+
+Notes:
+    La dirección de dependencias se mantiene deliberadamente desde la CLI hacia
+    parsers/loaders para que los parsers no conozcan PostgreSQL y los loaders no
+    conozcan la estructura física de los resultados de Jenkins.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -43,6 +56,7 @@ from .parsers.gitleaks import parse_gitleaks
 from .parsers.grype import parse_grype
 from .parsers.owaspdc import parse_owasp_dependency_check
 from .parsers.sarif_codeql import parse_sarif_codeql
+from .source_execution_resolver import resolve_source_execution
 from .loaders.artifact_loader import register_artifact
 from .loaders.component_loader import insert_component_source_evidence, upsert_product_component
 from .loaders.compliance_loader import insert_compliance_finding
@@ -92,6 +106,24 @@ def _persistence_hooks() -> PersistenceHooks:
 
 
 def ingest(config: IngestConfig) -> IngestSummary:
+    """Ejecuta una ingesta completa a partir de la configuración recibida.
+
+    Args:
+        config: Configuración validada de proyecto, ejecución, rutas y conexión
+            a base de datos.
+
+    Returns:
+        Resumen cuantitativo de los artefactos y hallazgos detectados.
+
+    Raises:
+        ValueError: Si falta el DSN en una ingesta real o la configuración no
+            cumple las restricciones mínimas.
+        Exception: Propaga errores de parsing o persistencia tras marcar la
+            ejecución como fallida cuando ya existe un identificador persistido.
+
+    Notes:
+        El modo dry-run no abre conexión a PostgreSQL; solo parsea y resume.
+    """
     config.validate()
 
     parsed = parse_results(
@@ -115,13 +147,19 @@ def ingest(config: IngestConfig) -> IngestSummary:
 
     try:
         with db.transaction() as cursor:
-            execution_id = persist_execution(
+            config = _resolve_offline_source_config(cursor, config)
+            execution_id, project_id = persist_execution(
                 cursor,
                 config=config,
                 parsed=parsed,
                 normalized_components=normalized_components,
                 hooks=_persistence_hooks(),
                 started_at=now,
+            )
+            summary = replace(
+                summary,
+                execution_id=str(execution_id),
+                project_id=str(project_id),
             )
     except Exception as exc:
         logger.exception("Ingestion failed")
@@ -143,11 +181,48 @@ def ingest(config: IngestConfig) -> IngestSummary:
     return summary
 
 
+def _resolve_offline_source_config(cursor, config: IngestConfig) -> IngestConfig:
+    if config.execution_type != "offline_reanalysis" or config.source_pipeline_id:
+        return config
+
+    source_execution = resolve_source_execution(
+        cursor,
+        project_name=config.project_name,
+        source_build_number=config.source_build_number,
+    )
+    if source_execution is None:
+        raise ValueError(
+            "offline_reanalysis source_pipeline_id could not be resolved from existing ci_pipeline executions"
+        )
+
+    return replace(
+        config,
+        source_pipeline_id=source_execution.pipeline_id,
+        source_build_number=source_execution.build_number,
+    )
+
+
 def parse_results(
     results_dir: Path,
     execution_type: str = "ci_pipeline",
     source_root: Path | None = None,
 ) -> ParsedResults:
+    """Parsea los artefactos conocidos del directorio de resultados.
+
+    Args:
+        results_dir: Raíz del árbol generado por el pipeline o por un reanálisis.
+        execution_type: Tipo de ejecución usado para activar reglas específicas,
+            como el consumo de Grype sobre SBOM de EMBA en reanálisis offline.
+        source_root: Raíz opcional del código fuente para normalizar rutas SAST.
+
+    Returns:
+        Contenedor normalizado con tool runs, artefactos, componentes,
+        vulnerabilidades y hallazgos detectados.
+
+    Notes:
+        La ausencia de un artefacto esperado no es un error fatal: se registra
+        en logs y se continúa con el resto de fuentes disponibles.
+    """
     ctx = ParseContext(
         results_dir=results_dir,
         execution_type=(execution_type or "ci_pipeline").strip().lower(),
@@ -201,7 +276,6 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
                 for f in parse_sarif_codeql(
                     codeql_path,
                     tool_name=tool_name_for(RunKeys.CODEQL) or "codeql",
-                    source_root=source_root,
                 )
             ]
         )
@@ -219,7 +293,6 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
                     coverity_sast_path,
                     tool_name="coverity-standard",
                     source_root=str(source_root) if source_root is not None else None,
-                    snippet_source_root=source_root,
                 )
             ]
         )
@@ -477,6 +550,15 @@ def _parse_fuzzing(ctx: ParseContext) -> None:
 
 
 def build_summary(parsed: ParsedResults, components: NormalizedComponentSet) -> IngestSummary:
+    """Construye el resumen operativo de una ingesta ya parseada.
+
+    Args:
+        parsed: Resultados brutos normalizados por los parsers.
+        components: Componentes consolidados tras deduplicación.
+
+    Returns:
+        Métricas agregadas usadas por CLI, logs y comprobaciones smoke.
+    """
     return IngestSummary(
         artifacts_detected=len(parsed.artifacts),
         components_detected=len(components.components),

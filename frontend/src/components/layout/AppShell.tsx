@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ExecutionDetail, ProjectExecutionRead, ProjectRead } from "../../types/api";
+import type { ExecutionDetail, ProjectExecutionRead, ProjectRead, VulnerabilityBundleRead } from "../../types/api";
 import type { AppRoute } from "../../routes";
 import { AppHeader } from "./AppHeader";
 import styles from "./AppShell.module.css";
@@ -14,6 +14,7 @@ interface AppShellProps {
   executions: ProjectExecutionRead[];
   onExecutionChange: (executionId: string) => void;
   selectedExecutionId: string | null;
+  vulnerabilityBundleOverride?: VulnerabilityBundleRead | null;
 }
 
 export function AppShell({
@@ -25,6 +26,7 @@ export function AppShell({
   onNavigate,
   project,
   selectedExecutionId,
+  vulnerabilityBundleOverride,
 }: AppShellProps) {
   return (
     <div className={styles.shell}>
@@ -38,6 +40,7 @@ export function AppShell({
           onNavigate={onNavigate}
           project={project}
           selectedExecutionId={selectedExecutionId}
+          vulnerabilityBundleOverride={vulnerabilityBundleOverride}
         />
         <main className={styles.main}>{children}</main>
       </div>

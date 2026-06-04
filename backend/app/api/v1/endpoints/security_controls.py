@@ -1,3 +1,5 @@
+"""Endpoints de auditoría de controles de seguridad y exportación PDF."""
+
 from typing import Annotated
 from uuid import UUID
 

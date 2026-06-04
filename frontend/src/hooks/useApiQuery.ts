@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
+/**
+ * Estado estándar de una consulta asíncrona de la UI.
+ */
 interface ApiQueryState<T> {
   data: T | null;
   error: Error | null;
@@ -17,6 +20,14 @@ export function useApiQuery<T>(
   dependencies: unknown[] = [],
   options: ApiQueryOptions = {},
 ): ApiQueryState<T> {
+  /**
+   * Ejecuta una consulta cancelable y expone estado de carga/error.
+   *
+   * @param loader Función que acepta `AbortSignal` y resuelve los datos.
+   * @param dependencies Dependencias que invalidan la consulta.
+   * @param options Controla ejecución condicional y conservación de datos previos.
+   * @returns Estado observable por componentes de página.
+   */
   const { enabled = true, keepPreviousData = false } = options;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<Error | null>(null);

@@ -1,3 +1,5 @@
+"""Endpoint de resumen transversal de una ejecución."""
+
 from typing import Annotated
 from uuid import UUID
 

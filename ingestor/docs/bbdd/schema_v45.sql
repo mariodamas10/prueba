@@ -124,6 +124,19 @@ CREATE TYPE severity_level AS ENUM (
     'unknown'
 );
 
+COMMENT ON TYPE execution_type IS 'Clasifica el origen operativo de una ejecución: pipeline CI, reanálisis offline o prueba manual.';
+COMMENT ON TYPE execution_status IS 'Estados transversales de ejecución usados por analysis_execution, tool_run y fuzzing_result.';
+COMMENT ON TYPE finding_status IS 'Estado de revisión de hallazgos. finding_triage puede persistir decisiones por fingerprint.';
+COMMENT ON TYPE security_control_status IS 'Estado de cumplimiento de controles de seguridad usado por auditoría manual y automática.';
+COMMENT ON TYPE review_status IS 'Estado de revisión del inventario de componentes normalizado.';
+COMMENT ON TYPE artifact_type IS 'Taxonomía de artefactos registrados por herramienta sin almacenar contenido pesado en BBDD.';
+COMMENT ON TYPE detection_phase IS 'Fase técnica en la que se detecta una vulnerabilidad SCA.';
+COMMENT ON TYPE source_type IS 'Origen de una evidencia de componente antes de la consolidación del inventario.';
+COMMENT ON TYPE component_role IS 'Rol funcional de un componente dentro del producto o su proceso de build.';
+COMMENT ON TYPE platform_type IS 'Familia de plataforma objetivo del proyecto analizado.';
+COMMENT ON TYPE bundle_status IS 'Ciclo de vida de bundles de inteligencia de vulnerabilidades en entornos air-gap.';
+COMMENT ON TYPE severity_level IS 'Severidad normalizada compartida por SAST, SCA, compliance y vulnerabilidades.';
+
 -- ---------------------------------------------------------------------------
 -- TABLAS
 -- Orden respetando dependencias de FK.
@@ -444,10 +457,7 @@ CREATE TABLE sast_finding_location (
     start_column   INTEGER,
     end_column     INTEGER,
     function_name  VARCHAR(200),
-    message        TEXT,
-    snippet        TEXT,
-    snippet_start_line INTEGER,
-    snippet_end_line   INTEGER
+    message        TEXT
 );
 
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
@@ -606,6 +616,8 @@ COMMENT ON COLUMN hardening_result.passed      IS 'TRUE si el binario supera la 
 -- ---------------------------------------------------------------------------
 -- ÍNDICES
 -- Cubren los patrones de consulta más frecuentes del dashboard y el ETL.
+-- Los índices por fingerprint soportan triage histórico y correlación entre ejecuciones.
+-- Los índices por execution_id/tool_run_id evitan escaneos completos en vistas de detalle.
 -- ---------------------------------------------------------------------------
 
 -- analysis_execution

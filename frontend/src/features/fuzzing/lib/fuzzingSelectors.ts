@@ -12,7 +12,7 @@ export function campaignHealth(summary: FuzzingSummary | null): "ok" | "warn" | 
 export function campaignHealthLabel(summary: FuzzingSummary | null): string {
   const health = campaignHealth(summary);
   if (health === "critical") return "crashes detectados";
-  if (health === "warn") return "campanas con fallo";
+  if (health === "warn") return "campañas con fallo";
   return "sin crashes";
 }
 

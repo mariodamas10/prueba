@@ -1,3 +1,5 @@
+"""Endpoints de inventario de componentes y vista enriquecida SBOM/SCA."""
+
 from typing import Annotated
 from uuid import UUID
 

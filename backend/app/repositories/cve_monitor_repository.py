@@ -21,7 +21,6 @@ from app.repositories.finding_triage_repository import (
 from app.repositories.sca_repository import ScaRepository
 
 
-MONITOR_EXECUTION_TYPES = ("ci_pipeline", "offline_reanalysis")
 PENDING_TRIAGE_STATUSES = ("new", "unreviewed")
 SEVERITY_RANK = {
     "critical": 0,
@@ -147,6 +146,29 @@ class CveMonitorRepository:
         monitor_execution: AnalysisExecution,
     ) -> list[ScaFinding]:
         comparison_execution = self._comparison_execution(monitor_execution)
+        return self._new_findings_for_comparison(
+            monitor_execution=monitor_execution,
+            comparison_execution=comparison_execution,
+        )
+
+    def new_findings_for_monitor_execution(
+        self,
+        monitor_execution: AnalysisExecution,
+    ) -> list[ScaFinding]:
+        comparison_execution = self._comparison_execution(monitor_execution)
+        if comparison_execution is None:
+            return []
+        return self._new_findings_for_comparison(
+            monitor_execution=monitor_execution,
+            comparison_execution=comparison_execution,
+        )
+
+    def _new_findings_for_comparison(
+        self,
+        *,
+        monitor_execution: AnalysisExecution,
+        comparison_execution: AnalysisExecution | None,
+    ) -> list[ScaFinding]:
         finding_ids = list(
             self.db.scalars(
                 self._build_new_finding_id_statement(
@@ -285,7 +307,7 @@ class CveMonitorRepository:
             .where(
                 AnalysisExecution.project_id == monitor_execution.project_id,
                 AnalysisExecution.started_at < monitor_execution.started_at,
-                AnalysisExecution.execution_type.in_(MONITOR_EXECUTION_TYPES),
+                AnalysisExecution.execution_type == "ci_pipeline",
             )
             .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
             .limit(1)
@@ -515,6 +537,7 @@ class CveMonitorRepository:
             "started_at": execution.started_at,
             "finished_at": execution.finished_at,
             "status": execution.status,
+            "trigger_type": execution.trigger_type,
             "vulnerability_bundle_id": execution.vulnerability_bundle_id,
         }
 
