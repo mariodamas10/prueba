@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 FINGERPRINT_MARKER = "devsecops:fingerprint="
 CVE_MARKER = "devsecops:cve="
+_MARKER_RE = re.compile(r"<!--\s*(devsecops:(?:fingerprint|cve)=[^>]*?)\s*-->")
 DEFAULT_LABELS = ["devsecops"]
 ISSUE_SEVERITIES = ("critical", "high")
 PENDING_TRIAGE_STATUSES = ("new", "unreviewed")
@@ -149,11 +151,12 @@ class GitLabIssueSyncService:
         reused = 0
         skipped = 0
         start_date, due_date = _issue_dates(self.date_provider(), self.issue_due_days)
+        existing_index = self._existing_issue_index()
 
         for candidate in candidates:
             try:
                 labels = _issue_labels(self.labels, candidate, issue_source)
-                existing_issue = self._find_existing_issue(candidate)
+                existing_issue = self._find_existing_issue(candidate, existing_index)
                 if existing_issue:
                     self._ensure_existing_issue_labels(existing_issue, labels)
                     reused += 1
@@ -186,17 +189,30 @@ class GitLabIssueSyncService:
         )
         return list(self.db.scalars(statement).unique().all())
 
-    def _find_existing_issue(self, candidate: CveIssueCandidate) -> GitLabIssue | None:
+    def _existing_issue_index(self) -> dict[str, GitLabIssue]:
+        """Indexa por marcador las issues abiertas existentes en una sola pasada.
+
+        Sustituye la búsqueda por fingerprint (una petición por marcador) por un
+        único listado paginado, evitando el rate-limit de GitLab en lotes grandes.
+        """
+        if self.gitlab_client is None:
+            return {}
+        index: dict[str, GitLabIssue] = {}
+        for issue in self.gitlab_client.list_open_issues(labels=self.labels):
+            for marker in _MARKER_RE.findall(f"{issue.title}\n{issue.description}"):
+                index.setdefault(marker.strip(), issue)
+        return index
+
+    def _find_existing_issue(
+        self,
+        candidate: CveIssueCandidate,
+        index: dict[str, GitLabIssue],
+    ) -> GitLabIssue | None:
         for fingerprint in candidate.fingerprints:
-            issue = self._find_issue_by_marker(FINGERPRINT_MARKER, fingerprint)
+            issue = index.get(f"{FINGERPRINT_MARKER}{fingerprint}")
             if issue:
                 return issue
-
-        issue = self._find_issue_by_marker(CVE_MARKER, candidate.cve)
-        if issue:
-            return issue
-
-        return None
+        return index.get(f"{CVE_MARKER}{candidate.cve}")
 
     def _issueable_findings(
         self,
@@ -218,16 +234,6 @@ class GitLabIssueSyncService:
             if severity in ISSUE_SEVERITIES and status in PENDING_TRIAGE_STATUSES:
                 issueable_findings.append(finding)
         return issueable_findings
-
-    def _find_issue_by_marker(self, marker: str, value: str) -> GitLabIssue | None:
-        if self.gitlab_client is None:
-            return None
-        expected = _marker(marker, value)
-        for issue in self.gitlab_client.search_open_issues(value):
-            haystack = f"{issue.title}\n{issue.description}"
-            if expected in haystack:
-                return issue
-        return None
 
     def _ensure_existing_issue_labels(self, issue: GitLabIssue, labels: list[str]) -> None:
         if self.gitlab_client is None:

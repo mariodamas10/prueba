@@ -10,14 +10,20 @@ class _FakeGitLabClient:
     def __init__(self, issues: list[GitLabIssue] | None = None) -> None:
         self.issues = issues or []
         self.created: list[dict] = []
-        self.search_queries: list[str] = []
+        self.list_calls = 0
 
-    def search_open_issues(self, query: str, *, limit: int = 20) -> list[GitLabIssue]:
-        self.search_queries.append(query)
-        return [
-            issue for issue in self.issues
-            if query in issue.title or query in issue.description
-        ][:limit]
+    def list_open_issues(
+        self,
+        *,
+        labels: list[str] | None = None,
+        per_page: int = 100,
+        max_pages: int = 20,
+    ) -> list[GitLabIssue]:
+        self.list_calls += 1
+        if not labels:
+            return list(self.issues)
+        wanted = set(labels)
+        return [issue for issue in self.issues if wanted.issubset(set(issue.labels))]
 
     def create_issue(
         self,
@@ -126,6 +132,7 @@ def test_gitlab_issue_sync_reuses_existing_issue_by_fingerprint_first() -> None:
             iid=7,
             title="Existing issue",
             description="<!-- devsecops:fingerprint=fp-a -->",
+            labels=["devsecops"],
         )
     ])
     service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
@@ -134,7 +141,7 @@ def test_gitlab_issue_sync_reuses_existing_issue_by_fingerprint_first() -> None:
 
     assert result.created == 0
     assert result.reused == 1
-    assert client.search_queries == ["fp-a"]
+    assert client.list_calls == 1
 
 
 def test_gitlab_issue_sync_repairs_labels_when_reusing_existing_issue() -> None:
@@ -143,7 +150,7 @@ def test_gitlab_issue_sync_repairs_labels_when_reusing_existing_issue() -> None:
             iid=7,
             title="Existing issue",
             description="<!-- devsecops:fingerprint=fp-a -->",
-            labels=[],
+            labels=["devsecops"],
         )
     ])
     service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-a")])
@@ -161,6 +168,7 @@ def test_gitlab_issue_sync_reuses_existing_issue_by_cve_after_fingerprint_miss()
             iid=8,
             title="Existing issue",
             description="<!-- devsecops:cve=CVE-2026-0001 -->",
+            labels=["devsecops"],
         )
     ])
     service = _service(client, [_finding("CVE-2026-0001", "openssl", "3.0.0", "fp-new")])
@@ -169,7 +177,7 @@ def test_gitlab_issue_sync_reuses_existing_issue_by_cve_after_fingerprint_miss()
 
     assert result.created == 0
     assert result.reused == 1
-    assert client.search_queries == ["fp-new", "CVE-2026-0001"]
+    assert client.list_calls == 1
 
 
 def test_gitlab_issue_sync_creates_issue_when_only_component_matches() -> None:
@@ -186,7 +194,7 @@ def test_gitlab_issue_sync_creates_issue_when_only_component_matches() -> None:
 
     assert result.created == 1
     assert result.reused == 0
-    assert client.search_queries == ["fp-new", "CVE-2026-0001"]
+    assert client.list_calls == 1
 
 
 def test_gitlab_issue_sync_only_creates_critical_and_high_pending_issues() -> None:

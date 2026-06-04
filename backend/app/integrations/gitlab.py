@@ -48,7 +48,7 @@ class GitLabClient:
         project_id: str,
         access_token: str,
         timeout_seconds: float = 15.0,
-        max_retries: int = 3,
+        max_retries: int = 5,
         retry_backoff_seconds: float = 1.0,
     ) -> None:
         if not base_url.strip():
@@ -71,6 +71,32 @@ class GitLabClient:
         if not isinstance(payload, list):
             raise GitLabRequestError("GitLab issue search returned an unexpected payload")
         return [_issue_from_payload(item) for item in payload if isinstance(item, dict)]
+
+    def list_open_issues(
+        self,
+        *,
+        labels: list[str] | None = None,
+        per_page: int = 100,
+        max_pages: int = 20,
+    ) -> list[GitLabIssue]:
+        """Lista issues abiertas (paginado) filtradas por etiqueta.
+
+        Una única recuperación masiva sustituye a una búsqueda por marcador, lo
+        que reduce drásticamente el número de peticiones y evita el rate-limit
+        (HTTP 429) durante la sincronización de un lote grande de hallazgos.
+        """
+        collected: list[GitLabIssue] = []
+        for page in range(1, max_pages + 1):
+            query: dict[str, object] = {"state": "opened", "per_page": per_page, "page": page}
+            if labels:
+                query["labels"] = ",".join(labels)
+            payload = self._request("GET", f"/issues?{urlencode(query)}")
+            if not isinstance(payload, list) or not payload:
+                break
+            collected.extend(_issue_from_payload(item) for item in payload if isinstance(item, dict))
+            if len(payload) < per_page:
+                break
+        return collected
 
     def get_repository_file_text(self, *, file_path: str, ref: str) -> str:
         if not file_path.strip():
@@ -210,7 +236,9 @@ def _retry_delay(exc: HTTPError, base_delay: float, attempt: int) -> float:
     retry_after = exc.headers.get("Retry-After")
     if retry_after:
         try:
-            return min(float(retry_after), 10.0)
+            # GitLab indica explícitamente cuándo reintentar; respetarlo (hasta un
+            # máximo prudente) es lo que de verdad evita agotar reintentos en 429.
+            return min(float(retry_after), 60.0)
         except ValueError:
             pass
     return min(base_delay * (2 ** attempt), 10.0)

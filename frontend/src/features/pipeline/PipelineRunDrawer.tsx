@@ -388,7 +388,9 @@ function buildDisplayRun(
       state: watchedRun.state,
       result: watchedRun.result,
       buildNumber: watchedRun.buildNumber,
-      durationSeconds: watchedRun.durationSeconds,
+      // El evento de notificación puede no traer duración; si falta, se usa la
+      // del estado en vivo de Jenkins para no perder el dato tras finalizar.
+      durationSeconds: watchedRun.durationSeconds ?? jenkinsStatus?.duration_seconds ?? null,
     };
   }
   if (jenkinsStatus) {

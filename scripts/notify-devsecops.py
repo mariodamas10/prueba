@@ -21,6 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--metadata-file", action="append", default=[])
     parser.add_argument("--metadata-glob", action="append", default=[])
     parser.add_argument("--api-base-url", default=os.environ.get("DEVSECOPS_API_BASE_URL"))
+    parser.add_argument("--duration-seconds", default=os.environ.get("JENKINS_DURATION_SECONDS"))
     return parser
 
 
@@ -84,7 +85,17 @@ def _payload(args: argparse.Namespace, metadata: dict[str, Any]) -> dict[str, An
         "project_id": metadata.get("project_id"),
         "execution_id": metadata.get("execution_id"),
         "trigger_type": args.trigger_type,
+        "duration_seconds": _coerce_float(args.duration_seconds),
     }
+
+
+def _coerce_float(value: Any) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _publish(api_base: str, payload: dict[str, Any]) -> bool:
