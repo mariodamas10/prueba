@@ -43,30 +43,6 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
         status_poll_interval_seconds=1800,
         parameters=(
             PipelineParameterDefinition(
-                "PROJECT_CONFIG",
-                "Configuración del proyecto",
-                "Ruta del contrato DevSecOps dentro del repositorio.",
-                "string",
-                "project",
-                ".devsecops/project.env",
-            ),
-            PipelineParameterDefinition(
-                "AGENT_IMAGE",
-                "Imagen del agente",
-                "Imagen Docker que contiene las herramientas DevSecOps.",
-                "string",
-                "execution",
-                "devsecops-agente:1.0",
-            ),
-            PipelineParameterDefinition(
-                "DEVSECOPS_API_BASE_URL",
-                "URL API DevSecOps",
-                "Base URL usada por Jenkins para consultar datos auxiliares de la plataforma.",
-                "string",
-                "execution",
-                "http://localhost:8000/api/v1",
-            ),
-            PipelineParameterDefinition(
                 "RUN_SECRETS",
                 "Secretos",
                 "Ejecutar detección de secretos con Gitleaks.",
@@ -210,22 +186,6 @@ PIPELINE_JOBS: tuple[PipelineJobDefinition, ...] = (
                 "string",
                 "project",
                 "https://github.com/mariodamas/mosquitto-proyecto-base",
-            ),
-            PipelineParameterDefinition(
-                "AGENT_IMAGE",
-                "Imagen del agente",
-                "Imagen Docker que contiene las herramientas DevSecOps.",
-                "string",
-                "execution",
-                "devsecops-agente:1.0",
-            ),
-            PipelineParameterDefinition(
-                "DEVSECOPS_API_BASE_URL",
-                "URL API DevSecOps",
-                "Base URL usada por Jenkins para consultar datos auxiliares de la plataforma.",
-                "string",
-                "execution",
-                "http://localhost:8000/api/v1",
             ),
             PipelineParameterDefinition(
                 "REEVALUATE_SCOPE",
