@@ -1,6 +1,8 @@
 services:
   postgres:
     pull_policy: missing
+    ports:
+      - "${POSTGRES_DEV_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_DEV_PORT:-5432}:5432"
 
   backend:
     image: ${BACKEND_DEV_IMAGE:-cipherbit-backend-dev:local}

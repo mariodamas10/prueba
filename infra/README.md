@@ -77,6 +77,61 @@ docker compose ps
 La interfaz escucha por defecto en `127.0.0.1:3000`. El override de desarrollo
 habilita Swagger y recarga de codigo; no debe usarse en el host aislado.
 
+### Acceso local con pgAdmin
+
+`docker-compose.dev.yml` publica PostgreSQL exclusivamente en
+`127.0.0.1:5432`. Esto permite usar pgAdmin o `psql` desde el host de desarrollo
+sin exponer la base de datos a la LAN. Los Compose base y offline no publican
+este puerto.
+
+Configura pgAdmin para consultas habituales:
+
+```text
+Host: 127.0.0.1
+Port: 5432
+Maintenance database: cipherbit
+Username: cipherbit_backend
+Password: contenido de infra/secrets/backend_db_password.txt
+```
+
+`cipherbit_backend` puede leer todas las tablas, pero tambien modificar las
+tres tablas manuales de la aplicacion. No guardes la contraseña en pgAdmin si
+el equipo es compartido. Usa `cipherbit_owner` solamente para migraciones o
+administracion deliberada.
+
+Comprueba el bind:
+
+```bash
+sudo ss -lntp | grep '127.0.0.1:5432'
+```
+
+Puedes cambiar el puerto local sin alterar PostgreSQL:
+
+```env
+POSTGRES_DEV_BIND_ADDRESS=127.0.0.1
+POSTGRES_DEV_PORT=55432
+```
+
+En ese caso pgAdmin debe conectarse a `127.0.0.1:55432`.
+
+Para volver a aislar PostgreSQL sin perder datos, recrea los servicios sin el
+override de desarrollo:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  down
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  up -d
+```
+
+No añadas `5432:5432` al Compose base y no cambies el bind a `0.0.0.0`.
+
 Verifica la conectividad y lectura de la API del proyecto GitLab:
 
 ```bash
@@ -160,8 +215,10 @@ la aplicacion todavia no implementa control de acceso de usuarios.
   daemon rootless o agentes aislados.
 - Los Jenkinsfiles y scripts del repositorio son codigo ejecutable. No ejecutes
   pull requests no confiables con credenciales ni acceso al laboratorio.
-- EMBA conserva un uso de `sudo`, pero el pipeline exige el agente dedicado
-  `emba-isolated`. Su `sudoers` debe permitir exclusivamente el comando EMBA
-  necesario, nunca `ALL`.
+- EMBA conserva temporalmente su ejecucion en el host Jenkins actual mediante
+  `agent any` y usa `sudo`. Esto mantiene compatibilidad operativa, pero es un
+  riesgo alto: limita estrictamente quien modifica o ejecuta el pipeline y no
+  analices ramas no confiables. La evolucion prevista es un agente dedicado
+  `emba-isolated` con un wrapper y `sudoers` restringido.
 - Sin autenticacion de usuarios, el bind seguro es `127.0.0.1`. Una red aislada
   reduce exposicion, pero no sustituye autenticacion, autorizacion ni TLS.
