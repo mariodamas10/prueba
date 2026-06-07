@@ -191,10 +191,15 @@ Propiedades globales:
 
 ```text
 DEVSECOPS_API_BASE_URL=http://127.0.0.1:3000/api/v1
-DEVSECOPS_API_CONTAINER_BASE_URL=http://host.docker.internal:3000/api/v1
+DEVSECOPS_API_CONTAINER_BASE_URL=http://backend:8000/api/v1
 INGESTOR_IMAGE=cipherbit-ingestor:local
 DEVSECOPS_DOCKER_NETWORK=cipherbit_ingestion
 ```
+
+Los stages SCA y monitoring que necesitan consultar la API se conectan a la
+red interna `cipherbit_jenkins_api`. Esta red solo proporciona acceso directo
+al backend; no requiere publicar el puerto 8000 ni ampliar el bind local del
+frontend. La red se crea al recrear el servicio backend con Docker Compose.
 
 El UID/GID `101:103` usado por los agentes debe poder escribir en
 `/opt/devsecops-lab/artifacts` y `/opt/devsecops-lab/monitoring`. No concedas

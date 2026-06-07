@@ -103,6 +103,7 @@ services:
     networks:
       - application
       - database
+      - jenkins_api
 
   frontend:
     image: ${FRONTEND_IMAGE:-cipherbit-frontend:local}
@@ -166,5 +167,8 @@ networks:
     driver: bridge
     internal: true
   ingestion:
+    driver: bridge
+    internal: true
+  jenkins_api:
     driver: bridge
     internal: true
