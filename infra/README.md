@@ -84,6 +84,12 @@ habilita Swagger y recarga de codigo; no debe usarse en el host aislado.
 sin exponer la base de datos a la LAN. Los Compose base y offline no publican
 este puerto.
 
+El override conecta PostgreSQL a `postgres_dev_access`, una red puente usada
+solo en desarrollo. Es necesaria porque las redes `database` e `ingestion` son
+internas y Docker no publica puertos de un contenedor conectado exclusivamente
+a redes internas. PostgreSQL conserva ambas redes internas para comunicarse con
+backend e ingestor.
+
 Configura pgAdmin para consultas habituales:
 
 ```text
@@ -103,6 +109,7 @@ Comprueba el bind:
 
 ```bash
 sudo ss -lntp | grep '127.0.0.1:5432'
+docker port cipherbit-postgres-1
 ```
 
 Puedes cambiar el puerto local sin alterar PostgreSQL:

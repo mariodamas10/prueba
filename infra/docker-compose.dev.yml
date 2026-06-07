@@ -3,6 +3,10 @@ services:
     pull_policy: missing
     ports:
       - "${POSTGRES_DEV_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_DEV_PORT:-5432}:5432"
+    networks:
+      - database
+      - ingestion
+      - postgres_dev_access
 
   backend:
     image: ${BACKEND_DEV_IMAGE:-cipherbit-backend-dev:local}
@@ -49,3 +53,7 @@ services:
         - -O
         - /dev/null
         - http://127.0.0.1:8080/
+
+networks:
+  postgres_dev_access:
+    driver: bridge
