@@ -1,31 +1,15 @@
-version: "3.9"
-
-# Air-gapped deployment override.
-# All images must be pre-loaded via: docker load -i <image>.tar
-# Run with: docker compose -f docker-compose.yml -f docker-compose.offline.yml up
-#
-# Pre-load images on the target server before running:
-#   bash ../scripts/cache-docker-images.sh        (on networked machine, creates .tar files)
-#   docker load -i /opt/cipherbit/images/cipherbit-ingestor.tar
-#   docker load -i /opt/cipherbit/images/cipherbit-backend.tar
-#   docker load -i /opt/cipherbit/images/cipherbit-frontend.tar
-
 services:
-  ingestor:
-    image: registry.internal:5000/cipherbit-ingestor:${IMAGE_TAG:-latest}
-    # No pull_policy – image must already be present locally.
+  postgres:
+    image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE to the preloaded immutable image reference}
     pull_policy: never
-    environment:
-      PIP_INDEX_URL: "http://pypi.internal/simple/"
-      PIP_TRUSTED_HOST: "pypi.internal"
 
   backend:
-    image: registry.internal:5000/cipherbit-backend:${IMAGE_TAG:-latest}
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE to the preloaded immutable image reference}
     pull_policy: never
-    environment:
-      PIP_INDEX_URL: "http://pypi.internal/simple/"
-      PIP_TRUSTED_HOST: "pypi.internal"
 
   frontend:
-    image: registry.internal:5000/cipherbit-frontend:${IMAGE_TAG:-latest}
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE to the preloaded immutable image reference}
     pull_policy: never
+
+x-cipherbit-airgap:
+  ingestor-image: ${INGESTOR_IMAGE:?Set INGESTOR_IMAGE to the preloaded immutable image reference}

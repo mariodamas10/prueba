@@ -106,15 +106,16 @@ class SourceCodeEvidenceService:
     def _gitlab_client(self) -> GitLabClient | None:
         try:
             if not (
-                self.settings.gitlab_base_url
+                self.settings.gitlab_enabled
+                and self.settings.gitlab_base_url
                 and self.settings.gitlab_project_id
-                and self.settings.gitlab_access_token
+                and self.settings.gitlab_access_token_value
             ):
                 return None
             return GitLabClient(
                 base_url=self.settings.gitlab_base_url,
                 project_id=self.settings.gitlab_project_id,
-                access_token=self.settings.gitlab_access_token,
+                access_token=self.settings.gitlab_access_token_value,
             )
         except GitLabConfigurationError:
             return None

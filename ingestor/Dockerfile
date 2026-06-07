@@ -1,29 +1,38 @@
-# Ingestor – offline-ready image.
-# Base image must already exist in the internal registry (see scripts/cache-docker-images.sh).
-# pip installs are served by the internal PyPI mirror; no outbound internet is required.
+ARG PYTHON_IMAGE=python:3.11-slim
+FROM ${PYTHON_IMAGE}
 
-ARG REGISTRY=registry.internal:5000
-FROM ${REGISTRY}/python:3.12-slim
-
-ARG PIP_INDEX_URL=http://pypi.internal/simple/
-ARG PIP_TRUSTED_HOST=pypi.internal
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/src
 
 WORKDIR /app
 
-# Copy pre-resolved lockfile first so Docker layer cache is reused when code changes.
 COPY requirements.txt.lock ./requirements.txt
 
-# Install from internal mirror only – internet is blocked at network level.
-RUN pip install --no-cache-dir \
-      --index-url "${PIP_INDEX_URL}" \
-      --trusted-host "${PIP_TRUSTED_HOST}" \
-      -r requirements.txt
+ARG PIP_INDEX_URL
+ARG PIP_TRUSTED_HOST
+RUN if [ -n "${PIP_INDEX_URL}" ]; then \
+        if [ -n "${PIP_TRUSTED_HOST}" ]; then \
+          pip install --no-cache-dir \
+            --index-url "${PIP_INDEX_URL}" \
+            --trusted-host "${PIP_TRUSTED_HOST}" \
+            -r requirements.txt; \
+        else \
+          pip install --no-cache-dir \
+            --index-url "${PIP_INDEX_URL}" \
+            -r requirements.txt; \
+        fi; \
+    else \
+        pip install --no-cache-dir -r requirements.txt; \
+    fi
 
-COPY pyproject.toml .
-COPY src/ ./src/
+COPY src ./src
+COPY bin/run-devsecops-ingest.sh /app/bin/run-devsecops-ingest.sh
 
-# Instalación del paquete local sin resolver dependencias externas en esta fase.
-RUN pip install --no-deps --no-index .
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+    && chmod 0555 /app/bin/run-devsecops-ingest.sh
 
-# Punto de entrada del servicio de ingesta; los parámetros reales se suministran en runtime.
-CMD ["python", "-m", "src.main"]
+USER 10001:10001
+
+ENTRYPOINT ["python", "-m", "ingestor.cli"]

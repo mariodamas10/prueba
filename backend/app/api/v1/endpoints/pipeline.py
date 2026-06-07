@@ -35,7 +35,7 @@ def get_jenkins_client(settings: Annotated[Settings, Depends(get_settings)]) -> 
     return JenkinsClient(
         base_url=settings.jenkins_base_url,
         username=settings.jenkins_username,
-        api_token=settings.jenkins_api_token,
+        api_token=settings.jenkins_api_token_value,
         timeout_seconds=settings.jenkins_request_timeout_seconds,
     )
 
@@ -51,9 +51,12 @@ def verify_jenkins_webhook_token(
     settings: Annotated[Settings, Depends(get_settings)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
-    expected_token = settings.jenkins_webhook_token.strip() if settings.jenkins_webhook_token else None
+    expected_token = settings.jenkins_webhook_token_value
     if not expected_token:
-        return
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Jenkins webhook authentication is not configured.",
+        )
 
     prefix = "Bearer "
     if not authorization or not authorization.startswith(prefix):

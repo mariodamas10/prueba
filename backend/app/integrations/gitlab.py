@@ -56,7 +56,7 @@ class GitLabClient:
         if not project_id.strip():
             raise GitLabConfigurationError("GITLAB_PROJECT_ID is required")
         if not access_token.strip():
-            raise GitLabConfigurationError("GITLAB_ACCESS_TOKEN is required")
+            raise GitLabConfigurationError("A GitLab access token is required")
 
         self.base_url = base_url.rstrip("/")
         self.project_id = project_id.strip()

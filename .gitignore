@@ -72,6 +72,8 @@ Thumbs.db
 *.p12
 *.pfx
 secrets/
+!infra/secrets/
+!infra/secrets/*.example
 .secrets
 .env.local
 .env.production

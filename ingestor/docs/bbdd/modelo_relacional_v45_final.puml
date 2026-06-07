@@ -11,11 +11,19 @@
 '   FK NOT NULL  →  padre ||--o{  hijo
 '   FK nullable  →  padre |o--o{  hijo
 '   FK NOT NULL + mínimo 1  →  padre ||--|{  hijo
+'
+' Columnas (profundidad FK, eje X):
+'   COL 0  project · vulnerability_bundle · vulnerability
+'   COL 1  analysis_execution · manual_component · finding_triage · scma
+'   COL 2  tool_run · product_component
+'   COL 3  sast_finding · compliance_finding · secret_finding · artifact · fuzzing_result
+'   COL 4  sast_finding_location · component_source_evidence · firmware · hardening · fuzzing_crash
+'   COL 5  sca_finding
 '======================================================
 
-top to bottom direction
+left to right direction
 
-skinparam entityFontSize 9
+skinparam entityFontSize 11
 skinparam entityFontName Arial
 skinparam entityBorderColor #2874A6
 skinparam entityBackgroundColor #FFFFFF
@@ -23,15 +31,16 @@ skinparam entityHeaderBackgroundColor #D6EAF8
 skinparam ArrowColor #2874A6
 skinparam ArrowThickness 1.2
 skinparam linetype ortho
-skinparam nodesep 42
-skinparam ranksep 52
+skinparam nodesep 8
+skinparam ranksep 42
+skinparam minClassWidth 220
 skinparam shadowing false
 
 hide circle
 hide empty methods
 
 '------------------------------------------------------
-' RANGO 0 — Raíces sin FK entrante
+' COL 0 — Raíces sin FK entrante
 '------------------------------------------------------
 
 entity "project" as P {
@@ -83,7 +92,7 @@ entity "vulnerability" as V {
 }
 
 '------------------------------------------------------
-' RANGO 1 — Proyecto y ejecución
+' COL 1 — Hijos directos de project
 '------------------------------------------------------
 
 entity "analysis_execution" as AE {
@@ -159,7 +168,7 @@ entity "security_control_manual_assessment" as SCMA {
 }
 
 '------------------------------------------------------
-' RANGO 2 — Motor central
+' COL 2 — Motor central
 '------------------------------------------------------
 
 entity "tool_run" as TR {
@@ -196,24 +205,24 @@ entity "product_component" as PC {
 }
 
 '------------------------------------------------------
-' RANGO 3 — Hijos directos de tool_run
+' COL 3 — Hijos directos de tool_run
 '------------------------------------------------------
 
 entity "sast_finding" as SASTF {
-  * id                : UUID <<PK>>
+  * id                    : UUID <<PK>>
   --
-  * tool_run_id       : UUID <<FK>>
-  * rule_id           : VARCHAR(200)
-  * rule_name         : VARCHAR(200)
-  * message           : TEXT
-  * severity          : SeverityLevel
-    security_severity : NUMERIC(3,1)
-    precision         : VARCHAR(80)
-    category          : VARCHAR(120)
-    cwe_ids           : TEXT
-    fingerprint       : CHAR(64)
+  * tool_run_id           : UUID <<FK>>
+  * rule_id               : VARCHAR(200)
+  * rule_name             : VARCHAR(200)
+  * message               : TEXT
+  * severity              : SeverityLevel
+    security_severity     : NUMERIC(3,1)
+    precision             : VARCHAR(80)
+    category              : VARCHAR(120)
+    cwe_ids               : TEXT
+    fingerprint           : CHAR(64)
     fingerprint_algorithm : VARCHAR(120)
-  * status            : FindingStatus
+  * status                : FindingStatus
 }
 
 entity "compliance_finding" as CF {
@@ -231,18 +240,18 @@ entity "compliance_finding" as CF {
 }
 
 entity "secret_finding" as SF {
-  * id              : UUID <<PK>>
+  * id                    : UUID <<PK>>
   --
-  * tool_run_id     : UUID <<FK>>
-  * detector        : VARCHAR(120)
-  * rule_id         : VARCHAR(200)
-    description     : TEXT
-  * file_path       : TEXT
-  * start_line      : INTEGER
-    end_line        : INTEGER
-    fingerprint     : CHAR(64)
+  * tool_run_id           : UUID <<FK>>
+  * detector              : VARCHAR(120)
+  * rule_id               : VARCHAR(200)
+    description           : TEXT
+  * file_path             : TEXT
+  * start_line            : INTEGER
+    end_line              : INTEGER
+    fingerprint           : CHAR(64)
     fingerprint_algorithm : VARCHAR(120)
-  * status          : FindingStatus
+  * status                : FindingStatus
 }
 
 entity "artifact" as A {
@@ -259,35 +268,35 @@ entity "artifact" as A {
 }
 
 entity "fuzzing_result" as FR {
-  * id                      : UUID <<PK>>
+  * id                     : UUID <<PK>>
   --
-  * tool_run_id             : UUID <<FK>>
-  * harness_name            : VARCHAR(200)
-  * corpus_count            : INTEGER
-  * persistent_corpus_used  : BOOLEAN
-  * persistent_synced       : BOOLEAN
-  * execs_total             : BIGINT
-    execs_per_sec           : NUMERIC(12,2)
-    coverage_units          : INTEGER
-    peak_rss_mb             : INTEGER
-  * status                  : ExecutionStatus
+  * tool_run_id            : UUID <<FK>>
+  * harness_name           : VARCHAR(200)
+  * corpus_count           : INTEGER
+  * persistent_corpus_used : BOOLEAN
+  * persistent_synced      : BOOLEAN
+  * execs_total            : BIGINT
+    execs_per_sec          : NUMERIC(12,2)
+    coverage_units         : INTEGER
+    peak_rss_mb            : INTEGER
+  * status                 : ExecutionStatus
 }
 
 '------------------------------------------------------
-' RANGO 4 — Hijos de rango 3 (A, SASTF, FR) + CSE
+' COL 4 — Derivados de col 3
 '------------------------------------------------------
 
 entity "sast_finding_location" as SASTFL {
-  * id                 : UUID <<PK>>
+  * id           : UUID <<PK>>
   --
-  * finding_id         : UUID <<FK>>
-  * file_path          : TEXT
-  * start_line         : INTEGER
-    end_line           : INTEGER
-    start_column       : INTEGER
-    end_column         : INTEGER
-    function_name      : VARCHAR(200)
-    message            : TEXT
+  * finding_id   : UUID <<FK>>
+  * file_path    : TEXT
+  * start_line   : INTEGER
+    end_line     : INTEGER
+    start_column : INTEGER
+    end_column   : INTEGER
+    function_name: VARCHAR(200)
+    message      : TEXT
 }
 
 entity "component_source_evidence" as CSE {
@@ -304,18 +313,6 @@ entity "component_source_evidence" as CSE {
     raw_cpe              : TEXT
     evidence_path        : TEXT
   * confidence           : NUMERIC(5,2)
-}
-
-entity "fuzzing_crash" as FC {
-  * id                : UUID <<PK>>
-  --
-  * fuzzing_result_id : UUID <<FK>>
-    crash_artifact_id : UUID <<FK>>
-    signal            : VARCHAR(80)
-    sanitizer         : VARCHAR(120)
-  * crash_type        : VARCHAR(160)
-    stacktrace_hash   : CHAR(64)
-  * status            : FindingStatus
 }
 
 entity "firmware_analysis_result" as FAR {
@@ -346,96 +343,112 @@ entity "hardening_result" as HR {
   * passed         : BOOLEAN
 }
 
+entity "fuzzing_crash" as FC {
+  * id                : UUID <<PK>>
+  --
+  * fuzzing_result_id : UUID <<FK>>
+    crash_artifact_id : UUID <<FK>>
+    signal            : VARCHAR(80)
+    sanitizer         : VARCHAR(120)
+  * crash_type        : VARCHAR(160)
+    stacktrace_hash   : CHAR(64)
+  * status            : FindingStatus
+}
+
 '------------------------------------------------------
-' RANGO 5 — sca_finding (máximo padre en rango 4: CSE)
+' COL 5 — sca_finding (converge inventario + vulns)
 '------------------------------------------------------
 
 entity "sca_finding" as SCAF {
-  * id                   : UUID <<PK>>
+  * id                    : UUID <<PK>>
   --
-  * tool_run_id          : UUID <<FK>>
-  * product_component_id : UUID <<FK>>
-  * vulnerability_id     : UUID <<FK>>
-    source_evidence_id   : UUID <<FK>>
-  * match_type           : VARCHAR(120)
-  * reported_severity    : SeverityLevel
-  * detection_phase      : DetectionPhase
-  * product_impact       : BOOLEAN
-  * fix_available        : BOOLEAN
-    fix_versions         : TEXT
-    fingerprint          : CHAR(64)
+  * tool_run_id           : UUID <<FK>>
+  * product_component_id  : UUID <<FK>>
+  * vulnerability_id      : UUID <<FK>>
+    source_evidence_id    : UUID <<FK>>
+  * match_type            : VARCHAR(120)
+  * reported_severity     : SeverityLevel
+  * detection_phase       : DetectionPhase
+  * product_impact        : BOOLEAN
+  * fix_available         : BOOLEAN
+    fix_versions          : TEXT
+    fingerprint           : CHAR(64)
     fingerprint_algorithm : VARCHAR(120)
-  * status               : FindingStatus
-    evidence             : TEXT
+  * status                : FindingStatus
+    evidence              : TEXT
 }
 
 '======================================================
 ' RELACIONES  (crow's foot)
+'
+' [norank] solo en VB→AE y V→SCAF: evita que nodos-raíz
+' sean atraídos al interior del grafo por el motor de layout.
+' El resto usa ranking natural (max padre + 1), que ya coloca
+' cada entidad en la columna correcta.
 '======================================================
 
-' -- Rango 0 → 1 --
-P    ||--o{  AE    : ""
-P    ||--o{  MC    : ""
-P    ||--o{  FT    : ""
-P    ||--o{  SCMA  : ""
-VB   |o--o{  AE    : ""
+' — COL 0 → COL 1 —
+P    ||--o{             AE    : ""
+P    ||--o{             MC    : ""
+P    ||--o{             FT    : ""
+P    ||--o{             SCMA  : ""
+VB   |o-[norank]-o{     AE    : ""
 
-' -- Rango 1 → 2 --
-AE   ||--o{  TR    : ""
-AE   ||--o{  PC    : ""
+' — COL 1 → COL 2 —
+AE   ||--o{             TR    : ""
+AE   ||--o{             PC    : ""
 
-' -- Rango 2 → 3 --
-TR   ||--o{  SASTF : ""
-TR   ||--o{  CF    : ""
-TR   ||--o{  SF    : ""
-TR   ||--o{  A     : ""
-TR   ||--o{  FR    : ""
+' — COL 2 → COL 3 —
+TR   ||--o{             SASTF : ""
+TR   ||--o{             CF    : ""
+TR   ||--o{             SF    : ""
+TR   ||--o{             A     : ""
+TR   ||--o{             FR    : ""
 
-' -- Rango 3 → 4 --
-SASTF||--|{  SASTFL: ""
-PC   ||--|{  CSE   : ""
-TR   |o--o{  CSE   : ""
-A    |o--o{  CSE   : ""
-FR   ||--o{  FC    : ""
-A    |o--o{  FC    : ""
-TR   ||--o{  FAR   : ""
-A    ||--o{  FAR   : ""
-TR   ||--o{  HR    : ""
-A    ||--o{  HR    : ""
+' — COL 3 → COL 4 —
+SASTF ||--|{             SASTFL: ""
+PC    ||--|{             CSE   : ""
+TR    |o--o{            CSE   : ""
+A     |o--o{            CSE   : ""
+A     ||--o{            FAR   : ""
+TR    |o--o{            FAR   : ""
+A     ||--o{            HR    : ""
+TR    |o--o{            HR    : ""
+FR    ||--o{            FC    : ""
+A     |o--o{            FC    : ""
 
-' -- Rango 4 → 5 --
-TR   ||--o{  SCAF  : ""
-PC   ||--o{  SCAF  : ""
-CSE  |o--o{  SCAF  : ""
-V    ||--o{  SCAF  : ""
+' — COL 4 → COL 5 —
+CSE   |o--o{            SCAF  : ""
+PC    ||--o{            SCAF  : ""
+TR    |o--o{            SCAF  : ""
+V     ||-[norank]-o{    SCAF  : ""
 
 '======================================================
-' ANCLAJES (top to bottom)
-' -[hidden]right- = mismo rango, más a la derecha
-' -[hidden]down-  = fuerza al siguiente rango
+' ORDEN VERTICAL DENTRO DE CADA COLUMNA  (hidden down)
 '======================================================
 
-' Rango 0: P (izq) | VB (izq-centro) — V flota a la dcha naturalmente junto a SCAF
-P   -[hidden]right- VB
+' Col 0  (P arriba; V abajo, cerca de SCAF en col 5)
+P      -[hidden]down- VB
+VB     -[hidden]down- V
 
-' Rango 1: AE | MC | FT | SCMA
-AE  -[hidden]right- MC
-MC  -[hidden]right- FT
-FT  -[hidden]right- SCMA
+' Col 1
+AE     -[hidden]down- MC
+MC     -[hidden]down- FT
+FT     -[hidden]down- SCMA
 
-' Rango 2: TR (izq) | PC (dcha)
-TR  -[hidden]right- PC
+' Col 2
+TR     -[hidden]down- PC
 
-' Rango 3 (izq → dcha): SASTF | CF | SF | A | FR
-SASTF -[hidden]right- CF
-CF    -[hidden]right- SF
-SF    -[hidden]right- A
-A     -[hidden]right- FR
+' Col 3  (SASTF arriba ↔ SASTFL; FR abajo ↔ FC; A al centro-der ↔ FAR/HR/CSE)
+SASTF  -[hidden]down- CF
+CF     -[hidden]down- SF
+SF     -[hidden]down- A
+A      -[hidden]down- FR
 
-' Rango 4 (izq → dcha): SASTFL | FC | FAR | HR | CSE
-SASTFL -[hidden]right- FC
-FC     -[hidden]right- FAR
-FAR    -[hidden]right- HR
-HR     -[hidden]right- CSE
+' Col 4  (SASTFL arriba ↔ SASTF; FC abajo ↔ FR; FAR/HR/CSE centro ↔ A)
+SASTFL -[hidden]down- CSE
+CSE    -[hidden]down- FAR
+FAR    -[hidden]down- HR
+HR     -[hidden]down- FC
 
 @enduml

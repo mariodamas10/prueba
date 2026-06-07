@@ -12,7 +12,6 @@ def _settings() -> Settings:
     return Settings(
         jenkins_base_url="http://localhost:8080",
         jenkins_username="jenkins-user",
-        jenkins_api_token="jenkins-token",
         jenkins_job_general="mosquitto-devsecops-local",
         jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
     )
@@ -157,7 +156,7 @@ class _FakeDbSession:
         return None
 
 
-def test_jenkins_completed_event_endpoint_publishes_pipeline_notification() -> None:
+def test_jenkins_completed_event_endpoint_fails_closed_without_token() -> None:
     app.dependency_overrides[get_db] = lambda: _FakeDbSession()
     app.dependency_overrides[get_settings] = _settings
     try:
@@ -176,40 +175,19 @@ def test_jenkins_completed_event_endpoint_publishes_pipeline_notification() -> N
     finally:
         app.dependency_overrides.clear()
 
-    assert response.status_code == 200
-    assert response.json()[0] == {
-        "id": "pipeline:mosquitto-devsecops-local:12:SUCCESS",
-        "source": "pipeline",
-        "kind": "pipeline_finished",
-        "tone": "ok",
-        "title": "Job de Jenkins finalizado",
-        "message": "mosquitto-devsecops-local #12: SUCCESS",
-        "created_at": response.json()[0]["created_at"],
-        "project_id": None,
-        "execution_id": None,
-        "trigger_type": "jenkins",
-        "severity": None,
-        "route": None,
-        "url": "http://localhost:8080/job/mosquitto-devsecops-local/12/",
-        "counts": {},
-        "cves": [],
-        "payload": {
-            "job_key": "general",
-            "jenkins_job_name": "mosquitto-devsecops-local",
-            "build_number": 12,
-            "result": "SUCCESS",
-            "duration_seconds": None,
-        },
-    }
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Jenkins webhook authentication is not configured."
 
 
-def test_jenkins_completed_event_endpoint_accepts_configured_bearer_token() -> None:
+def test_jenkins_completed_event_endpoint_accepts_configured_bearer_token(tmp_path) -> None:
+    webhook_token_file = tmp_path / "webhook-token"
+    webhook_token_file.write_text("secret-token\n", encoding="utf-8")
+
     def settings_with_webhook_token() -> Settings:
         return Settings(
             jenkins_base_url="http://localhost:8080",
             jenkins_username="jenkins-user",
-            jenkins_api_token="jenkins-token",
-            jenkins_webhook_token="secret-token",
+            jenkins_webhook_token_file=webhook_token_file,
             jenkins_job_general="mosquitto-devsecops-local",
             jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
         )
@@ -235,13 +213,15 @@ def test_jenkins_completed_event_endpoint_accepts_configured_bearer_token() -> N
     assert response.json()[0]["id"] == "pipeline:mosquitto-devsecops-local:12:SUCCESS"
 
 
-def test_jenkins_completed_event_endpoint_trims_bearer_token_whitespace() -> None:
+def test_jenkins_completed_event_endpoint_trims_bearer_token_whitespace(tmp_path) -> None:
+    webhook_token_file = tmp_path / "webhook-token"
+    webhook_token_file.write_text(" secret-token \n", encoding="utf-8")
+
     def settings_with_webhook_token() -> Settings:
         return Settings(
             jenkins_base_url="http://localhost:8080",
             jenkins_username="jenkins-user",
-            jenkins_api_token="jenkins-token",
-            jenkins_webhook_token=" secret-token \n",
+            jenkins_webhook_token_file=webhook_token_file,
             jenkins_job_general="mosquitto-devsecops-local",
             jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
         )
@@ -266,13 +246,15 @@ def test_jenkins_completed_event_endpoint_trims_bearer_token_whitespace() -> Non
     assert response.status_code == 200
 
 
-def test_jenkins_completed_event_endpoint_rejects_invalid_bearer_token() -> None:
+def test_jenkins_completed_event_endpoint_rejects_invalid_bearer_token(tmp_path) -> None:
+    webhook_token_file = tmp_path / "webhook-token"
+    webhook_token_file.write_text("secret-token\n", encoding="utf-8")
+
     def settings_with_webhook_token() -> Settings:
         return Settings(
             jenkins_base_url="http://localhost:8080",
             jenkins_username="jenkins-user",
-            jenkins_api_token="jenkins-token",
-            jenkins_webhook_token="secret-token",
+            jenkins_webhook_token_file=webhook_token_file,
             jenkins_job_general="mosquitto-devsecops-local",
             jenkins_job_monitoring="mosquitto-vulnerability-monitoring",
         )

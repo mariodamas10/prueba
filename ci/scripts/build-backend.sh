@@ -8,12 +8,14 @@ set -euo pipefail
 REGISTRY="${REGISTRY:-registry.internal:5000}"
 TAG="${BUILD_NUMBER:-local}"
 IMAGE="${REGISTRY}/cipherbit-backend:${TAG}"
+PYTHON_IMAGE="${PYTHON_IMAGE:-${REGISTRY}/python:3.11-slim}"
 
 echo "[backend] Building ${IMAGE}"
 docker build \
   --network=host \
+  --build-arg PYTHON_IMAGE="${PYTHON_IMAGE}" \
   --build-arg PIP_INDEX_URL="${PIP_INDEX_URL:-http://pypi.internal/simple/}" \
-  --build-arg PIP_TRUSTED_HOST="pypi.internal" \
+  --build-arg PIP_TRUSTED_HOST="${PIP_TRUSTED_HOST:-pypi.internal}" \
   -t "${IMAGE}" \
   backend/
 

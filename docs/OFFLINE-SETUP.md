@@ -58,8 +58,8 @@ docker load -i /transfer/images/node-20-alpine.tar
 docker load -i /transfer/images/nginx-alpine.tar
 
 # Tag and push to internal registry
-docker tag python:3.12-slim registry.internal:5000/python:3.12-slim
-docker push registry.internal:5000/python:3.12-slim
+docker tag python:3.11-slim registry.internal:5000/python:3.11-slim
+docker push registry.internal:5000/python:3.11-slim
 # ... repeat for other images
 ```
 

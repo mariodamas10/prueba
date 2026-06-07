@@ -1,8 +1,4 @@
-# Pre-resolved, pinned dependency list for the ingestor service.
-# Generated with: pip-compile --generate-hashes pyproject.toml
-# DO NOT edit version ranges here – update pyproject.toml and re-run pip-compile on a networked machine,
-# then copy this file into the repo for air-gapped builds.
-
-# TODO: populate with actual pinned + hashed requirements, e.g.:
-# requests==2.31.0 \
-#     --hash=sha256:942c5a758f98d790eaed1a29cb6eefc7ffb0d1cf7af05c3d2791656dbd6ad1e1
+# Runtime PostgreSQL driver. Both packages are pinned because psycopg uses the
+# binary distribution as an implementation dependency.
+psycopg==3.2.3
+psycopg-binary==3.2.3

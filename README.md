@@ -29,11 +29,11 @@ cipherbit/
 
 ## Getting started (air-gapped server)
 
-```bash
-# 1. Verify all artifacts are pre-loaded
-bash scripts/verify-offline.sh
+El despliegue Compose actual de la interfaz de visualizacion incluye
+`frontend`, `backend` y `postgres`. Consulta [infra/README.md](infra/README.md)
+para preparar secretos, construir las imagenes y arrancar los servicios.
 
-# 2. Start all services
+```bash
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.offline.yml up
 ```

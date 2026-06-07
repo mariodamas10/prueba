@@ -8,10 +8,14 @@ set -euo pipefail
 REGISTRY="${REGISTRY:-registry.internal:5000}"
 TAG="${BUILD_NUMBER:-local}"
 IMAGE="${REGISTRY}/cipherbit-frontend:${TAG}"
+NODE_IMAGE="${NODE_IMAGE:-${REGISTRY}/node:20-alpine}"
+NGINX_IMAGE="${NGINX_IMAGE:-${REGISTRY}/nginx:alpine}"
 
 echo "[frontend] Building ${IMAGE}"
 docker build \
   --network=host \
+  --build-arg NODE_IMAGE="${NODE_IMAGE}" \
+  --build-arg NGINX_IMAGE="${NGINX_IMAGE}" \
   --build-arg NPM_REGISTRY="${NPM_REGISTRY:-http://npm.internal/}" \
   -t "${IMAGE}" \
   frontend/

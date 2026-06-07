@@ -27,9 +27,10 @@ echo "=== CipherBit offline pre-flight check ==="
 echo ""
 
 echo "-- Docker images in internal registry --"
-check "python:3.12-slim"  "docker manifest inspect ${REGISTRY}/python:3.12-slim"
+check "python:3.11-slim"  "docker manifest inspect ${REGISTRY}/python:3.11-slim"
 check "node:20-alpine"    "docker manifest inspect ${REGISTRY}/node:20-alpine"
 check "nginx:alpine"      "docker manifest inspect ${REGISTRY}/nginx:alpine"
+check "postgres:16-alpine" "docker manifest inspect ${REGISTRY}/postgres:16-alpine"
 
 echo ""
 echo "-- Internal PyPI mirror reachable --"

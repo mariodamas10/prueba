@@ -9,9 +9,10 @@ OUTPUT_DIR="${1:-/tmp/cipherbit-images}"
 mkdir -p "${OUTPUT_DIR}"
 
 IMAGES=(
-  "python:3.12-slim"
+  "python:3.11-slim"
   "node:20-alpine"
   "nginx:alpine"
+  "postgres:16-alpine"
 )
 
 for IMAGE in "${IMAGES[@]}"; do

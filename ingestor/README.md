@@ -29,7 +29,11 @@ ingestor/
 ```bash
 python -m ingestor.cli \
   --results-dir local-results/results-real \
-  --dsn "postgresql://user:password@localhost:5432/cipherbit" \
+  --db-host postgres \
+  --db-port 5432 \
+  --db-name cipherbit \
+  --db-user cipherbit_ingestor \
+  --db-password-file /run/secrets/ingestor_db_password \
   --project-name "mosquitto-proyecto-base" \
   --repo-url "local-gitlab/mosquitto-proyecto-base" \
   --branch "exp/mosquitto-v2.0.18-lab" \
@@ -39,6 +43,10 @@ python -m ingestor.cli \
   --execution-type "ci_pipeline" \
   --trigger-type "manual"
 ```
+
+La CLI no acepta DSN ni contrasenas directas. En Jenkins se ejecuta mediante
+`scripts/run-devsecops-ingest-container.sh`, que monta artefactos en solo
+lectura y concede escritura unicamente a los metadatos de la ejecucion.
 
 Dry-run mode parses and prints a summary without touching PostgreSQL:
 
