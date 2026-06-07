@@ -21,14 +21,22 @@ lo conecta a la red exclusiva `cipherbit_ingestion` y lo elimina al finalizar.
    - `infra/secrets/jenkins_webhook_token.txt`
    - `infra/secrets/gitlab_access_token.txt`
 
-3. Restringe los ficheros al administrador del despliegue:
+3. Instala soporte ACL y prepara permisos para los usuarios no-root de los
+   contenedores:
 
    ```bash
-   chmod 600 infra/secrets/*.txt
+   sudo apt-get install -y acl
+   cd infra
+   bash prepare-secret-permissions.sh
    ```
 
+   El script mantiene `0600` como permiso POSIX y añade lectura ACL solamente
+   al UID interno de PostgreSQL para las claves de inicializacion y al UID
+   `10001` del backend para sus cuatro secretos.
+
 Los secretos reales estan ignorados por Git. No reutilices una clave entre
-roles.
+roles. En Docker Compose local, los secretos basados en ficheros conservan los
+permisos del host; por eso este paso es obligatorio antes del primer arranque.
 
 El token GitLab debe ser tecnico y estar limitado al proyecto configurado. Debe
 poder leer el repositorio y crear o actualizar issues, sin permisos
@@ -100,6 +108,7 @@ descartables:
 cd infra
 docker compose down
 docker volume rm cipherbit_postgres_data
+bash prepare-secret-permissions.sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
