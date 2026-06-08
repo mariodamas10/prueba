@@ -75,6 +75,17 @@ class AiRecommendationService:
 
         source = evidence.content[: self.settings.ai_max_source_chars]
         source_sha256 = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        user_prompt = _build_user_prompt(
+            finding=finding,
+            location=location,
+            source=source,
+        )
+        commit_sha = evidence.commit_sha
+
+        # The model can take minutes on CPU. Do not retain a PostgreSQL
+        # transaction while waiting for an external inference service.
+        self.db.rollback()
+
         client = self.ollama_client or OllamaClient(
             base_url=self.settings.ollama_base_url or "",
             timeout_seconds=self.settings.ollama_request_timeout_seconds,
@@ -82,7 +93,7 @@ class AiRecommendationService:
         generation = client.generate(
             model=self.settings.ollama_model or "",
             system_prompt=SYSTEM_PROMPT,
-            user_prompt=_build_user_prompt(finding=finding, location=location, source=source),
+            user_prompt=user_prompt,
             keep_alive=self.settings.ollama_keep_alive,
             context_window=self.settings.ai_context_window,
             max_output_tokens=self.settings.ai_max_output_tokens,
@@ -93,7 +104,7 @@ class AiRecommendationService:
             model_name=self.settings.ollama_model or "",
             prompt_version=self.settings.ai_prompt_version,
             source_sha256=source_sha256,
-            commit_sha=evidence.commit_sha,
+            commit_sha=commit_sha,
             recommendation=generation.content,
             input_tokens=generation.input_tokens,
             output_tokens=generation.output_tokens,

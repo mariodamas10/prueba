@@ -4,6 +4,9 @@ from app.integrations.ollama import OllamaClient
 
 
 class _Response:
+    def __init__(self, wrapper: str = "plain") -> None:
+        self.wrapper = wrapper
+
     def __enter__(self):
         return self
 
@@ -20,9 +23,14 @@ class _Response:
             "verification_steps": ["Añadir una prueba con entrada nula."],
             "confidence": "medium",
         }
+        serialized = json.dumps(content)
+        if self.wrapper == "language-line":
+            serialized = f"json\n{serialized}"
+        elif self.wrapper == "code-fence":
+            serialized = f"```json\n{serialized}\n```"
         return json.dumps(
             {
-                "message": {"content": json.dumps(content)},
+                "message": {"content": serialized},
                 "prompt_eval_count": 120,
                 "eval_count": 80,
                 "total_duration": 2_500_000_000,
@@ -46,3 +54,23 @@ def test_ollama_client_validates_structured_output(monkeypatch) -> None:
     assert result.input_tokens == 120
     assert result.output_tokens == 80
     assert result.total_duration_ms == 2500
+
+
+def test_ollama_client_accepts_common_json_wrappers(monkeypatch) -> None:
+    responses = iter([_Response("language-line"), _Response("code-fence")])
+    monkeypatch.setattr(
+        "app.integrations.ollama.request.urlopen",
+        lambda *_args, **_kwargs: next(responses),
+    )
+    client = OllamaClient(base_url="http://ollama:11434", timeout_seconds=5)
+
+    for _ in range(2):
+        result = client.generate(
+            model="qwen2.5-coder:3b",
+            system_prompt="system",
+            user_prompt="user",
+            keep_alive="2m",
+            context_window=4096,
+            max_output_tokens=700,
+        )
+        assert result.content.confidence == "medium"

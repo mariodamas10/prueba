@@ -68,7 +68,9 @@ class OllamaClient:
 
         try:
             raw_content = response_payload["message"]["content"]
-            content = AiMitigationContent.model_validate_json(raw_content)
+            content = AiMitigationContent.model_validate_json(
+                _normalize_structured_content(raw_content)
+            )
         except (KeyError, TypeError, ValueError) as exc:
             raise OllamaError("Ollama returned an invalid structured response") from exc
 
@@ -83,3 +85,26 @@ class OllamaClient:
 
 def _optional_int(value: object) -> int | None:
     return value if isinstance(value, int) else None
+
+
+def _normalize_structured_content(value: object) -> str:
+    """Accept strict JSON plus the harmless wrappers commonly emitted by LLMs."""
+    if not isinstance(value, str):
+        raise TypeError("Ollama message content must be a string")
+
+    content = value.strip()
+    if content.startswith("```"):
+        first_line, separator, remainder = content.partition("\n")
+        if not separator or first_line.lower() not in {"```", "```json"}:
+            raise ValueError("Unsupported structured response wrapper")
+        if not remainder.endswith("```"):
+            raise ValueError("Unclosed structured response wrapper")
+        content = remainder[:-3].strip()
+    else:
+        first_line, separator, remainder = content.partition("\n")
+        if separator and first_line.strip().lower() == "json":
+            content = remainder.strip()
+
+    if not content.startswith("{") or not content.endswith("}"):
+        raise ValueError("Structured response is not a JSON object")
+    return content
