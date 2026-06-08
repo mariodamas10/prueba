@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from urllib import error, request
+
+from app.schemas.ai import AiMitigationContent
+
+
+class OllamaError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class OllamaGeneration:
+    content: AiMitigationContent
+    input_tokens: int | None
+    output_tokens: int | None
+    total_duration_ms: int | None
+
+
+class OllamaClient:
+    def __init__(self, *, base_url: str, timeout_seconds: float) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout_seconds = timeout_seconds
+
+    def generate(
+        self,
+        *,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        keep_alive: str,
+        context_window: int,
+        max_output_tokens: int,
+    ) -> OllamaGeneration:
+        output_schema = AiMitigationContent.model_json_schema()
+        payload = {
+            "model": model,
+            "stream": False,
+            "think": False,
+            "keep_alive": keep_alive,
+            "format": output_schema,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {
+                "temperature": 0,
+                "num_ctx": context_window,
+                "num_predict": max_output_tokens,
+            },
+        }
+        api_request = request.Request(
+            f"{self.base_url}/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with request.urlopen(api_request, timeout=self.timeout_seconds) as response:
+                response_payload = json.loads(response.read().decode("utf-8"))
+        except error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+            raise OllamaError(f"Ollama returned HTTP {exc.code}: {detail}") from exc
+        except (error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise OllamaError(f"Ollama request failed: {exc}") from exc
+
+        try:
+            raw_content = response_payload["message"]["content"]
+            content = AiMitigationContent.model_validate_json(raw_content)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise OllamaError("Ollama returned an invalid structured response") from exc
+
+        duration_ns = response_payload.get("total_duration")
+        return OllamaGeneration(
+            content=content,
+            input_tokens=_optional_int(response_payload.get("prompt_eval_count")),
+            output_tokens=_optional_int(response_payload.get("eval_count")),
+            total_duration_ms=int(duration_ns / 1_000_000) if isinstance(duration_ns, int) else None,
+        )
+
+
+def _optional_int(value: object) -> int | None:
+    return value if isinstance(value, int) else None

@@ -87,3 +87,19 @@ def test_settings_accept_complete_gitlab_configuration(tmp_path) -> None:
 
     assert settings.gitlab_enabled is True
     assert settings.gitlab_access_token_value == "token"
+
+
+def test_settings_require_ollama_configuration_when_ai_is_enabled() -> None:
+    with pytest.raises(ValueError, match="OLLAMA_BASE_URL"):
+        Settings(ai_enabled=True, ollama_model="qwen2.5-coder:3b")
+
+
+def test_settings_accept_local_ollama_configuration() -> None:
+    settings = Settings(
+        ai_enabled=True,
+        ollama_base_url="http://ollama:11434",
+        ollama_model="qwen2.5-coder:3b",
+    )
+
+    assert settings.ai_enabled is True
+    assert settings.ollama_model == "qwen2.5-coder:3b"

@@ -54,6 +54,31 @@ export interface SastSourceEvidenceRead {
   reason: string | null;
 }
 
+export interface AiMitigationContent {
+  problem_summary: string;
+  security_impact: string;
+  mitigation_steps: string[];
+  secure_example: string | null;
+  assumptions: string[];
+  verification_steps: string[];
+  confidence: "low" | "medium" | "high";
+}
+
+export interface AiRecommendationRead {
+  id: UUID;
+  finding_id: UUID;
+  location_id: UUID;
+  model_name: string;
+  prompt_version: string;
+  source_sha256: string;
+  commit_sha: string | null;
+  recommendation: AiMitigationContent;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  total_duration_ms: number | null;
+  created_at: string;
+}
+
 export interface SastFindingHistoryItem {
   finding_id: UUID;
   execution_id: UUID;

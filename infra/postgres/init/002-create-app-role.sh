@@ -46,6 +46,8 @@ GRANT INSERT, UPDATE, DELETE ON
     security_control_manual_assessment
 TO :"backend_user";
 
+GRANT INSERT ON ai_recommendation TO :"backend_user";
+
 GRANT INSERT, UPDATE ON
     project,
     vulnerability_bundle,

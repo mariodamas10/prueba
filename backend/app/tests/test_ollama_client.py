@@ -1,0 +1,48 @@
+import json
+
+from app.integrations.ollama import OllamaClient
+
+
+class _Response:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return None
+
+    def read(self) -> bytes:
+        content = {
+            "problem_summary": "Se desreferencia un puntero potencialmente nulo.",
+            "security_impact": "Puede provocar una denegación de servicio.",
+            "mitigation_steps": ["Validar el puntero antes de utilizarlo."],
+            "secure_example": "if (ptr == NULL) { return ERROR; }",
+            "assumptions": ["El llamador admite propagar un error."],
+            "verification_steps": ["Añadir una prueba con entrada nula."],
+            "confidence": "medium",
+        }
+        return json.dumps(
+            {
+                "message": {"content": json.dumps(content)},
+                "prompt_eval_count": 120,
+                "eval_count": 80,
+                "total_duration": 2_500_000_000,
+            }
+        ).encode()
+
+
+def test_ollama_client_validates_structured_output(monkeypatch) -> None:
+    monkeypatch.setattr("app.integrations.ollama.request.urlopen", lambda *_args, **_kwargs: _Response())
+
+    result = OllamaClient(base_url="http://ollama:11434", timeout_seconds=5).generate(
+        model="qwen2.5-coder:3b",
+        system_prompt="system",
+        user_prompt="user",
+        keep_alive="2m",
+        context_window=4096,
+        max_output_tokens=700,
+    )
+
+    assert result.content.confidence == "medium"
+    assert result.input_tokens == 120
+    assert result.output_tokens == 80
+    assert result.total_duration_ms == 2500

@@ -62,6 +62,7 @@ import type {
   SecretFindingHistoryItem,
   SecretFindingRead,
   SecretSummary,
+  AiRecommendationRead,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -253,6 +254,29 @@ export function getSastSourceEvidence(
 ): Promise<SastSourceEvidenceRead> {
   return apiGet<SastSourceEvidenceRead>(
     `/executions/findings/sast/${findingId}/locations/${locationId}/source-evidence`,
+    { signal: options.signal },
+  );
+}
+
+export function getSastAiRecommendation(
+  findingId: string,
+  locationId: string,
+  options: RequestOptions = {},
+): Promise<AiRecommendationRead> {
+  return apiGet<AiRecommendationRead>(
+    `/executions/findings/sast/${findingId}/locations/${locationId}/ai-recommendation`,
+    { signal: options.signal },
+  );
+}
+
+export function generateSastAiRecommendation(
+  findingId: string,
+  locationId: string,
+  options: RequestOptions = {},
+): Promise<AiRecommendationRead> {
+  return apiPost<AiRecommendationRead>(
+    `/executions/findings/sast/${findingId}/locations/${locationId}/ai-recommendation`,
+    {},
     { signal: options.signal },
   );
 }

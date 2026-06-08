@@ -18,7 +18,7 @@
 '   COL 2  tool_run · product_component
 '   COL 3  sast_finding · compliance_finding · secret_finding · artifact · fuzzing_result
 '   COL 4  sast_finding_location · component_source_evidence · firmware · hardening · fuzzing_crash
-'   COL 5  sca_finding
+'   COL 5  sca_finding · ai_recommendation
 '======================================================
 
 left to right direction
@@ -378,6 +378,22 @@ entity "sca_finding" as SCAF {
     evidence              : TEXT
 }
 
+entity "ai_recommendation" as AIR {
+  * id                : UUID <<PK>>
+  --
+  * finding_id        : UUID <<FK>>
+  * location_id       : UUID <<FK>>
+  * model_name        : VARCHAR(200)
+  * prompt_version    : VARCHAR(80)
+  * source_sha256     : CHAR(64)
+    commit_sha        : VARCHAR(64)
+  * recommendation    : JSONB
+    input_tokens      : INTEGER
+    output_tokens     : INTEGER
+    total_duration_ms : BIGINT
+  * created_at        : TIMESTAMP
+}
+
 '======================================================
 ' RELACIONES  (crow's foot)
 '
@@ -422,6 +438,8 @@ CSE   |o--o{            SCAF  : ""
 PC    ||--o{            SCAF  : ""
 TR    |o--o{            SCAF  : ""
 V     ||-[norank]-o{    SCAF  : ""
+SASTFL||--o{             AIR   : ""
+SASTF ||-[norank]-o{     AIR   : ""
 
 '======================================================
 ' ORDEN VERTICAL DENTRO DE CADA COLUMNA  (hidden down)
@@ -450,5 +468,8 @@ SASTFL -[hidden]down- CSE
 CSE    -[hidden]down- FAR
 FAR    -[hidden]down- HR
 HR     -[hidden]down- FC
+
+' Col 5
+SCAF   -[hidden]down- AIR
 
 @enduml

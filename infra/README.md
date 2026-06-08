@@ -9,6 +9,10 @@ La plataforma permanente contiene tres servicios:
 El ingestor no es un servicio permanente. Jenkins crea un contenedor efimero,
 lo conecta a la red exclusiva `cipherbit_ingestion` y lo elimina al finalizar.
 
+La IA local es opcional. Al incluir `docker-compose.ai.yml`, se añade Ollama
+en una red interna exclusiva con el backend. Ollama no publica puertos, no
+recibe secretos y no monta el repositorio ni los artefactos.
+
 ## Preparacion
 
 1. Copia `infra/.env.example` a `infra/.env`.
@@ -76,6 +80,190 @@ docker compose ps
 
 La interfaz escucha por defecto en `127.0.0.1:3000`. El override de desarrollo
 habilita Swagger y recarga de codigo; no debe usarse en el host aislado.
+
+## Recomendaciones IA locales con Ollama
+
+La primera POC utiliza `qwen2.5-coder:3b`. El modelo de 7B puede evaluarse
+después para comparar calidad y latencia. No ejecutes inferencias mientras
+Jenkins, Coverity o EMBA estén consumiendo intensivamente la RAM del host.
+
+### 1. Configurar recursos
+
+En el equipo de pruebas, WSL2 debe disponer de al menos 16 GB. Comprueba:
+
+```bash
+free -h
+docker stats --no-stream
+```
+
+Configura en `infra/.env`:
+
+```env
+OLLAMA_IMAGE=ollama/ollama:latest
+OLLAMA_MODEL=qwen2.5-coder:3b
+OLLAMA_MEMORY_LIMIT=7g
+OLLAMA_CPUS=3.0
+```
+
+Tras descargar la imagen, sustituye `latest` por el digest mostrado por:
+
+```bash
+docker pull ollama/ollama:latest
+docker image inspect ollama/ollama:latest \
+  --format '{{index .RepoDigests 0}}'
+```
+
+### 2. Aplicar la migración
+
+Si PostgreSQL ya tiene datos, los scripts de inicialización no se repiten.
+Aplica una sola vez:
+
+```bash
+cd /opt/devsecops-lab/platform/devsecops_platform/infra
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/003-ai-recommendations.sql
+```
+
+Comprueba la tabla y sus privilegios:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dp ai_recommendation"'
+```
+
+### 3. Descargar el modelo
+
+El override `docker-compose.ai.dev.yml` añade temporalmente una red con salida
+solo para descargar imagen y modelo:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  -f docker-compose.ai.dev.yml \
+  pull ollama
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  -f docker-compose.ai.dev.yml \
+  up -d ollama
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  -f docker-compose.ai.dev.yml \
+  exec ollama sh -c 'ollama pull "$OLLAMA_MODEL"'
+```
+
+### 4. Arrancar la plataforma con IA aislada
+
+Recrea sin el override de descarga. Ollama quedará únicamente en la red
+interna `cipherbit_ai`:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  up -d --build --force-recreate backend ollama frontend
+```
+
+Verifica modelo y conectividad desde el backend:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  exec backend python -m app.verify_ollama
+```
+
+Comprueba que Ollama no publica puertos:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  ps
+
+docker port cipherbit-ollama-1
+```
+
+La segunda orden no debe mostrar ningún puerto.
+
+### 5. Flujo de generación
+
+Desde el detalle de un hallazgo SAST abre `Recomendación IA` y pulsa
+`Generar recomendación`. El backend recupera desde GitLab solo el fragmento
+del commit analizado, calcula su SHA-256 y lo envía a Ollama. PostgreSQL guarda
+la salida estructurada, modelo, versión del prompt, hash, commit, tokens y
+duración. El código fuente y el prompt completo no se almacenan ni se escriben
+en logs.
+
+### 6. Transportar modelos al host aislado
+
+En desarrollo, exporta el volumen y calcula su hash:
+
+```bash
+docker run --rm \
+  -v cipherbit_ollama_models:/models:ro \
+  -v "$PWD":/backup \
+  python:3.11-slim \
+  tar -C /models -czf /backup/ollama-models.tgz .
+
+sha256sum ollama-models.tgz > ollama-models.tgz.sha256
+```
+
+En el host aislado, después de verificar el hash:
+
+```bash
+sha256sum -c ollama-models.tgz.sha256
+docker volume create cipherbit_ollama_models
+
+docker run --rm \
+  -v cipherbit_ollama_models:/models \
+  -v "$PWD":/backup:ro \
+  python:3.11-slim \
+  tar -C /models -xzf /backup/ollama-models.tgz
+```
+
+Arranca usando base, IA y offline:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.ai.yml \
+  -f docker-compose.offline.yml \
+  -f docker-compose.ai.offline.yml \
+  up -d
+```
+
+En el host aislado usa imágenes por digest. No incluyas
+`docker-compose.ai.dev.yml`, porque habilita la red temporal de descarga.
 
 ### Acceso local con pgAdmin
 

@@ -10,6 +10,7 @@ import type { FindingStatus, SastFindingRead } from "../../types/api";
 import { compactPath } from "../../utils/format";
 import { SastFindingEvidence } from "./SastFindingEvidence";
 import { SastFindingHistory } from "./SastFindingHistory";
+import { SastAiRecommendation } from "./SastAiRecommendation";
 import { formatLineRange, formatSastPrecision } from "./lib/sastSelectors";
 import styles from "./SastFindingDrawer.module.css";
 
@@ -19,7 +20,7 @@ interface SastFindingDrawerProps {
   onFindingUpdate: (finding: SastFindingRead) => void;
 }
 
-type SastFindingDrawerTab = "detail" | "evidence" | "history";
+type SastFindingDrawerTab = "detail" | "evidence" | "ai" | "history";
 
 export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<SastFindingDrawerTab>("detail");
@@ -60,6 +61,7 @@ export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFin
       tabs={[
         { id: "detail", label: "Detalle", count: finding.locations.length },
         { id: "evidence", label: "Evidencia" },
+        { id: "ai", label: "Recomendación IA" },
         { id: "history", label: "Historial" },
       ]}
       activeTab={activeTab}
@@ -82,6 +84,7 @@ export function SastFindingDrawer({ finding, onClose, onFindingUpdate }: SastFin
         />
       ) : null}
       {activeTab === "evidence" ? <SastFindingEvidence finding={finding} /> : null}
+      {activeTab === "ai" ? <SastAiRecommendation finding={finding} /> : null}
       {activeTab === "history" ? <SastFindingHistory finding={finding} /> : null}
     </Drawer>
   );

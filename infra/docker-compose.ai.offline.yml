@@ -1,0 +1,7 @@
+services:
+  ollama:
+    image: ${OLLAMA_IMAGE:?Set OLLAMA_IMAGE to the preloaded immutable image reference}
+    pull_policy: never
+
+x-cipherbit-ai-airgap:
+  ollama-model: ${OLLAMA_MODEL:?Set OLLAMA_MODEL to a model already present in ollama_models}

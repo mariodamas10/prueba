@@ -41,6 +41,8 @@ export type {
   PipelineRunStatusRead,
 } from "./pipeline";
 export type {
+  AiMitigationContent,
+  AiRecommendationRead,
   FindingStatus,
   SastFindingFilters,
   SastFindingHistoryItem,

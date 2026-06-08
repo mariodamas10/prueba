@@ -71,8 +71,40 @@ class Settings(BaseSettings):
         le=100,
         validation_alias="GITLAB_SOURCE_CONTEXT_LINES",
     )
+    ai_enabled: bool = Field(default=False, validation_alias="AI_ENABLED")
+    ollama_base_url: str | None = Field(default=None, validation_alias="OLLAMA_BASE_URL")
+    ollama_model: str | None = Field(default=None, validation_alias="OLLAMA_MODEL")
+    ollama_request_timeout_seconds: float = Field(
+        default=120.0,
+        gt=0,
+        le=600,
+        validation_alias="OLLAMA_REQUEST_TIMEOUT_SECONDS",
+    )
+    ollama_keep_alive: str = Field(default="2m", validation_alias="OLLAMA_KEEP_ALIVE")
+    ai_prompt_version: str = Field(
+        default="sast-cpp-v1",
+        validation_alias="AI_PROMPT_VERSION",
+    )
+    ai_max_source_chars: int = Field(
+        default=12000,
+        ge=1000,
+        le=50000,
+        validation_alias="AI_MAX_SOURCE_CHARS",
+    )
+    ai_max_output_tokens: int = Field(
+        default=700,
+        ge=100,
+        le=4000,
+        validation_alias="AI_MAX_OUTPUT_TOKENS",
+    )
+    ai_context_window: int = Field(
+        default=4096,
+        ge=2048,
+        le=32768,
+        validation_alias="AI_CONTEXT_WINDOW",
+    )
 
-    @field_validator("gitlab_base_url", "gitlab_project_id", mode="before")
+    @field_validator("gitlab_base_url", "gitlab_project_id", "ollama_base_url", "ollama_model", mode="before")
     @classmethod
     def normalize_optional_value(cls, value: str | None) -> str | None:
         if value is None:
@@ -82,26 +114,35 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_gitlab_configuration(self) -> "Settings":
-        if not self.gitlab_enabled:
-            return self
+        if self.gitlab_enabled:
+            missing = []
+            if not self.gitlab_base_url:
+                missing.append("GITLAB_BASE_URL")
+            if not self.gitlab_project_id:
+                missing.append("GITLAB_PROJECT_ID")
+            if self.gitlab_access_token_file is None:
+                missing.append("GITLAB_ACCESS_TOKEN_FILE")
+            if missing:
+                raise ValueError(
+                    "GitLab integration is enabled but required settings are missing: "
+                    + ", ".join(missing)
+                )
 
-        missing = []
-        if not self.gitlab_base_url:
-            missing.append("GITLAB_BASE_URL")
-        if not self.gitlab_project_id:
-            missing.append("GITLAB_PROJECT_ID")
-        if self.gitlab_access_token_file is None:
-            missing.append("GITLAB_ACCESS_TOKEN_FILE")
-        if missing:
-            raise ValueError(
-                "GitLab integration is enabled but required settings are missing: "
-                + ", ".join(missing)
-            )
-
-        if not self.gitlab_base_url.startswith(("https://", "http://")):
-            raise ValueError("GITLAB_BASE_URL must start with https:// or http://")
-        _read_secret(self.gitlab_access_token_file, "GITLAB_ACCESS_TOKEN_FILE")
+            if not self.gitlab_base_url.startswith(("https://", "http://")):
+                raise ValueError("GITLAB_BASE_URL must start with https:// or http://")
+            _read_secret(self.gitlab_access_token_file, "GITLAB_ACCESS_TOKEN_FILE")
+        self._validate_ai_configuration()
         return self
+
+    def _validate_ai_configuration(self) -> None:
+        if not self.ai_enabled:
+            return
+        if not self.ollama_base_url:
+            raise ValueError("OLLAMA_BASE_URL is required when AI_ENABLED=true")
+        if not self.ollama_model:
+            raise ValueError("OLLAMA_MODEL is required when AI_ENABLED=true")
+        if not self.ollama_base_url.startswith(("https://", "http://")):
+            raise ValueError("OLLAMA_BASE_URL must start with https:// or http://")
 
     @property
     def gitlab_issue_label_list(self) -> list[str]:

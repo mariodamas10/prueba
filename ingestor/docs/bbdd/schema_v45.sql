@@ -460,6 +460,26 @@ CREATE TABLE sast_finding_location (
     message        TEXT
 );
 
+-- ai_recommendation
+-- Recomendacion revisable generada por un modelo local. El codigo fuente no se
+-- persiste: source_sha256 permite verificar el contexto volatil recuperado.
+CREATE TABLE ai_recommendation (
+    id                  UUID PRIMARY KEY,
+    finding_id          UUID NOT NULL REFERENCES sast_finding(id) ON DELETE CASCADE,
+    location_id         UUID NOT NULL REFERENCES sast_finding_location(id) ON DELETE CASCADE,
+    model_name          VARCHAR(200) NOT NULL,
+    prompt_version      VARCHAR(80) NOT NULL,
+    source_sha256       CHAR(64) NOT NULL,
+    commit_sha          VARCHAR(64),
+    recommendation     JSONB NOT NULL,
+    input_tokens        INTEGER,
+    output_tokens       INTEGER,
+    total_duration_ms   BIGINT,
+    created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE ai_recommendation IS 'Salida revisable de IA local vinculada a un hallazgo SAST y al hash del fragmento de codigo utilizado.';
+
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
 
 -- ============================================================
@@ -668,6 +688,10 @@ CREATE INDEX idx_sastf_fingerprint ON sast_finding (fingerprint);
 
 -- sast_finding_location
 CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
+
+-- ai_recommendation
+CREATE INDEX idx_ai_recommendation_finding_created
+    ON ai_recommendation (finding_id, created_at DESC);
 
 -- finding_triage
 CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);
