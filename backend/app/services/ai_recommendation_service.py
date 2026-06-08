@@ -29,6 +29,8 @@ conditional when it depends on circumstances not demonstrated by the fragment, o
 insufficient_context when the available fragment cannot establish it.
 Explain the technical basis concisely in problem_summary and security_impact without
 repeating the same claim across fields.
+Always provide at least one concrete mitigation_steps item and at least one
+verification_steps item. Never return either of these arrays empty.
 Do not propose a function or API with different semantics as a drop-in replacement. If a
 mitigation can alter time zones, ownership, lifetime, error handling, concurrency, ABI, or
 observable behavior, explain that explicitly in functional_tradeoffs.

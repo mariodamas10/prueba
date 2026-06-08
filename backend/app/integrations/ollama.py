@@ -116,7 +116,7 @@ def _ollama_output_schema() -> dict:
 
 def _remove_generation_limits(value: object) -> None:
     if isinstance(value, dict):
-        for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+        for keyword in ("minLength", "maxLength", "maxItems"):
             value.pop(keyword, None)
         for child in value.values():
             _remove_generation_limits(child)

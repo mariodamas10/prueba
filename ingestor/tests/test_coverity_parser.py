@@ -108,3 +108,48 @@ def test_coverity_sast_parser_does_not_guess_source_root(tmp_path):
 
     findings = parse_coverity_sast(path)
     assert findings[0].locations[0].file_path == "builds/mosquitto/src/main.c"
+
+
+def test_coverity_sast_parser_strips_path_when_source_root_lacks_at_suffix(tmp_path):
+    """source_root without @N must still strip paths that Jenkins stamped with @N."""
+    payload = {
+        "issues": [
+            {
+                "checkerName": "NULL_RETURNS",
+                "checkerProperties": {"impact": "High"},
+                "mainEventFilePathname": "/var/lib/jenkins/workspace/mosquitto-devsecops-local@2/lib/X.c",
+                "mainEventLineNumber": 10,
+            }
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path, source_root="/var/lib/jenkins/workspace/mosquitto-devsecops-local/")
+    assert findings[0].locations[0].file_path == "lib/X.c"
+
+
+def test_coverity_sast_parser_infers_root_from_mixed_at_suffix_findings(tmp_path):
+    """When some findings have @N workspace suffix and others don't, root must still be inferred."""
+    payload = {
+        "issues": [
+            {
+                "checkerName": "NULL_RETURNS",
+                "checkerProperties": {"impact": "High"},
+                "mainEventFilePathname": "/var/lib/jenkins/workspace/mosquitto-devsecops-local@2/lib/X.c",
+                "mainEventLineNumber": 10,
+            },
+            {
+                "checkerName": "USE_AFTER_FREE",
+                "checkerProperties": {"impact": "High"},
+                "mainEventFilePathname": "/var/lib/jenkins/workspace/mosquitto-devsecops-local/src/main.c",
+                "mainEventLineNumber": 42,
+            },
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path)
+    assert findings[0].locations[0].file_path == "lib/X.c"
+    assert findings[1].locations[0].file_path == "src/main.c"

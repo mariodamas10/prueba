@@ -80,3 +80,4 @@ def test_system_prompt_requires_grounded_and_semantics_aware_analysis() -> None:
     assert "insufficient_context" in SYSTEM_PROMPT
     assert "different semantics as a drop-in replacement" in SYSTEM_PROMPT
     assert "functional_tradeoffs" in SYSTEM_PROMPT
+    assert "Never return either of these arrays empty" in SYSTEM_PROMPT

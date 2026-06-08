@@ -1,0 +1,1 @@
+{"issues": [{"checkerName": "CHECKED_RETURN", "checkerProperties": {"category": "Error handling issues", "cweCategory": "252", "impact": "Medium", "subcategoryShortDescription": "Unchecked return value from library"}, "mainEventFilePathname": "/workspace/project/src/main.c", "mainEventLineNumber": 7}]}

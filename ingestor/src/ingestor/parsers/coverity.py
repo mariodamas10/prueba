@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 _CWE_PATTERN = re.compile(r"\bCWE[-_/]?(\d+)\b", re.IGNORECASE)
 _JENKINS_WORKSPACE_PATTERN = re.compile(r"^(?P<root>/.*/workspace/[^/]+/).+")
+_JENKINS_AT_SUFFIX_RE = re.compile(r"@\d+(?=/)")
 
 
 def parse_coverity_sast(
@@ -315,8 +316,15 @@ def _function_name_from(source: dict[str, Any]) -> Optional[str]:
 def _normalize_source_path(value: str, source_root: str | None = None) -> str:
     cleaned = value.strip().strip("'\"").replace("\\", "/")
     normalized_source_root = _normalize_source_root(source_root)
-    if normalized_source_root and cleaned.startswith(normalized_source_root):
-        return cleaned[len(normalized_source_root) :]
+    if normalized_source_root:
+        if cleaned.startswith(normalized_source_root):
+            return cleaned[len(normalized_source_root):]
+        # Jenkins parallel builds stamp paths with @N (e.g. workspace/job@2/src).
+        # Normalize both sides and retry so a source_root without @N still strips.
+        base_cleaned = _JENKINS_AT_SUFFIX_RE.sub("", cleaned)
+        base_root = _JENKINS_AT_SUFFIX_RE.sub("", normalized_source_root)
+        if base_cleaned.startswith(base_root):
+            return base_cleaned[len(base_root):]
     return cleaned.lstrip("/")
 
 
@@ -338,6 +346,11 @@ def _infer_source_root(issues: list[dict[str, Any]]) -> str | None:
     }
     if len(roots) == 1:
         return roots.pop()
+    # Jenkins parallel builds produce sibling workspaces differing only by @N
+    # (e.g. job/ vs job@2/). Normalize and retry before giving up.
+    normalized = {_JENKINS_AT_SUFFIX_RE.sub("", r) for r in roots}
+    if len(normalized) == 1:
+        return normalized.pop()
     return None
 
 

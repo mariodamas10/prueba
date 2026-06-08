@@ -89,10 +89,15 @@ def test_ollama_client_accepts_common_json_wrappers(monkeypatch) -> None:
 
 
 def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
-    schema_text = json.dumps(_ollama_output_schema())
+    schema = _ollama_output_schema()
+    schema_text = json.dumps(schema)
 
-    for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+    for keyword in ("minLength", "maxLength", "maxItems"):
         assert f'"{keyword}"' not in schema_text
+    properties = schema["properties"]
+    assert properties["mitigation_steps"]["minItems"] == 1
+    assert properties["verification_steps"]["minItems"] == 1
+    assert "minItems" not in properties["functional_tradeoffs"]
     assert '"additionalProperties": false' in schema_text
     assert '"confidence"' in schema_text
     for field in ("risk_status", "functional_tradeoffs"):
