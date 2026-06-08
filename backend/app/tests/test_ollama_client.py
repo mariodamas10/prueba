@@ -17,7 +17,11 @@ class _Response:
         content = {
             "problem_summary": "Se desreferencia un puntero potencialmente nulo.",
             "security_impact": "Puede provocar una denegación de servicio.",
+            "risk_status": "conditional",
+            "evidence": ["El puntero se utiliza sin una comprobación previa visible."],
+            "preconditions": ["La ruta debe permitir que el puntero sea nulo."],
             "mitigation_steps": ["Validar el puntero antes de utilizarlo."],
+            "functional_tradeoffs": ["La función debe definir cómo propaga el error."],
             "secure_example": "if (ptr == NULL) { return ERROR; }",
             "assumptions": ["El llamador admite propagar un error."],
             "verification_steps": ["Añadir una prueba con entrada nula."],
@@ -51,6 +55,7 @@ def test_ollama_client_validates_structured_output(monkeypatch) -> None:
     )
 
     assert result.content.confidence == "medium"
+    assert result.content.risk_status == "conditional"
     assert result.input_tokens == 120
     assert result.output_tokens == 80
     assert result.total_duration_ms == 2500
@@ -83,3 +88,5 @@ def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
         assert f'"{keyword}"' not in schema_text
     assert '"additionalProperties": false' in schema_text
     assert '"confidence"' in schema_text
+    for field in ("risk_status", "evidence", "preconditions", "functional_tradeoffs"):
+        assert f'"{field}"' in schema_text

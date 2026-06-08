@@ -57,7 +57,11 @@ export interface SastSourceEvidenceRead {
 export interface AiMitigationContent {
   problem_summary: string;
   security_impact: string;
+  risk_status: "confirmed" | "conditional" | "insufficient_context";
+  evidence: string[];
+  preconditions: string[];
   mitigation_steps: string[];
+  functional_tradeoffs: string[];
   secure_example: string | null;
   assumptions: string[];
   verification_steps: string[];
@@ -69,12 +73,8 @@ export interface AiRecommendationRead {
   finding_id: UUID;
   location_id: UUID;
   model_name: string;
-  prompt_version: string;
-  source_sha256: string;
   commit_sha: string | null;
   recommendation: AiMitigationContent;
-  input_tokens: number | null;
-  output_tokens: number | null;
   total_duration_ms: number | null;
   created_at: string;
 }
