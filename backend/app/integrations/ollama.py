@@ -34,7 +34,7 @@ class OllamaClient:
         context_window: int,
         max_output_tokens: int,
     ) -> OllamaGeneration:
-        output_schema = AiMitigationContent.model_json_schema()
+        output_schema = _ollama_output_schema()
         payload = {
             "model": model,
             "stream": False,
@@ -85,6 +85,24 @@ class OllamaClient:
 
 def _optional_int(value: object) -> int | None:
     return value if isinstance(value, int) else None
+
+
+def _ollama_output_schema() -> dict:
+    """Build a grammar-friendly schema while Pydantic keeps final validation strict."""
+    schema = AiMitigationContent.model_json_schema()
+    _remove_generation_limits(schema)
+    return schema
+
+
+def _remove_generation_limits(value: object) -> None:
+    if isinstance(value, dict):
+        for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+            value.pop(keyword, None)
+        for child in value.values():
+            _remove_generation_limits(child)
+    elif isinstance(value, list):
+        for child in value:
+            _remove_generation_limits(child)
 
 
 def _normalize_structured_content(value: object) -> str:

@@ -12,6 +12,9 @@ lo conecta a la red exclusiva `cipherbit_ingestion` y lo elimina al finalizar.
 La IA local es opcional. Al incluir `docker-compose.ai.yml`, se añade Ollama
 en una red interna exclusiva con el backend. Ollama no publica puertos, no
 recibe secretos y no monta el repositorio ni los artefactos.
+`OLLAMA_NO_CLOUD=true` queda fijado en el Compose de IA para impedir consultas
+a servicios remotos y el uso de modelos cloud, tambien durante el desarrollo.
+Este control no se puede desactivar mediante `infra/.env`.
 
 ## Preparacion
 

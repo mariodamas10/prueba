@@ -1,6 +1,6 @@
 import json
 
-from app.integrations.ollama import OllamaClient
+from app.integrations.ollama import OllamaClient, _ollama_output_schema
 
 
 class _Response:
@@ -74,3 +74,12 @@ def test_ollama_client_accepts_common_json_wrappers(monkeypatch) -> None:
             max_output_tokens=700,
         )
         assert result.content.confidence == "medium"
+
+
+def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
+    schema_text = json.dumps(_ollama_output_schema())
+
+    for keyword in ("minLength", "maxLength", "minItems", "maxItems"):
+        assert f'"{keyword}"' not in schema_text
+    assert '"additionalProperties": false' in schema_text
+    assert '"confidence"' in schema_text
