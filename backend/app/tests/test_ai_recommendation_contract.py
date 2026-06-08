@@ -57,6 +57,23 @@ def test_public_recommendation_hides_internal_generation_metadata() -> None:
     assert "output_tokens" not in recommendation
 
 
+def test_recommendation_accepts_no_functional_tradeoffs() -> None:
+    recommendation = AiMitigationContent.model_validate(
+        {
+            "problem_summary": "El fragmento requiere una comprobación adicional.",
+            "security_impact": "El impacto depende del contexto de ejecución.",
+            "risk_status": "conditional",
+            "mitigation_steps": ["Comprobar el valor antes de utilizarlo."],
+            "secure_example": None,
+            "assumptions": [],
+            "verification_steps": ["Ejecutar una prueba con el valor límite."],
+            "confidence": "medium",
+        }
+    )
+
+    assert recommendation.functional_tradeoffs == []
+
+
 def test_system_prompt_requires_grounded_and_semantics_aware_analysis() -> None:
     assert "Do not invent attack classes" in SYSTEM_PROMPT
     assert "repeating the same claim across fields" in SYSTEM_PROMPT

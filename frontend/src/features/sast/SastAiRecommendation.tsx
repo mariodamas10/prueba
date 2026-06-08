@@ -136,15 +136,17 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
         />
       </div>
 
-      <section className={styles.aiTradeoffCard}>
-        <div className={styles.aiCardTitle}>
-          <Scale size={17} aria-hidden="true" />
-          <span>Revisar antes de aplicar</span>
-        </div>
-        <ul className={styles.aiBulletList}>
-          {recommendation.functional_tradeoffs.map((tradeoff) => <li key={tradeoff}>{tradeoff}</li>)}
-        </ul>
-      </section>
+      {recommendation.functional_tradeoffs.length ? (
+        <section className={styles.aiTradeoffCard}>
+          <div className={styles.aiCardTitle}>
+            <Scale size={17} aria-hidden="true" />
+            <span>Revisar antes de aplicar</span>
+          </div>
+          <ul className={styles.aiBulletList}>
+            {recommendation.functional_tradeoffs.map((tradeoff) => <li key={tradeoff}>{tradeoff}</li>)}
+          </ul>
+        </section>
+      ) : null}
 
       {recommendation.secure_example ? (
         <section className={styles.section}>

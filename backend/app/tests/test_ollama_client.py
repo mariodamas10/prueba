@@ -1,11 +1,19 @@
 import json
 
-from app.integrations.ollama import OllamaClient, _ollama_output_schema
+import pytest
+
+from app.integrations.ollama import OllamaClient, OllamaError, _ollama_output_schema
 
 
 class _Response:
-    def __init__(self, wrapper: str = "plain") -> None:
+    def __init__(
+        self,
+        wrapper: str = "plain",
+        *,
+        content_overrides: dict | None = None,
+    ) -> None:
         self.wrapper = wrapper
+        self.content_overrides = content_overrides or {}
 
     def __enter__(self):
         return self
@@ -25,6 +33,7 @@ class _Response:
             "verification_steps": ["Añadir una prueba con entrada nula."],
             "confidence": "medium",
         }
+        content.update(self.content_overrides)
         serialized = json.dumps(content)
         if self.wrapper == "language-line":
             serialized = f"json\n{serialized}"
@@ -90,3 +99,26 @@ def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
         assert f'"{field}"' in schema_text
     assert '"evidence"' not in schema_text
     assert '"preconditions"' not in schema_text
+
+
+def test_ollama_client_reports_contract_fields_without_response_content(
+    monkeypatch,
+) -> None:
+    response = _Response(content_overrides={"mitigation_steps": []})
+    monkeypatch.setattr(
+        "app.integrations.ollama.request.urlopen",
+        lambda *_args, **_kwargs: response,
+    )
+
+    with pytest.raises(
+        OllamaError,
+        match=r"mitigation_steps \(too_short\)",
+    ):
+        OllamaClient(base_url="http://ollama:11434", timeout_seconds=5).generate(
+            model="qwen2.5-coder:3b",
+            system_prompt="system",
+            user_prompt="sensitive source content",
+            keep_alive="2m",
+            context_window=4096,
+            max_output_tokens=700,
+        )

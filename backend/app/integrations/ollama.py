@@ -4,6 +4,8 @@ import json
 from dataclasses import dataclass
 from urllib import error, request
 
+from pydantic import ValidationError
+
 from app.schemas.ai import AiMitigationContent
 
 
@@ -71,6 +73,14 @@ class OllamaClient:
             content = AiMitigationContent.model_validate_json(
                 _normalize_structured_content(raw_content)
             )
+        except ValidationError as exc:
+            issues = ", ".join(
+                f"{'.'.join(str(part) for part in issue['loc'])} ({issue['type']})"
+                for issue in exc.errors(include_url=False)
+            )
+            raise OllamaError(
+                f"Ollama response failed contract validation: {issues}"
+            ) from exc
         except (KeyError, TypeError, ValueError) as exc:
             raise OllamaError("Ollama returned an invalid structured response") from exc
 

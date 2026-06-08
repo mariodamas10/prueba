@@ -12,7 +12,7 @@ class AiMitigationContent(BaseModel):
     security_impact: str = Field(min_length=1, max_length=2000)
     risk_status: Literal["confirmed", "conditional", "insufficient_context"]
     mitigation_steps: list[str] = Field(min_length=1, max_length=8)
-    functional_tradeoffs: list[str] = Field(min_length=1, max_length=8)
+    functional_tradeoffs: list[str] = Field(default_factory=list, max_length=8)
     secure_example: str | None = Field(default=None, max_length=6000)
     assumptions: list[str] = Field(default_factory=list, max_length=8)
     verification_steps: list[str] = Field(min_length=1, max_length=8)
