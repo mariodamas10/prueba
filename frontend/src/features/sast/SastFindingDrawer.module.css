@@ -140,6 +140,188 @@
   color: var(--fg-2);
 }
 
+.aiRiskCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+.aiRiskConfirmed {
+  border-left-color: var(--sev-critical);
+}
+
+.aiRiskConditional {
+  border-left-color: var(--sev-high);
+}
+
+.aiRiskUnknown {
+  border-left-color: var(--fg-muted);
+}
+
+.aiRiskHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.aiRiskHeader h3 {
+  margin: 2px 0 0;
+  color: var(--fg);
+  font-size: 16px;
+}
+
+.aiRiskIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .1);
+  border: 1px solid rgba(118, 170, 255, .2);
+  border-radius: 50%;
+}
+
+.aiConfidence {
+  padding: 4px 8px;
+  color: var(--fg-2);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.aiProblem {
+  margin: 0;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.aiImpact {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aiImpact strong {
+  color: var(--fg);
+}
+
+.aiActionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aiActionCard,
+.aiTradeoffCard {
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aiTradeoffCard {
+  background: rgba(242, 160, 66, .07);
+  border-color: rgba(242, 160, 66, .22);
+}
+
+.aiCardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aiCardTitle svg {
+  color: var(--brand-link);
+}
+
+.aiTradeoffCard .aiCardTitle svg {
+  color: var(--sev-high);
+}
+
+.aiStepList,
+.aiBulletList {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aiStepList li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.aiStepList li > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .1);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.aiStepList p,
+.aiBulletList li {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aiBulletList {
+  padding-left: 16px;
+  list-style: disc;
+}
+
+.aiAssumptions {
+  padding: 11px 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aiAssumptions summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--fg-2);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.aiAssumptions[open] summary {
+  margin-bottom: 12px;
+}
+
 .aiCode {
   overflow: auto;
   margin: 0;
@@ -154,40 +336,42 @@
 }
 
 .aiMetadata {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
-.aiMetadata div {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  border-bottom: 1px solid var(--border);
-}
-
-.aiMetadata div:nth-child(odd) {
-  border-right: 1px solid var(--border);
-}
-
-.aiMetadata dt,
-.aiMetadata dd {
-  margin: 0;
-  padding: 8px 10px;
-}
-
-.aiMetadata dt {
+.aiMetadata span {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px 8px;
   color: var(--fg-muted);
   background: var(--surface-2);
-}
-
-.aiMetadata dd {
-  overflow-wrap: anywhere;
-  color: var(--fg-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.aiMetadata strong {
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+}
+
+@media (max-width: 760px) {
+  .aiActionGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .aiRiskHeader {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .aiConfidence {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 
 .aiError {

@@ -37,8 +37,6 @@ def test_public_recommendation_hides_internal_generation_metadata() -> None:
                 "problem_summary": "Problema.",
                 "security_impact": "Impacto condicionado.",
                 "risk_status": "conditional",
-                "evidence": ["Llamada no reentrante visible."],
-                "preconditions": ["Ejecución concurrente."],
                 "mitigation_steps": ["Usar una alternativa reentrante."],
                 "functional_tradeoffs": ["Preservar la semántica original."],
                 "secure_example": None,
@@ -59,9 +57,9 @@ def test_public_recommendation_hides_internal_generation_metadata() -> None:
     assert "output_tokens" not in recommendation
 
 
-def test_system_prompt_requires_evidence_and_semantic_tradeoff_analysis() -> None:
+def test_system_prompt_requires_grounded_and_semantics_aware_analysis() -> None:
     assert "Do not invent attack classes" in SYSTEM_PROMPT
-    assert "Every claimed security impact must be tied" in SYSTEM_PROMPT
+    assert "repeating the same claim across fields" in SYSTEM_PROMPT
     assert "insufficient_context" in SYSTEM_PROMPT
     assert "different semantics as a drop-in replacement" in SYSTEM_PROMPT
     assert "functional_tradeoffs" in SYSTEM_PROMPT

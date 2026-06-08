@@ -58,8 +58,6 @@ export interface AiMitigationContent {
   problem_summary: string;
   security_impact: string;
   risk_status: "confirmed" | "conditional" | "insufficient_context";
-  evidence: string[];
-  preconditions: string[];
   mitigation_steps: string[];
   functional_tradeoffs: string[];
   secure_example: string | null;

@@ -18,8 +18,6 @@ class _Response:
             "problem_summary": "Se desreferencia un puntero potencialmente nulo.",
             "security_impact": "Puede provocar una denegación de servicio.",
             "risk_status": "conditional",
-            "evidence": ["El puntero se utiliza sin una comprobación previa visible."],
-            "preconditions": ["La ruta debe permitir que el puntero sea nulo."],
             "mitigation_steps": ["Validar el puntero antes de utilizarlo."],
             "functional_tradeoffs": ["La función debe definir cómo propaga el error."],
             "secure_example": "if (ptr == NULL) { return ERROR; }",
@@ -88,5 +86,7 @@ def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
         assert f'"{keyword}"' not in schema_text
     assert '"additionalProperties": false' in schema_text
     assert '"confidence"' in schema_text
-    for field in ("risk_status", "evidence", "preconditions", "functional_tradeoffs"):
+    for field in ("risk_status", "functional_tradeoffs"):
         assert f'"{field}"' in schema_text
+    assert '"evidence"' not in schema_text
+    assert '"preconditions"' not in schema_text

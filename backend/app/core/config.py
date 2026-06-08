@@ -82,7 +82,7 @@ class Settings(BaseSettings):
     )
     ollama_keep_alive: str = Field(default="2m", validation_alias="OLLAMA_KEEP_ALIVE")
     ai_prompt_version: str = Field(
-        default="sast-cpp-v2",
+        default="sast-cpp-v3",
         validation_alias="AI_PROMPT_VERSION",
     )
     ai_max_source_chars: int = Field(

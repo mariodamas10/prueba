@@ -1,5 +1,14 @@
-import { Sparkles } from "lucide-react";
+import {
+  CircleHelp,
+  ClipboardCheck,
+  Scale,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   generateSastAiRecommendation,
   getSastAiRecommendation,
@@ -88,6 +97,9 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
   }
 
   const recommendation = item.recommendation;
+  const risk = riskPresentation(recommendation.risk_status);
+  const RiskIcon = risk.icon;
+
   return (
     <div className={styles.aiRecommendation}>
       <div className={styles.aiNotice}>
@@ -95,42 +107,66 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
         <span>No sustituye la validación de un analista ni constituye una corrección automática.</span>
       </div>
 
-      <AiSection title="Problema" text={recommendation.problem_summary} />
-      <AiSection title="Impacto de seguridad" text={recommendation.security_impact} />
-      <AiSection
-        title="Valoración del riesgo"
-        text={riskStatusLabel(recommendation.risk_status)}
-      />
-      {recommendation.evidence.length ? (
-        <AiList title="Evidencia utilizada" items={recommendation.evidence} />
-      ) : null}
-      {recommendation.preconditions.length ? (
-        <AiList title="Condiciones necesarias" items={recommendation.preconditions} />
-      ) : null}
-      <AiList title="Mitigación propuesta" items={recommendation.mitigation_steps} />
-      {recommendation.functional_tradeoffs.length ? (
-        <AiList
-          title="Implicaciones funcionales"
-          items={recommendation.functional_tradeoffs}
+      <section className={`${styles.aiRiskCard} ${risk.className}`}>
+        <div className={styles.aiRiskHeader}>
+          <span className={styles.aiRiskIcon}><RiskIcon size={20} aria-hidden="true" /></span>
+          <div>
+            <span className={styles.eyebrow}>Valoración del riesgo</span>
+            <h3>{risk.label}</h3>
+          </div>
+          <span className={styles.aiConfidence}>Confianza {confidenceLabel(recommendation.confidence)}</span>
+        </div>
+        <p className={styles.aiProblem}>{recommendation.problem_summary}</p>
+        <div className={styles.aiImpact}>
+          <strong>Impacto</strong>
+          <span>{recommendation.security_impact}</span>
+        </div>
+      </section>
+
+      <div className={styles.aiActionGrid}>
+        <AiActionCard
+          icon={<Wrench size={17} aria-hidden="true" />}
+          title="Qué cambiar"
+          items={recommendation.mitigation_steps}
         />
-      ) : null}
+        <AiActionCard
+          icon={<ClipboardCheck size={17} aria-hidden="true" />}
+          title="Cómo verificarlo"
+          items={recommendation.verification_steps}
+        />
+      </div>
+
+      <section className={styles.aiTradeoffCard}>
+        <div className={styles.aiCardTitle}>
+          <Scale size={17} aria-hidden="true" />
+          <span>Revisar antes de aplicar</span>
+        </div>
+        <ul className={styles.aiBulletList}>
+          {recommendation.functional_tradeoffs.map((tradeoff) => <li key={tradeoff}>{tradeoff}</li>)}
+        </ul>
+      </section>
+
       {recommendation.secure_example ? (
         <section className={styles.section}>
           <span className={styles.eyebrow}>Ejemplo orientativo</span>
           <pre className={styles.aiCode}><code>{recommendation.secure_example}</code></pre>
         </section>
       ) : null}
-      {recommendation.assumptions.length ? (
-        <AiList title="Suposiciones" items={recommendation.assumptions} />
-      ) : null}
-      <AiList title="Verificación recomendada" items={recommendation.verification_steps} />
 
-      <dl className={styles.aiMetadata}>
-        <div><dt>Modelo</dt><dd>{item.model_name}</dd></div>
-        <div><dt>Confianza</dt><dd>{recommendation.confidence}</dd></div>
-        <div><dt>Duración</dt><dd>{item.total_duration_ms ? `${item.total_duration_ms} ms` : "-"}</dd></div>
-        <div><dt>Generada</dt><dd>{new Date(item.created_at).toLocaleString("es-ES")}</dd></div>
-      </dl>
+      {recommendation.assumptions.length ? (
+        <details className={styles.aiAssumptions}>
+          <summary><CircleHelp size={15} aria-hidden="true" /> Suposiciones del análisis</summary>
+          <ul className={styles.aiBulletList}>
+            {recommendation.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}
+          </ul>
+        </details>
+      ) : null}
+
+      <div className={styles.aiMetadata}>
+        <span><strong>Modelo</strong>{item.model_name}</span>
+        <span><strong>Duración</strong>{item.total_duration_ms ? `${item.total_duration_ms} ms` : "-"}</span>
+        <span><strong>Generada</strong>{new Date(item.created_at).toLocaleString("es-ES")}</span>
+      </div>
 
       {error ? <p className={styles.aiError}>{error}</p> : null}
       <button className={styles.buttonGhost} type="button" disabled={generating} onClick={generate}>
@@ -142,34 +178,59 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
 }
 
 
-function AiSection({ title, text }: { title: string; text: string }) {
+function AiActionCard({
+  icon,
+  title,
+  items,
+}: {
+  icon: ReactNode;
+  title: string;
+  items: string[];
+}) {
   return (
-    <section className={styles.section}>
-      <span className={styles.eyebrow}>{title}</span>
-      <p>{text}</p>
-    </section>
-  );
-}
-
-
-function AiList({ title, items }: { title: string; items: string[] }) {
-  return (
-    <section className={styles.section}>
-      <span className={styles.eyebrow}>{title}</span>
-      <ol className={styles.aiList}>
-        {items.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}
+    <section className={styles.aiActionCard}>
+      <div className={styles.aiCardTitle}>
+        {icon}
+        <span>{title}</span>
+      </div>
+      <ol className={styles.aiStepList}>
+        {items.map((item, index) => (
+          <li key={item}>
+            <span>{index + 1}</span>
+            <p>{item}</p>
+          </li>
+        ))}
       </ol>
     </section>
   );
 }
 
 
-function riskStatusLabel(status: AiMitigationContent["risk_status"]) {
+function riskPresentation(status: AiMitigationContent["risk_status"]) {
   if (status === "confirmed") {
-    return "Riesgo respaldado directamente por el fragmento disponible.";
+    return {
+      className: styles.aiRiskConfirmed,
+      icon: ShieldAlert,
+      label: "Riesgo respaldado por el fragmento",
+    };
   }
   if (status === "conditional") {
-    return "Riesgo condicionado a que se cumplan las circunstancias indicadas.";
+    return {
+      className: styles.aiRiskConditional,
+      icon: ShieldCheck,
+      label: "Riesgo condicionado",
+    };
   }
-  return "El contexto disponible no permite confirmar el riesgo.";
+  return {
+    className: styles.aiRiskUnknown,
+    icon: CircleHelp,
+    label: "Contexto insuficiente",
+  };
+}
+
+
+function confidenceLabel(confidence: AiMitigationContent["confidence"]) {
+  if (confidence === "high") return "alta";
+  if (confidence === "medium") return "media";
+  return "baja";
 }
