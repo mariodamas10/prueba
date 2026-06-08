@@ -220,11 +220,39 @@ La segunda orden no debe mostrar ningún puerto.
 ### 5. Flujo de generación
 
 Desde el detalle de un hallazgo SAST abre `Recomendación IA` y pulsa
-`Generar recomendación`. El backend recupera desde GitLab solo el fragmento
-del commit analizado, calcula su SHA-256 y lo envía a Ollama. PostgreSQL guarda
-la salida estructurada, modelo, versión del prompt, hash, commit, tokens y
-duración. El código fuente y el prompt completo no se almacenan ni se escriben
-en logs.
+`Generar recomendación`. El backend recupera desde GitLab el fichero exacto del
+commit analizado y utiliza Tree-sitter para localizar la función C/C++ que
+contiene la línea del hallazgo. Solo esa función acotada se incorpora al prompt.
+Si el fichero no es compatible, la línea no pertenece a una función, el árbol
+sintáctico contiene errores o la función supera el límite configurado, se usa
+una ventana reducida alrededor del hallazgo.
+
+La extracción admite `.c`, `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` y
+cabeceras `.h`, para las que se prueban las gramáticas de C y C++. Tree-sitter
+solo analiza sintaxis: no compila ni ejecuta el código, no crea ficheros
+temporales y no necesita montar el repositorio.
+
+Los límites de seguridad son:
+
+```env
+# Máximo enviado al modelo, tanto para función completa como para fallback.
+AI_MAX_SOURCE_CHARS=12000
+# Tamaño máximo del fichero que se permite analizar sintácticamente.
+AI_MAX_SOURCE_FILE_BYTES=2000000
+```
+
+El fichero completo se mantiene únicamente en memoria durante la petición para
+construir el árbol sintáctico. Ollama recibe el contexto seleccionado, no el
+repositorio ni el fichero completo. El backend calcula el SHA-256 del contexto
+enviado. PostgreSQL guarda la salida estructurada, modelo, versión del prompt,
+hash, commit, tokens y duración. El código fuente y el prompt completo no se
+almacenan ni se escriben en logs.
+
+La imagen del backend contiene las versiones fijadas de `tree-sitter`,
+`tree-sitter-c` y `tree-sitter-cpp`. En el host aislado no se descargan
+gramáticas ni dependencias durante la ejecución: la imagen debe construirse en
+el entorno conectado y transportarse ya verificada junto con el resto de
+imágenes.
 
 ### 6. Transportar modelos al host aislado
 

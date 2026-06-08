@@ -48,6 +48,38 @@ def test_slice_source_rejects_missing_target_line() -> None:
     assert end_line is None
 
 
+def test_slice_source_reduces_context_to_respect_character_limit() -> None:
+    source = "\n".join(f"line {number:02d} content" for number in range(1, 21))
+
+    content, start_line, end_line = _slice_source(
+        source,
+        start_line=10,
+        end_line=10,
+        context_lines=8,
+        max_chars=70,
+    )
+
+    assert content is not None
+    assert len(content) <= 70
+    assert start_line is not None and start_line < 10
+    assert end_line is not None and end_line > 10
+    assert "line 10 content" in content
+
+
+def test_slice_source_rejects_target_lines_larger_than_character_limit() -> None:
+    content, start_line, end_line = _slice_source(
+        "short\n" + ("x" * 100) + "\nshort",
+        start_line=2,
+        end_line=2,
+        context_lines=1,
+        max_chars=20,
+    )
+
+    assert content is None
+    assert start_line is None
+    assert end_line is None
+
+
 def test_normalize_repo_path_rejects_unsafe_paths() -> None:
     assert _normalize_repo_path("./src/main.c") == "src/main.c"
     assert _normalize_repo_path("../secret.c") is None

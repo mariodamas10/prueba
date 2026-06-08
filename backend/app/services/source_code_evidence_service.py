@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.core.errors import EntityNotFoundError
 from app.db.models import SastFinding, SastFindingLocation, ToolRun
 from app.integrations.gitlab import GitLabClient, GitLabConfigurationError, GitLabRequestError
+from app.services.source_context_extractor import SourceContextExtractor
 
 
 DEFAULT_CONTEXT_LINES = 8
@@ -26,6 +27,9 @@ class SourceCodeEvidence:
     content_end_line: int | None
     highlighted_line: int
     commit_sha: str | None
+    context_scope: str = "line_window"
+    detected_function_name: str | None = None
+    parser_name: str | None = None
     reason: str | None = None
 
 
@@ -37,13 +41,21 @@ class SourceCodeEvidenceService:
         settings: Settings,
         gitlab_client: GitLabClient | None = None,
         context_lines: int = DEFAULT_CONTEXT_LINES,
+        context_extractor: SourceContextExtractor | None = None,
     ) -> None:
         self.db = db
         self.settings = settings
         self.gitlab_client = gitlab_client
         self.context_lines = max(0, context_lines)
+        self.context_extractor = context_extractor
 
-    def sast_location_evidence(self, *, finding_id: UUID, location_id: UUID) -> SourceCodeEvidence:
+    def sast_location_evidence(
+        self,
+        *,
+        finding_id: UUID,
+        location_id: UUID,
+        prefer_function_context: bool = False,
+    ) -> SourceCodeEvidence:
         location = self._get_sast_location(finding_id=finding_id, location_id=location_id)
         execution = location.finding.tool_run.execution
         commit_sha = execution.commit_sha
@@ -63,12 +75,34 @@ class SourceCodeEvidenceService:
         except GitLabRequestError as exc:
             return _unavailable(location, commit_sha, _gitlab_error_reason(exc))
 
-        content, content_start, content_end = _slice_source(
-            source,
-            start_line=location.start_line,
-            end_line=location.end_line,
-            context_lines=self.context_lines,
-        )
+        function_context = None
+        if prefer_function_context:
+            extractor = self.context_extractor or SourceContextExtractor(
+                max_file_bytes=self.settings.ai_max_source_file_bytes,
+                max_context_chars=self.settings.ai_max_source_chars,
+            )
+            function_context = extractor.extract_function(
+                source=source,
+                file_path=file_path,
+                target_line=location.start_line,
+            )
+
+        if function_context is not None:
+            content = function_context.content
+            content_start = function_context.start_line
+            content_end = function_context.end_line
+        else:
+            content, content_start, content_end = _slice_source(
+                source,
+                start_line=location.start_line,
+                end_line=location.end_line,
+                context_lines=self.context_lines,
+                max_chars=(
+                    self.settings.ai_max_source_chars
+                    if prefer_function_context
+                    else None
+                ),
+            )
         if content is None:
             return _unavailable(location, commit_sha, "Las líneas del hallazgo no existen en el fichero.")
 
@@ -82,6 +116,15 @@ class SourceCodeEvidenceService:
             content_end_line=content_end,
             highlighted_line=location.start_line,
             commit_sha=commit_sha,
+            context_scope=(
+                "complete_function" if function_context is not None else "line_window"
+            ),
+            detected_function_name=(
+                function_context.function_name if function_context is not None else None
+            ),
+            parser_name=(
+                function_context.parser_name if function_context is not None else None
+            ),
         )
 
     def _get_sast_location(self, *, finding_id: UUID, location_id: UUID) -> SastFindingLocation:
@@ -149,15 +192,37 @@ def _slice_source(
     start_line: int,
     end_line: int | None,
     context_lines: int,
+    max_chars: int | None = None,
 ) -> tuple[str | None, int | None, int | None]:
     lines = source.splitlines()
     if start_line < 1 or start_line > len(lines):
         return None, None, None
 
     target_end = end_line if end_line and end_line >= start_line else start_line
+    target_end = min(target_end, len(lines))
     content_start = max(1, start_line - context_lines)
     content_end = min(len(lines), target_end + context_lines)
-    return "\n".join(lines[content_start - 1 : content_end]), content_start, content_end
+    content = "\n".join(lines[content_start - 1 : content_end])
+    if max_chars is None or len(content) <= max_chars:
+        return content, content_start, content_end
+
+    target_content = "\n".join(lines[start_line - 1 : target_end])
+    if len(target_content) > max_chars:
+        return None, None, None
+
+    content_start = start_line
+    content_end = target_end
+    content = target_content
+    for offset in range(1, context_lines + 1):
+        candidate_start = max(1, start_line - offset)
+        candidate_end = min(len(lines), target_end + offset)
+        candidate = "\n".join(lines[candidate_start - 1 : candidate_end])
+        if len(candidate) > max_chars:
+            break
+        content_start = candidate_start
+        content_end = candidate_end
+        content = candidate
+    return content, content_start, content_end
 
 
 def _normalize_repo_path(file_path: str) -> str | None:
