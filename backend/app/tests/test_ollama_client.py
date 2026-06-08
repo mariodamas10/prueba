@@ -103,6 +103,7 @@ def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
 
 def test_ollama_client_reports_contract_fields_without_response_content(
     monkeypatch,
+    caplog,
 ) -> None:
     response = _Response(content_overrides={"mitigation_steps": []})
     monkeypatch.setattr(
@@ -122,3 +123,6 @@ def test_ollama_client_reports_contract_fields_without_response_content(
             context_window=4096,
             max_output_tokens=700,
         )
+
+    assert "mitigation_steps (too_short)" in caplog.text
+    assert "sensitive source content" not in caplog.text

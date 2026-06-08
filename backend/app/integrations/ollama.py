@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from urllib import error, request
 
 from pydantic import ValidationError
 
 from app.schemas.ai import AiMitigationContent
+
+
+logger = logging.getLogger(__name__)
 
 
 class OllamaError(RuntimeError):
@@ -78,10 +82,16 @@ class OllamaClient:
                 f"{'.'.join(str(part) for part in issue['loc'])} ({issue['type']})"
                 for issue in exc.errors(include_url=False)
             )
+            logger.warning("Ollama response failed contract validation: %s", issues)
             raise OllamaError(
                 f"Ollama response failed contract validation: {issues}"
             ) from exc
         except (KeyError, TypeError, ValueError) as exc:
+            logger.warning(
+                "Ollama returned an invalid structured response: %s: %s",
+                type(exc).__name__,
+                exc,
+            )
             raise OllamaError("Ollama returned an invalid structured response") from exc
 
         duration_ns = response_payload.get("total_duration")
