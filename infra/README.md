@@ -132,6 +132,15 @@ docker compose \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
   -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < postgres/migrations/003-ai-recommendations.sql
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/005-ai-triage-assessments.sql
 ```
 
 Comprueba la tabla y sus privilegios:
@@ -143,7 +152,8 @@ docker compose \
   -f docker-compose.dev.yml \
   exec postgres sh -c \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
-  -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dp ai_recommendation"'
+  -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "\dp ai_recommendation" -c "\dp ai_triage_assessment"'
 ```
 
 ### 3. Descargar el modelo
@@ -226,6 +236,16 @@ contiene la línea del hallazgo. Solo esa función acotada se incorpora al promp
 Si el fichero no es compatible, la línea no pertenece a una función, el árbol
 sintáctico contiene errores o la función supera el límite configurado, se usa
 una ventana reducida alrededor del hallazgo.
+
+Desde el detalle de un hallazgo SCA abre `Triaje IA` y pulsa
+`Generar triaje asistido`. El backend construye un contexto local con la
+identidad y versión del componente, inclusión en build/runtime, fase, tipo de
+match, vulnerabilidad y datos de la ejecución. El servicio no consulta ni envía
+`component_source_evidence`, `artifact.evidence`, el SBOM, el informe de Grype
+o fragmentos raw. La salida propone `probable_true_positive`,
+`probable_false_positive` o `needs_review`, con justificación, hechos de
+soporte, incertidumbres y comprobaciones para el analista. No actualiza el
+estado del hallazgo.
 
 La extracción admite `.c`, `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` y
 cabeceras `.h`, para las que se prueban las gramáticas de C y C++. Tree-sitter

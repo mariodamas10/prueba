@@ -40,6 +40,25 @@ export interface ScaFindingRead {
   fingerprint_algorithm: string | null;
 }
 
+export interface AiTriageContent {
+  classification: "probable_true_positive" | "probable_false_positive" | "needs_review";
+  confidence: "low" | "medium" | "high";
+  justification: string;
+  supporting_evidence: string[];
+  uncertainties: string[];
+  analyst_checks: string[];
+}
+
+export interface AiTriageAssessmentRead {
+  id: UUID;
+  finding_type: "sca";
+  sca_finding_id: UUID;
+  model_name: string;
+  assessment: AiTriageContent;
+  total_duration_ms: number | null;
+  created_at: string;
+}
+
 export interface ScaFindingHistoryItem {
   finding_id: UUID;
   execution_id: UUID;

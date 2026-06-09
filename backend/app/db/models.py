@@ -460,6 +460,33 @@ class AiRecommendation(Base):
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
 
+class AiTriageAssessment(Base):
+    __tablename__ = "ai_triage_assessment"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    finding_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    sca_finding_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sca_finding.id", ondelete="CASCADE"),
+    )
+    sast_finding_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sast_finding.id", ondelete="CASCADE"),
+    )
+    sast_location_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sast_finding_location.id", ondelete="CASCADE"),
+    )
+    model_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    context_sha256: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    assessment: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_duration_ms: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
+
+
 class FindingTriage(Base):
     __tablename__ = "finding_triage"
     __table_args__ = (

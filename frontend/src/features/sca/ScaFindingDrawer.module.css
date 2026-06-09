@@ -199,6 +199,146 @@
   opacity: .58;
 }
 
+.aiTriage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aiTriageCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+.aiTriageTruePositive {
+  border-left-color: var(--sev-critical);
+}
+
+.aiTriageFalsePositive {
+  border-left-color: var(--ok);
+}
+
+.aiTriageReview {
+  border-left-color: var(--sev-high);
+}
+
+.aiTriageHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.aiTriageHeader h3 {
+  margin: 2px 0 0;
+  color: var(--fg);
+  font-size: 16px;
+}
+
+.aiTriageIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .1);
+  border: 1px solid rgba(118, 170, 255, .2);
+  border-radius: 50%;
+}
+
+.aiConfidence {
+  padding: 4px 8px;
+  color: var(--fg-2);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.aiJustification {
+  margin: 0;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.aiTriageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aiTriageList,
+.aiUncertainties {
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aiUncertainties {
+  background: rgba(242, 160, 66, .07);
+  border-color: rgba(242, 160, 66, .22);
+}
+
+.aiListTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aiListTitle svg {
+  color: var(--brand-link);
+}
+
+.aiUncertainties .aiListTitle svg {
+  color: var(--sev-high);
+}
+
+.aiTriageList ul,
+.aiUncertainties ul {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aiHumanDecision {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.aiHumanDecision strong {
+  color: var(--fg);
+}
+
+.aiError {
+  margin: 0;
+  color: var(--sev-critical);
+}
+
 .historySection {
   display: flex;
   flex-direction: column;
@@ -290,5 +430,18 @@
 
   .kvTable dt {
     border-right: 0;
+  }
+
+  .aiTriageGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .aiTriageHeader {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .aiConfidence {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }

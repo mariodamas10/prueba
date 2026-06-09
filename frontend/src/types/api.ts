@@ -57,6 +57,8 @@ export type {
   SastTrendPoint,
 } from "./sast";
 export type {
+  AiTriageAssessmentRead,
+  AiTriageContent,
   ScaFindingFilters,
   ScaFindingHistoryItem,
   ScaFindingRead,

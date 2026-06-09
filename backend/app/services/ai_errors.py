@@ -1,0 +1,2 @@
+class AiFeatureDisabledError(RuntimeError):
+    pass

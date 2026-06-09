@@ -12,6 +12,8 @@ from app.core.errors import EntityNotFoundError
 from app.db.models import SastFinding, SastFindingLocation
 from app.integrations.ollama import OllamaClient
 from app.repositories.ai_recommendation_repository import AiRecommendationRepository
+from app.schemas.ai import AiMitigationContent
+from app.services.ai_errors import AiFeatureDisabledError
 from app.services.source_code_evidence_service import SourceCodeEvidenceService
 
 
@@ -39,10 +41,6 @@ mitigation can alter time zones, ownership, lifetime, error handling, concurrenc
 observable behavior, explain that explicitly in functional_tradeoffs.
 When context is insufficient, say so plainly and use low confidence.
 Write every natural-language field in Spanish. Return only JSON matching the provided schema."""
-
-
-class AiFeatureDisabledError(RuntimeError):
-    pass
 
 
 class SourceEvidenceUnavailableError(RuntimeError):
@@ -115,6 +113,7 @@ class AiRecommendationService:
             model=self.settings.ollama_model or "",
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
+            output_model=AiMitigationContent,
             keep_alive=self.settings.ollama_keep_alive,
             context_window=self.settings.ai_context_window,
             max_output_tokens=self.settings.ai_max_output_tokens,

@@ -6,9 +6,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.integrations.ollama import OllamaError
 from app.repositories.sca_analytics_repository import ScaAnalyticsRepository
 from app.repositories.sca_repository import ScaRepository
+from app.schemas.ai import AiTriageAssessmentRead
 from app.schemas.common import Page
 from app.schemas.sca import (
     ScaFindingHistoryItem,
@@ -16,6 +19,8 @@ from app.schemas.sca import (
     ScaFindingTriageUpdate,
     ScaSummary,
 )
+from app.services.ai_errors import AiFeatureDisabledError
+from app.services.ai_triage_service import AiTriageService
 
 
 router = APIRouter(prefix="/executions")
@@ -105,3 +110,39 @@ def get_sca_finding_history(
         ScaFindingHistoryItem.model_validate(item)
         for item in ScaRepository(db).finding_history(finding_id)
     ]
+
+
+@router.get(
+    "/findings/sca/{finding_id}/ai-triage",
+    response_model=AiTriageAssessmentRead,
+)
+def get_sca_ai_triage(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AiTriageAssessmentRead:
+    """Devuelve la evaluacion de triaje IA mas reciente para un hallazgo SCA."""
+    item = AiTriageService(db, settings=settings).latest_sca(finding_id=finding_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="AI triage assessment not found")
+    return AiTriageAssessmentRead.model_validate(item)
+
+
+@router.post(
+    "/findings/sca/{finding_id}/ai-triage",
+    response_model=AiTriageAssessmentRead,
+    status_code=201,
+)
+def generate_sca_ai_triage(
+    finding_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AiTriageAssessmentRead:
+    """Genera una propuesta local de triaje sin modificar la decision humana."""
+    try:
+        item = AiTriageService(db, settings=settings).generate_sca(finding_id=finding_id)
+    except AiFeatureDisabledError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return AiTriageAssessmentRead.model_validate(item)

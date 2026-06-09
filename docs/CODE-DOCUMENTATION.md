@@ -155,7 +155,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | Ejecuciones | `GET /executions/{execution_id}`, `GET /executions/{execution_id}/tools`, `GET /executions/{execution_id}/artifacts`. |
 | Resumen | `GET /executions/{execution_id}/summary`. |
 | SAST | Resumen, listado paginado, triage e historial. |
-| SCA | Resumen, listado paginado, detalle, triage e historial. |
+| SCA | Resumen, listado paginado, detalle, triage manual, historial y triaje asistido local. |
 | Secretos | Resumen, listado paginado, triage e historial. |
 | SBOM/componentes | Resumen de inventario, componentes básicos y componentes enriquecidos. |
 | Hardening | Resumen y resultados paginados. |
@@ -181,6 +181,8 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `ScaFinding` | `sca_finding` | Asociación componente-vulnerabilidad. |
 | `SastFinding` | `sast_finding` | Hallazgo de análisis estático. |
 | `SastFindingLocation` | `sast_finding_location` | Ubicación de un hallazgo SAST. |
+| `AiRecommendation` | `ai_recommendation` | Recomendación de mitigación SAST generada localmente. |
+| `AiTriageAssessment` | `ai_triage_assessment` | Propuesta auditable de triaje IA separada de la decisión humana. |
 | `FindingTriage` | `finding_triage` | Estado revisado por fingerprint y tipo de hallazgo. |
 | `ComplianceFinding` | `compliance_finding` | Incumplimiento de reglas CERT/MISRA u otros estándares. |
 | `SecretFinding` | `secret_finding` | Hallazgo de secreto, sin valor sensible. |
@@ -203,6 +205,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `manual_component_repository.py` | CRUD y exportación de componentes manuales. |
 | `overview_repository.py` | Resumen ejecutivo de ejecución y conteos transversales. |
 | `project_repository.py` | Listado, detalle y ejecuciones asociadas a proyectos. |
+| `ai_triage_repository.py` | Versiones append-only de evaluaciones de triaje asistido. |
 | `sast_repository.py` | Listados, filtros, historial y triage de hallazgos SAST. |
 | `sast_analytics_repository.py` | Agregaciones SAST: severidad, CWE, rutas y tendencias. |
 | `sca_repository.py` | Listados, filtros, detalle, historial y triage de hallazgos SCA. |
@@ -215,6 +218,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 
 | Fichero | Contrato |
 | --- | --- |
+| `schemas/ai.py` | Contratos estructurados de mitigación SAST y triaje asistido. |
 | `schemas/common.py` | Modelo base ORM y paginación genérica. |
 | `schemas/component.py` | Componentes, inventario enriquecido y vulnerabilidades por componente. |
 | `schemas/cve_monitor.py` | Monitorización CVE y ejecución comparada. |
@@ -289,7 +293,7 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | `types/hardening.ts` | Resultados y filtros de hardening. |
 | `types/project.ts` | Proyecto y tipo de plataforma. |
 | `types/sast.ts` | Hallazgos, filtros, historial y métricas SAST. |
-| `types/sca.ts` | Vulnerabilidades, hallazgos, filtros, historial y métricas SCA. |
+| `types/sca.ts` | Vulnerabilidades, hallazgos, triaje IA, filtros, historial y métricas SCA. |
 | `types/secrets.ts` | Hallazgos, filtros, historial y métricas de secretos. |
 | `types/securityControls.ts` | Auditoría, controles, estados y evaluaciones manuales. |
 
@@ -301,6 +305,7 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | `components/ui` | `MetricCard`, `SeverityPill`, `StatusPill`, `InfoTooltip`, `EmptyState` | Elementos visuales reutilizables. |
 | `components/charts` | `BarList`, `ComplianceBarList`, `DonutMetric`, `MetricTrendChart`, `RadarScoreChart`, `SeverityBar`, `Sparkline`, `StackedArea` | Visualizaciones SVG/HTML simples sin dependencia externa de gráficos. |
 | `components/drawer` | `Drawer` | Panel lateral reutilizable para detalle de hallazgos y componentes. |
+| `features/ai` | `AiEmptyState`, `AiGeneratedNotice`, `AiGenerationMetadata` | Presentación común de contenido generado localmente. |
 | `components/filters` | `FilterPanel`, campos y botón de limpieza | Filtros de listas y tablas. |
 
 ### 6.6. Features
@@ -309,7 +314,7 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | --- | --- | --- |
 | Overview | `features/overview/*` | Vista ejecutiva, totales, capacidades, tendencias y navegación a dominios. |
 | SAST | `features/sast/*` | Dashboard, filtros, tabla, historial, evidencias y drawer de hallazgo SAST. |
-| SCA | `features/sca/*` | Dashboard, filtros, tabla, historial y drawer de vulnerabilidad/componente. |
+| SCA | `features/sca/*` | Dashboard, filtros, tabla, historial, drawer y triaje asistido de vulnerabilidades. |
 | Secret Detection | `features/secret-detection/*` | Métricas, filtros, tabla, historial y drawer de secretos. |
 | SBOM | `features/sbom/*` | Inventario de componentes, revisión, componentes manuales y navegación a SCA. |
 | Fuzzing | `features/fuzzing/*` | Campañas, cobertura, crashes, riesgo y drawer de resultados. |

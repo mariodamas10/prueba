@@ -85,6 +85,10 @@ class Settings(BaseSettings):
         default="sast-cpp-v4",
         validation_alias="AI_PROMPT_VERSION",
     )
+    ai_triage_prompt_version: str = Field(
+        default="sca-v1",
+        validation_alias="AI_TRIAGE_PROMPT_VERSION",
+    )
     ai_max_source_chars: int = Field(
         default=12000,
         ge=1000,

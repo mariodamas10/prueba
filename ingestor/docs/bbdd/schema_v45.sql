@@ -482,6 +482,42 @@ CREATE TABLE ai_recommendation (
 
 COMMENT ON TABLE ai_recommendation IS 'Salida revisable de IA local vinculada a un hallazgo SAST y al hash del fragmento de codigo utilizado.';
 
+-- ai_triage_assessment
+-- Propuesta de clasificacion asistida. No modifica finding_triage ni representa
+-- una decision final del analista.
+CREATE TABLE ai_triage_assessment (
+    id                  UUID PRIMARY KEY,
+    finding_type        VARCHAR(40) NOT NULL,
+    sca_finding_id      UUID REFERENCES sca_finding(id) ON DELETE CASCADE,
+    sast_finding_id     UUID REFERENCES sast_finding(id) ON DELETE CASCADE,
+    sast_location_id    UUID REFERENCES sast_finding_location(id) ON DELETE CASCADE,
+    model_name          VARCHAR(200) NOT NULL,
+    prompt_version      VARCHAR(80) NOT NULL,
+    context_sha256      CHAR(64) NOT NULL,
+    assessment          JSONB NOT NULL,
+    input_tokens        INTEGER,
+    output_tokens       INTEGER,
+    total_duration_ms   BIGINT,
+    created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_ai_triage_assessment_subject
+        CHECK (
+            (
+                finding_type = 'sca'
+                AND sca_finding_id IS NOT NULL
+                AND sast_finding_id IS NULL
+                AND sast_location_id IS NULL
+            )
+            OR
+            (
+                finding_type = 'sast'
+                AND sca_finding_id IS NULL
+                AND sast_finding_id IS NOT NULL
+            )
+        )
+);
+
+COMMENT ON TABLE ai_triage_assessment IS 'Propuestas auditables de triaje generadas por IA local; la decision final permanece en finding_triage.';
+
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
 
 -- ============================================================
@@ -694,6 +730,12 @@ CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
 -- ai_recommendation
 CREATE INDEX idx_ai_recommendation_finding_created
     ON ai_recommendation (finding_id, created_at DESC);
+
+-- ai_triage_assessment
+CREATE INDEX idx_ai_triage_sca_finding_created
+    ON ai_triage_assessment (sca_finding_id, created_at DESC);
+CREATE INDEX idx_ai_triage_sast_finding_created
+    ON ai_triage_assessment (sast_finding_id, created_at DESC);
 
 -- finding_triage
 CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);

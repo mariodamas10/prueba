@@ -19,6 +19,12 @@ import type {
   AiRecommendationRead,
   SastFindingRead,
 } from "../../types/api";
+import {
+  AiEmptyState,
+  AiGeneratedNotice,
+  AiGenerationMetadata,
+  confidenceLabel,
+} from "../ai/AiGeneratedContent";
 import styles from "./SastFindingDrawer.module.css";
 
 
@@ -80,19 +86,20 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
 
   if (!item) {
     return (
-      <section className={styles.aiEmpty}>
-        <Sparkles size={22} aria-hidden="true" />
-        <h3>Recomendación local bajo demanda</h3>
-        <p>
-          El sistema enviará al modelo únicamente el hallazgo y un fragmento limitado del
-          commit analizado. La salida es orientativa y requiere revisión humana.
-        </p>
-        {error ? <p className={styles.aiError}>{error}</p> : null}
-        <button className={styles.button} type="button" disabled={generating} onClick={generate}>
-          <Sparkles size={14} aria-hidden="true" />
-          {generating ? "Generando..." : "Generar recomendación"}
-        </button>
-      </section>
+      <AiEmptyState
+        title="Recomendación local bajo demanda"
+        description={
+          <>
+            El sistema enviará al modelo únicamente el hallazgo y un fragmento limitado del
+            commit analizado. La salida es orientativa y requiere revisión humana.
+          </>
+        }
+        actionLabel="Generar recomendación"
+        busyLabel="Generando..."
+        busy={generating}
+        error={error}
+        onGenerate={generate}
+      />
     );
   }
 
@@ -102,10 +109,7 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
 
   return (
     <div className={styles.aiRecommendation}>
-      <div className={styles.aiNotice}>
-        <strong>Contenido generado por IA</strong>
-        <span>No sustituye la validación de un analista ni constituye una corrección automática.</span>
-      </div>
+      <AiGeneratedNotice />
 
       <section className={`${styles.aiRiskCard} ${risk.className}`}>
         <div className={styles.aiRiskHeader}>
@@ -164,11 +168,7 @@ export function SastAiRecommendation({ finding }: { finding: SastFindingRead }) 
         </details>
       ) : null}
 
-      <div className={styles.aiMetadata}>
-        <span><strong>Modelo</strong>{item.model_name}</span>
-        <span><strong>Duración</strong>{item.total_duration_ms ? `${item.total_duration_ms} ms` : "-"}</span>
-        <span><strong>Generada</strong>{new Date(item.created_at).toLocaleString("es-ES")}</span>
-      </div>
+      <AiGenerationMetadata item={item} />
 
       {error ? <p className={styles.aiError}>{error}</p> : null}
       <button className={styles.buttonGhost} type="button" disabled={generating} onClick={generate}>
@@ -228,11 +228,4 @@ function riskPresentation(status: AiMitigationContent["risk_status"]) {
     icon: CircleHelp,
     label: "Contexto insuficiente",
   };
-}
-
-
-function confidenceLabel(confidence: AiMitigationContent["confidence"]) {
-  if (confidence === "high") return "alta";
-  if (confidence === "medium") return "media";
-  return "baja";
 }

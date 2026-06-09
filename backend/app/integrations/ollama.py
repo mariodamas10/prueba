@@ -3,14 +3,15 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 from urllib import error, request
 
-from pydantic import ValidationError
-
-from app.schemas.ai import AiMitigationContent
+from pydantic import BaseModel, ValidationError
 
 
 logger = logging.getLogger(__name__)
+
+StructuredOutput = TypeVar("StructuredOutput", bound=BaseModel)
 
 
 class OllamaError(RuntimeError):
@@ -18,8 +19,8 @@ class OllamaError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class OllamaGeneration:
-    content: AiMitigationContent
+class OllamaGeneration(Generic[StructuredOutput]):
+    content: StructuredOutput
     input_tokens: int | None
     output_tokens: int | None
     total_duration_ms: int | None
@@ -36,11 +37,12 @@ class OllamaClient:
         model: str,
         system_prompt: str,
         user_prompt: str,
+        output_model: type[StructuredOutput],
         keep_alive: str,
         context_window: int,
         max_output_tokens: int,
-    ) -> OllamaGeneration:
-        output_schema = _ollama_output_schema()
+    ) -> OllamaGeneration[StructuredOutput]:
+        output_schema = _ollama_output_schema(output_model)
         payload = {
             "model": model,
             "stream": False,
@@ -74,7 +76,7 @@ class OllamaClient:
 
         try:
             raw_content = response_payload["message"]["content"]
-            content = AiMitigationContent.model_validate_json(
+            content = output_model.model_validate_json(
                 _normalize_structured_content(raw_content)
             )
         except ValidationError as exc:
@@ -107,9 +109,9 @@ def _optional_int(value: object) -> int | None:
     return value if isinstance(value, int) else None
 
 
-def _ollama_output_schema() -> dict:
+def _ollama_output_schema(output_model: type[BaseModel]) -> dict:
     """Build a grammar-friendly schema while Pydantic keeps final validation strict."""
-    schema = AiMitigationContent.model_json_schema()
+    schema = output_model.model_json_schema()
     _remove_generation_limits(schema)
     return schema
 

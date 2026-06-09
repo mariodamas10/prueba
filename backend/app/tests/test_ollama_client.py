@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app.integrations.ollama import OllamaClient, OllamaError, _ollama_output_schema
+from app.schemas.ai import AiMitigationContent, AiTriageContent
 
 
 class _Response:
@@ -56,6 +57,7 @@ def test_ollama_client_validates_structured_output(monkeypatch) -> None:
         model="qwen2.5-coder:3b",
         system_prompt="system",
         user_prompt="user",
+        output_model=AiMitigationContent,
         keep_alive="2m",
         context_window=4096,
         max_output_tokens=700,
@@ -81,6 +83,7 @@ def test_ollama_client_accepts_common_json_wrappers(monkeypatch) -> None:
             model="qwen2.5-coder:3b",
             system_prompt="system",
             user_prompt="user",
+            output_model=AiMitigationContent,
             keep_alive="2m",
             context_window=4096,
             max_output_tokens=700,
@@ -88,8 +91,49 @@ def test_ollama_client_accepts_common_json_wrappers(monkeypatch) -> None:
         assert result.content.confidence == "medium"
 
 
+def test_ollama_client_accepts_a_different_structured_contract(monkeypatch) -> None:
+    triage_content = {
+        "classification": "needs_review",
+        "confidence": "low",
+        "justification": "La version no esta respaldada por evidencia suficiente.",
+        "supporting_evidence": ["El componente aparece en el inventario."],
+        "uncertainties": ["No consta inclusion en runtime."],
+        "analyst_checks": ["Confirmar la version incluida en el artefacto final."],
+    }
+    response = _Response(content_overrides=triage_content)
+    response.content_overrides = triage_content
+
+    def read_triage() -> bytes:
+        return json.dumps(
+            {
+                "message": {"content": json.dumps(triage_content)},
+                "prompt_eval_count": 50,
+                "eval_count": 40,
+            }
+        ).encode()
+
+    response.read = read_triage
+    monkeypatch.setattr(
+        "app.integrations.ollama.request.urlopen",
+        lambda *_args, **_kwargs: response,
+    )
+
+    result = OllamaClient(base_url="http://ollama:11434", timeout_seconds=5).generate(
+        model="qwen2.5-coder:3b",
+        system_prompt="system",
+        user_prompt="user",
+        output_model=AiTriageContent,
+        keep_alive="2m",
+        context_window=4096,
+        max_output_tokens=700,
+    )
+
+    assert result.content.classification == "needs_review"
+    assert result.content.analyst_checks
+
+
 def test_ollama_schema_avoids_large_grammar_repetitions() -> None:
-    schema = _ollama_output_schema()
+    schema = _ollama_output_schema(AiMitigationContent)
     schema_text = json.dumps(schema)
 
     for keyword in ("minLength", "maxLength", "maxItems"):
@@ -124,6 +168,7 @@ def test_ollama_client_reports_contract_fields_without_response_content(
             model="qwen2.5-coder:3b",
             system_prompt="system",
             user_prompt="sensitive source content",
+            output_model=AiMitigationContent,
             keep_alive="2m",
             context_window=4096,
             max_output_tokens=700,

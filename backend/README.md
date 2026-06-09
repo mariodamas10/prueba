@@ -41,6 +41,8 @@ Nginx.
 - `manual_component`
 - `finding_triage`
 - `security_control_manual_assessment`
+- `ai_recommendation` mediante inserciones append-only
+- `ai_triage_assessment` mediante inserciones append-only
 
 No conoce la clave del propietario ni la del ingestor.
 
@@ -60,6 +62,18 @@ código y Ollama no recibe acceso a GitLab, al repositorio ni a sus secretos.
 `AI_MAX_SOURCE_FILE_BYTES` limita el tamaño del fichero aceptado por el
 analizador sintáctico. Las gramáticas C/C++ están fijadas como dependencias de
 la imagen del backend y no se descargan en tiempo de ejecución.
+
+El triaje asistido SCA usa exclusivamente campos normalizados del hallazgo,
+componente, vulnerabilidad y ejecución. No consulta ni envía
+`component_source_evidence`, `artifact.evidence`, el SBOM, el informe de Grype
+o fragmentos de esos documentos. Cada generación se persiste con versión de
+prompt, hash del contexto normalizado, modelo y métricas, pero nunca modifica
+`finding_triage`.
+
+Endpoints iniciales:
+
+- `GET /api/v1/executions/findings/sca/{finding_id}/ai-triage`
+- `POST /api/v1/executions/findings/sca/{finding_id}/ai-triage`
 
 El backend rechaza una configuración habilitada sin URL, proyecto o token.
 Usa preferiblemente un Project Access Token con rol `Reporter` o superior y

@@ -63,6 +63,7 @@ import type {
   SecretFindingRead,
   SecretSummary,
   AiRecommendationRead,
+  AiTriageAssessmentRead,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -565,6 +566,27 @@ export function updateScaFindingTriage(
   return apiPatch<ScaFindingRead>(`/executions/findings/sca/${findingId}/triage`, payload, {
     signal: options.signal,
   });
+}
+
+export function getScaAiTriage(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<AiTriageAssessmentRead> {
+  return apiGet<AiTriageAssessmentRead>(
+    `/executions/findings/sca/${findingId}/ai-triage`,
+    { signal: options.signal },
+  );
+}
+
+export function generateScaAiTriage(
+  findingId: string,
+  options: RequestOptions = {},
+): Promise<AiTriageAssessmentRead> {
+  return apiPost<AiTriageAssessmentRead>(
+    `/executions/findings/sca/${findingId}/ai-triage`,
+    {},
+    { signal: options.signal },
+  );
 }
 
 export function getScaFindingHistory(

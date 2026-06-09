@@ -19,6 +19,21 @@ class AiMitigationContent(BaseModel):
     confidence: Literal["low", "medium", "high"]
 
 
+class AiTriageContent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    classification: Literal[
+        "probable_true_positive",
+        "probable_false_positive",
+        "needs_review",
+    ]
+    confidence: Literal["low", "medium", "high"]
+    justification: str = Field(min_length=1, max_length=3000)
+    supporting_evidence: list[str] = Field(min_length=1, max_length=8)
+    uncertainties: list[str] = Field(default_factory=list, max_length=8)
+    analyst_checks: list[str] = Field(min_length=1, max_length=8)
+
+
 class AiRecommendationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -28,5 +43,17 @@ class AiRecommendationRead(BaseModel):
     model_name: str
     commit_sha: str | None
     recommendation: AiMitigationContent
+    total_duration_ms: int | None
+    created_at: datetime
+
+
+class AiTriageAssessmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    finding_type: Literal["sca"]
+    sca_finding_id: UUID
+    model_name: str
+    assessment: AiTriageContent
     total_duration_ms: int | None
     created_at: datetime

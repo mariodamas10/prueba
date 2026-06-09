@@ -21,8 +21,8 @@ from app.schemas.sast import (
 )
 from app.schemas.ai import AiRecommendationRead
 from app.integrations.ollama import OllamaError
+from app.services.ai_errors import AiFeatureDisabledError
 from app.services.ai_recommendation_service import (
-    AiFeatureDisabledError,
     AiRecommendationService,
     SourceEvidenceUnavailableError,
 )
