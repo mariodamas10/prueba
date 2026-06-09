@@ -630,7 +630,13 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     monkeypatch.setattr(orchestrator, "get_or_create_project", lambda *args, **kwargs: "project-id")
     monkeypatch.setattr(orchestrator, "create_analysis_execution", lambda *args, **kwargs: "execution-id")
     monkeypatch.setattr(orchestrator, "create_tool_run", lambda *args, **kwargs: "tool-run-id")
-    monkeypatch.setattr(orchestrator, "register_artifact", lambda *args, **kwargs: f"artifact-{kwargs['logical_name']}")
+    registered_artifacts: list[dict[str, object]] = []
+
+    def fake_register_artifact(*args, **kwargs):
+        registered_artifacts.append(kwargs)
+        return f"artifact-{kwargs['logical_name']}"
+
+    monkeypatch.setattr(orchestrator, "register_artifact", fake_register_artifact)
     monkeypatch.setattr(orchestrator, "update_analysis_execution_status", lambda *args, **kwargs: None)
     monkeypatch.setattr(orchestrator, "demote_previous_execution_new_findings", lambda *args, **kwargs: None)
 
@@ -663,3 +669,15 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     assert summary.firmware_summary_detected == 1
     assert summary.artifacts_detected == 2
     assert inserted_firmware["target_type"] == "rootfs_tar"
+    f50_artifact = next(
+        artifact
+        for artifact in registered_artifacts
+        if artifact["artifact_type"] == "text_report"
+    )
+    firmware_artifact = next(
+        artifact
+        for artifact in registered_artifacts
+        if artifact["artifact_type"] == "firmware_archive"
+    )
+    assert f50_artifact["evidence"]["content"].splitlines() == ["cve_counter", "15"]
+    assert firmware_artifact["evidence"] is None

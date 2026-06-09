@@ -131,7 +131,7 @@ Hub central del modelo. Registra la ejecución concreta de una herramienta de an
 
 ### 4.5 `artifact`
 
-Evidencia bruta relevante generada por una herramienta. Almacena únicamente metadatos y la referencia al almacenamiento externo; el contenido binario permanece en disco o en Jenkins artifact storage.
+Evidencia bruta relevante generada por una herramienta. Almacena metadatos, la referencia al almacenamiento externo y, cuando el formato es JSON o texto UTF-8, un sobre JSONB versionado con su contenido. Los binarios, corpus, firmware y comprimidos permanecen en disco o en Jenkins artifact storage.
 
 Tipos de artefacto representados: fichero SARIF (CodeQL), informe JSON (Grype, OWASP DC), SBOM CycloneDX (Syft, EMBA), binario compilado, rootfs comprimido, informe HTML de EMBA, corpus de fuzzing, crash reproducer y logs clave.
 
@@ -144,6 +144,7 @@ Tipos de artefacto representados: fichero SARIF (CodeQL), informe JSON (Grype, O
 | `storage_uri` | TEXT | No | URI de almacenamiento: ruta local o referencia a Jenkins artifacts |
 | `sha256` | CHAR(64) | Sí | Hash SHA-256 del fichero. NULL si no pudo calcularse en el momento del registro |
 | `size_bytes` | BIGINT | Sí | Tamaño del artefacto en bytes |
+| `evidence` | JSONB | Sí | Sobre versionado con el JSON estructurado o texto UTF-8. NULL para binarios y comprimidos |
 | `retention_policy` | VARCHAR(120) | No | Política de retención: `default`, `permanent`, `short_term` |
 | `created_at` | TIMESTAMPTZ | No | Momento de creación del registro |
 

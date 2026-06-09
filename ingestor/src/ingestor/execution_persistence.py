@@ -15,6 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Callable, Optional
 
+from .artifact_evidence import build_artifact_evidence
 from .bundle_metadata import VulnerabilityBundleSpec
 from .config import IngestConfig
 from .filesystem import file_info
@@ -204,7 +205,13 @@ def _persist_artifacts(
         if not tool_run_id:
             logger.warning("Skipping artifact without tool_run: %s", artifact.path)
             continue
-        sha256, size_bytes = file_info(Path(artifact.path))
+        artifact_path = Path(artifact.path)
+        sha256, size_bytes = file_info(artifact_path)
+        evidence = build_artifact_evidence(
+            artifact_path,
+            artifact_type=artifact.artifact_type,
+            tool_name=artifact.tool_name,
+        )
         artifact_id = hooks.register_artifact(
             cursor,
             tool_run_id=tool_run_id,
@@ -213,6 +220,7 @@ def _persist_artifacts(
             storage_uri=artifact.path,
             sha256=sha256,
             size_bytes=size_bytes,
+            evidence=evidence,
         )
         artifact_ids[artifact.path] = artifact_id
     return artifact_ids

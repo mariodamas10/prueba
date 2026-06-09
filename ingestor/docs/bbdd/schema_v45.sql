@@ -129,7 +129,7 @@ COMMENT ON TYPE execution_status IS 'Estados transversales de ejecución usados 
 COMMENT ON TYPE finding_status IS 'Estado de revisión de hallazgos. finding_triage puede persistir decisiones por fingerprint.';
 COMMENT ON TYPE security_control_status IS 'Estado de cumplimiento de controles de seguridad usado por auditoría manual y automática.';
 COMMENT ON TYPE review_status IS 'Estado de revisión del inventario de componentes normalizado.';
-COMMENT ON TYPE artifact_type IS 'Taxonomía de artefactos registrados por herramienta sin almacenar contenido pesado en BBDD.';
+COMMENT ON TYPE artifact_type IS 'Taxonomía de artefactos registrados por herramienta. El contenido JSON o textual puede conservarse como evidencia; los binarios y comprimidos permanecen fuera de BBDD.';
 COMMENT ON TYPE detection_phase IS 'Fase técnica en la que se detecta una vulnerabilidad SCA.';
 COMMENT ON TYPE source_type IS 'Origen de una evidencia de componente antes de la consolidación del inventario.';
 COMMENT ON TYPE component_role IS 'Rol funcional de un componente dentro del producto o su proceso de build.';
@@ -243,13 +243,15 @@ CREATE TABLE artifact (
     storage_uri      TEXT          NOT NULL,
     sha256           CHAR(64),
     size_bytes       BIGINT,
+    evidence         JSONB,
     retention_policy VARCHAR(120)  NOT NULL DEFAULT 'default',
     created_at       TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE  artifact                  IS 'Evidencias brutas relevantes generadas por una herramienta: SARIF, SBOM, binario compilado, rootfs, informe EMBA, logs clave, corpus, crash reproducers. No almacena artefactos temporales del pipeline.';
-COMMENT ON COLUMN artifact.storage_uri      IS 'URI de almacenamiento: ruta local (/var/lib/jenkins/…) o referencia a Jenkins artifact storage. No se almacena el contenido binario en base de datos.';
+COMMENT ON TABLE  artifact                  IS 'Evidencias brutas relevantes generadas por una herramienta. El contenido JSON/textual se conserva en evidence; binarios y comprimidos solo mediante metadatos y URI.';
+COMMENT ON COLUMN artifact.storage_uri      IS 'URI de almacenamiento: ruta local (/var/lib/jenkins/…) o referencia a Jenkins artifact storage.';
 COMMENT ON COLUMN artifact.sha256           IS 'Hash de integridad del fichero. Puede ser NULL si el artefacto no pudo hashearse en el momento del registro.';
+COMMENT ON COLUMN artifact.evidence         IS 'Sobre JSONB versionado con contenido JSON estructurado o texto UTF-8. Es NULL para binarios, corpus, firmware y formatos comprimidos.';
 COMMENT ON COLUMN artifact.retention_policy IS 'Política de retención aplicable: default, permanent, short_term. Interpretada por el proceso de limpieza de artefactos.';
 
 -- ============================================================

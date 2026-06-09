@@ -396,6 +396,30 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 No borres el volumen en produccion. Alli debes respaldar y aplicar una migracion
 SQL revisada usando la cuenta propietaria.
 
+Para volúmenes ya existentes, incorpora la evidencia JSONB de artefactos con:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/004-artifact-evidence.sql
+```
+
+El ingestor guarda en `artifact.evidence` un sobre JSONB versionado para
+informes JSON y texto UTF-8. Los binarios, corpus, firmware y comprimidos
+mantienen únicamente metadatos, hash y `storage_uri`. Los campos `Secret` y
+`Match` de Gitleaks se redactan antes de persistir el informe.
+
+Antes de confiar en la extensión, el ingestor inspecciona la cabecera mediante
+firmas binarias conocidas (`magic numbers`) y rechaza ejecutables, archivos
+comprimidos, TAR, PDF, imágenes, SQLite y bytecode Java aunque tengan nombre
+`.json`, `.log` o `.txt`. Esta comprobación se combina con validación positiva:
+el JSON debe parsearse correctamente y el texto debe ser UTF-8 sin bytes NUL.
+
 ## Jenkins
 
 Configura estas credenciales:

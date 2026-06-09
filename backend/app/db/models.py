@@ -209,6 +209,7 @@ class Artifact(Base):
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
     sha256: Mapped[str | None] = mapped_column(CHAR(64))
     size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    evidence: Mapped[dict[str, Any] | None] = mapped_column(JSONB, deferred=True)
     retention_policy: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
