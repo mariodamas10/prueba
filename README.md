@@ -24,7 +24,7 @@ cipherbit/
 │   ├── adr/              # Architecture Decision Records
 │   ├── OFFLINE-SETUP.md  # Air-gapped deployment guide  ← read first
 │   └── DEPENDENCIES.md   # Full dependency inventory
-└── scripts/              # Cache and verification utilities
+└── scripts/              # CI, monitoring, integration and offline utilities
 ```
 
 ## Getting started (air-gapped server)

@@ -16,7 +16,7 @@ registry:
   protocol: http          # change to https when TLS is configured
   insecure: true          # set to false once TLS certificates are provisioned
 
-  # Base images that must be pre-loaded (see scripts/cache-docker-images.sh):
+  # Base images that must be pre-loaded (see scripts/offline/cache-docker-images.sh):
   required_images:
     - python:3.11-slim
     - node:20-alpine

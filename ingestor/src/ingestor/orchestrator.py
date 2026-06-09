@@ -241,7 +241,7 @@ def parse_results(
     )
 
     _parse_sast(ctx, source_root=source_root)
-    _parse_compliance(ctx)
+    _parse_compliance(ctx, source_root=source_root)
     _parse_secrets(ctx)
     _parse_sca(ctx)
     _parse_sbom_inventory(ctx)
@@ -300,7 +300,7 @@ def _parse_sast(ctx: ParseContext, source_root: Path | None = None) -> None:
         logger.info("Missing Coverity SAST JSON")
 
 
-def _parse_compliance(ctx: ParseContext) -> None:
+def _parse_compliance(ctx: ParseContext, source_root: Path | None = None) -> None:
     cert_path = ctx.results_dir / "compliance" / "coverity-cert.json"
     if cert_path.exists():
         ctx.ensure_tool(RunKeys.COVERITY_CERT)
@@ -309,7 +309,10 @@ def _parse_compliance(ctx: ParseContext) -> None:
             [
                 replace(f, run_key=RunKeys.COVERITY_CERT)
                 for f in parse_coverity_compliance(
-                    cert_path, standard="CERT_C", tool_name="coverity-cert"
+                    cert_path,
+                    standard="CERT_C",
+                    tool_name="coverity-cert",
+                    source_root=str(source_root) if source_root is not None else None,
                 )
             ]
         )
@@ -324,7 +327,10 @@ def _parse_compliance(ctx: ParseContext) -> None:
             [
                 replace(f, run_key=RunKeys.COVERITY_MISRA)
                 for f in parse_coverity_compliance(
-                    misra_path, standard="MISRA_C_2012", tool_name="coverity-misra"
+                    misra_path,
+                    standard="MISRA_C_2012",
+                    tool_name="coverity-misra",
+                    source_root=str(source_root) if source_root is not None else None,
                 )
             ]
         )

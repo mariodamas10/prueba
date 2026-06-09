@@ -347,11 +347,18 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | `infra/docker-compose.dev.yml` | Sobrescritura para desarrollo local. |
 | `infra/docker-compose.offline.yml` | Sobrescritura para ejecución air-gapped. |
 | `infra/mirrors/*` | Configuración de mirrors internos de pip, npm y Docker. |
-| `scripts/cache-docker-images.sh` | Precarga de imágenes Docker. |
-| `scripts/cache-npm-deps.sh` | Precarga de dependencias npm. |
-| `scripts/cache-pip-deps.sh` | Precarga de dependencias Python. |
-| `scripts/export-manual-manifest.py` | Exportación de manifiesto manual CycloneDX. |
-| `scripts/verify-offline.sh` | Verificación de artefactos requeridos para entorno aislado. |
+| `scripts/offline/cache-docker-images.sh` | Precarga de imágenes Docker. |
+| `scripts/offline/cache-npm-deps.sh` | Precarga de dependencias npm. |
+| `scripts/offline/cache-pip-deps.sh` | Precarga de dependencias Python. |
+| `scripts/catalog/export-manual-manifest.py` | Exportación de manifiesto manual CycloneDX. |
+| `scripts/ci/generate-etl-metadata.py` | Generación del contrato de metadatos para ETL. |
+| `scripts/ci/persist-devsecops-artifacts.sh` | Persistencia atómica de snapshots de CI. |
+| `scripts/integration/run-devsecops-ingest-container.sh` | Ejecución endurecida del ingestor efímero. |
+| `scripts/integration/notify-devsecops.py` | Notificación de finalización de jobs Jenkins. |
+| `scripts/monitoring/import-vuln-bundle.sh` | Importación verificada de inteligencia de vulnerabilidades. |
+| `scripts/monitoring/prepare-devsecops-monitoring-reanalysis.sh` | Reanálisis Grype y preparación del ETL offline. |
+| `scripts/monitoring/cleanup-monitoring-retention.sh` | Retención de bundles y resultados de monitorización. |
+| `scripts/offline/verify-offline.sh` | Verificación de artefactos requeridos para entorno aislado. |
 
 ## 8. Pruebas
 

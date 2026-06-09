@@ -153,3 +153,35 @@ def test_coverity_sast_parser_infers_root_from_mixed_at_suffix_findings(tmp_path
     findings = parse_coverity_sast(path)
     assert findings[0].locations[0].file_path == "lib/X.c"
     assert findings[1].locations[0].file_path == "src/main.c"
+
+
+def test_coverity_sast_parser_strips_host_jenkins_root_when_ingestor_uses_container_root(tmp_path):
+    payload = {
+        "issues": [
+            {
+                "checkerName": "RESOURCE_LEAK",
+                "checkerProperties": {"impact": "Medium"},
+                "mainEventFilePathname": (
+                    "/var/lib/jenkins/workspace/"
+                    "mosquitto-devsecops-local/lib/socks_mosq.c"
+                ),
+                "mainEventLineNumber": 88,
+                "events": [
+                    {
+                        "filePathname": (
+                            "/var/lib/jenkins/workspace/"
+                            "mosquitto-devsecops-local/lib/socks_mosq.c"
+                        ),
+                        "lineNumber": 80,
+                    }
+                ],
+            }
+        ]
+    }
+    path = tmp_path / "coverity-standard.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_sast(path, source_root="/workspace")
+
+    assert findings[0].locations[0].file_path == "lib/socks_mosq.c"
+    assert findings[0].locations[1].file_path == "lib/socks_mosq.c"

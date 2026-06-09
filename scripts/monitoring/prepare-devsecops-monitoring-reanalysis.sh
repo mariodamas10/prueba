@@ -8,8 +8,25 @@ RUN_ROOT="${LAB_ROOT}/monitoring/${PROJECT}/runs/${RUN_ID}"
 ETL_ROOT="${RUN_ROOT}/etl"
 RUN_METADATA="${RUN_ROOT}/metadata"
 ARTIFACTS_ROOT="${LAB_ROOT}/artifacts/${PROJECT}"
-METADATA_SCRIPT="${DEVSECOPS_METADATA_SCRIPT:-.lab/ci/generate-etl-metadata.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+METADATA_SCRIPT="${DEVSECOPS_METADATA_SCRIPT:-${SCRIPT_DIR}/../ci/generate-etl-metadata.py}"
+MANUAL_MANIFEST_EXPORTER="${DEVSECOPS_MANUAL_MANIFEST_EXPORTER:-${SCRIPT_DIR}/../catalog/export-manual-manifest.py}"
 PRINT_LIMIT="${PREPARE_REANALYSIS_PRINT_LIMIT:-240}"
+
+case "${PROJECT}" in
+  .*|*..*|*[!A-Za-z0-9._-]*)
+    echo "TARGET_PROJECT must be a simple path segment" >&2
+    exit 2
+    ;;
+esac
+
+case "${REEVALUATE_SCOPE:-all}" in
+  latest|all) ;;
+  *)
+    echo "REEVALUATE_SCOPE must be latest or all" >&2
+    exit 2
+    ;;
+esac
 
 export_latest_manual_manifest() {
   local out_dir="$1"
@@ -24,7 +41,7 @@ export_latest_manual_manifest() {
   export NO_PROXY="${NO_PROXY:+${NO_PROXY},}localhost,127.0.0.1,::1"
   export no_proxy="${no_proxy:+${no_proxy},}localhost,127.0.0.1,::1"
 
-  if python3 "${PLATFORM_DIR:?PLATFORM_DIR is required}/scripts/export-manual-manifest.py" \
+  if python3 "${MANUAL_MANIFEST_EXPORTER}" \
     --api-base-url "${DEVSECOPS_API_BASE_URL}" \
     --project-name "${PROJECT_DB_NAME:-${PROJECT}}" \
     --output "${ui_manual_manifest}"; then
@@ -102,6 +119,7 @@ generate_offline_metadata() {
 }
 
 test -f "${METADATA_SCRIPT}"
+test -f "${MANUAL_MANIFEST_EXPORTER}"
 
 rm -rf "${RUN_ROOT}"
 mkdir -p "${ETL_ROOT}" "${RUN_METADATA}"

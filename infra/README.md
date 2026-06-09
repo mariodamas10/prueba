@@ -424,6 +424,14 @@ El UID/GID `101:103` usado por los agentes debe poder escribir en
 `/opt/devsecops-lab/artifacts` y `/opt/devsecops-lab/monitoring`. No concedas
 permisos globales `777`.
 
+Los scripts operativos se ejecutan desde el checkout versionado de la
+plataforma en `/opt/devsecops-lab/platform/devsecops_platform/scripts`. No
+mantengas copias manuales en `/opt/devsecops-lab/bin`.
+
+La programación de monitorización pertenece exclusivamente al job Jenkins.
+No configures cron adicionales ni timers de systemd para importar bundles,
+reanalisar SBOM o aplicar retención.
+
 ## Host aislado
 
 Las cuatro imagenes (`postgres`, `backend`, `frontend`, `ingestor`) deben llegar

@@ -45,7 +45,7 @@ python -m ingestor.cli \
 ```
 
 La CLI no acepta DSN ni contrasenas directas. En Jenkins se ejecuta mediante
-`scripts/run-devsecops-ingest-container.sh`, que monta artefactos en solo
+`scripts/integration/run-devsecops-ingest-container.sh`, que monta artefactos en solo
 lectura y concede escritura unicamente a los metadatos de la ejecucion.
 
 Dry-run mode parses and prints a summary without touching PostgreSQL:

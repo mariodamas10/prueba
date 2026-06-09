@@ -14,7 +14,8 @@ BUILD_ID="${BUILD_NUMBER:-manual}"
 RESULTS_DIR="${RESULTS:-results}"
 DEST="${LAB:?LAB is required}/artifacts/${PROJECT}/${BUILD_ID}"
 TMP="${DEST}.tmp"
-METADATA_SCRIPT="${DEVSECOPS_METADATA_SCRIPT:-.lab/ci/generate-etl-metadata.py}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+METADATA_SCRIPT="${DEVSECOPS_METADATA_SCRIPT:-${SCRIPT_DIR}/generate-etl-metadata.py}"
 
 if [ "${RUN_SCA:-true}" != "true" ]; then
   export SOURCE_SBOM_REQUIRED=false

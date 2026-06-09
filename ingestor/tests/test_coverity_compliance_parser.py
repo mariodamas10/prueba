@@ -39,3 +39,29 @@ def test_coverity_compliance_parser_uses_main_event_location(tmp_path):
     assert findings
     assert findings[0].file_path == "src/bridge.c"
     assert findings[0].start_line == 664
+
+
+def test_coverity_compliance_parser_strips_host_jenkins_workspace(tmp_path):
+    payload = {
+        "issues": [
+            {
+                "checkerName": "CERT C EXP33-C",
+                "checkerProperties": {"impact": "Medium"},
+                "mainEventFilePathname": (
+                    "/var/lib/jenkins/workspace/"
+                    "mosquitto-devsecops-local/lib/socks_mosq.c"
+                ),
+                "mainEventLineNumber": 91,
+            }
+        ]
+    }
+    path = tmp_path / "coverity-cert.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    findings = parse_coverity_compliance(
+        path,
+        standard="CERT_C",
+        source_root="/workspace",
+    )
+
+    assert findings[0].file_path == "lib/socks_mosq.c"

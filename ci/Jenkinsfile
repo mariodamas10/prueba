@@ -23,7 +23,7 @@ pipeline {
         stage('Verify offline artifacts') {
             steps {
                 // Stage bloqueante: evita builds parciales cuando falta una dependencia precargada.
-                sh 'bash scripts/verify-offline.sh'
+                sh 'bash scripts/offline/verify-offline.sh'
             }
         }
 

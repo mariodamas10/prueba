@@ -318,13 +318,20 @@ def _normalize_source_path(value: str, source_root: str | None = None) -> str:
     normalized_source_root = _normalize_source_root(source_root)
     if normalized_source_root:
         if cleaned.startswith(normalized_source_root):
-            return cleaned[len(normalized_source_root):]
+            return cleaned[len(normalized_source_root) :]
         # Jenkins parallel builds stamp paths with @N (e.g. workspace/job@2/src).
         # Normalize both sides and retry so a source_root without @N still strips.
         base_cleaned = _JENKINS_AT_SUFFIX_RE.sub("", cleaned)
         base_root = _JENKINS_AT_SUFFIX_RE.sub("", normalized_source_root)
         if base_cleaned.startswith(base_root):
-            return base_cleaned[len(base_root):]
+            return base_cleaned[len(base_root) :]
+
+    # The ingestor runs in /workspace, while Coverity may retain the absolute
+    # host-side Jenkins workspace. Strip that well-known boundary when the
+    # configured container source_root cannot match the exported host path.
+    jenkins_root = _jenkins_workspace_root(cleaned)
+    if jenkins_root:
+        return cleaned[len(jenkins_root) :]
     return cleaned.lstrip("/")
 
 

@@ -335,6 +335,35 @@ def test_coverity_sast_uses_source_root_for_relative_evidence(tmp_path):
     assert location.file_path == "src/main.c"
 
 
+def test_coverity_host_jenkins_paths_are_repository_relative_with_container_source_root(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    results_dir = tmp_path / "results"
+    sast_dir = results_dir / "sast"
+    compliance_dir = results_dir / "compliance"
+    sast_dir.mkdir(parents=True)
+    compliance_dir.mkdir(parents=True)
+    host_path = "/var/lib/jenkins/workspace/mosquitto-devsecops-local/lib/socks_mosq.c"
+
+    payload = {
+        "issues": [
+            {
+                "checkerName": "RESOURCE_LEAK",
+                "checkerProperties": {"impact": "Medium"},
+                "mainEventFilePathname": host_path,
+                "mainEventLineNumber": 88,
+            }
+        ]
+    }
+    (sast_dir / "coverity-standard.json").write_text(json.dumps(payload), encoding="utf-8")
+    (compliance_dir / "coverity-cert.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    parsed = parse_results(results_dir, source_root=tmp_path / "workspace")
+
+    assert parsed.sast_findings[0].locations[0].file_path == "lib/socks_mosq.c"
+    assert parsed.compliance_findings[0].file_path == "lib/socks_mosq.c"
+
+
 def test_grype_emba_monitoring_result_is_parsed_as_firmware(tmp_path):
     from ingestor.orchestrator import parse_results
 
