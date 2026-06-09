@@ -2,7 +2,7 @@
 # Place this file at ~/.config/pip/pip.conf (Linux) or %APPDATA%\pip\pip.ini (Windows).
 #
 # Internal PyPI mirror: Devpi / Artifactory / Nexus running on pypi.internal.
-# Ensure the mirror has been populated via scripts/cache-pip-deps.sh before use.
+# Ensure the mirror has been populated via scripts/offline/cache-pip-deps.sh before use.
 
 [global]
 index-url = http://pypi.internal/simple/

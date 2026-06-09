@@ -129,7 +129,7 @@ COMMENT ON TYPE execution_status IS 'Estados transversales de ejecución usados 
 COMMENT ON TYPE finding_status IS 'Estado de revisión de hallazgos. finding_triage puede persistir decisiones por fingerprint.';
 COMMENT ON TYPE security_control_status IS 'Estado de cumplimiento de controles de seguridad usado por auditoría manual y automática.';
 COMMENT ON TYPE review_status IS 'Estado de revisión del inventario de componentes normalizado.';
-COMMENT ON TYPE artifact_type IS 'Taxonomía de artefactos registrados por herramienta sin almacenar contenido pesado en BBDD.';
+COMMENT ON TYPE artifact_type IS 'Taxonomía de artefactos registrados por herramienta. El contenido JSON o textual puede conservarse como evidencia; los binarios y comprimidos permanecen fuera de BBDD.';
 COMMENT ON TYPE detection_phase IS 'Fase técnica en la que se detecta una vulnerabilidad SCA.';
 COMMENT ON TYPE source_type IS 'Origen de una evidencia de componente antes de la consolidación del inventario.';
 COMMENT ON TYPE component_role IS 'Rol funcional de un componente dentro del producto o su proceso de build.';
@@ -243,13 +243,15 @@ CREATE TABLE artifact (
     storage_uri      TEXT          NOT NULL,
     sha256           CHAR(64),
     size_bytes       BIGINT,
+    evidence         JSONB,
     retention_policy VARCHAR(120)  NOT NULL DEFAULT 'default',
     created_at       TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE  artifact                  IS 'Evidencias brutas relevantes generadas por una herramienta: SARIF, SBOM, binario compilado, rootfs, informe EMBA, logs clave, corpus, crash reproducers. No almacena artefactos temporales del pipeline.';
-COMMENT ON COLUMN artifact.storage_uri      IS 'URI de almacenamiento: ruta local (/var/lib/jenkins/…) o referencia a Jenkins artifact storage. No se almacena el contenido binario en base de datos.';
+COMMENT ON TABLE  artifact                  IS 'Evidencias brutas relevantes generadas por una herramienta. El contenido JSON/textual se conserva en evidence; binarios y comprimidos solo mediante metadatos y URI.';
+COMMENT ON COLUMN artifact.storage_uri      IS 'URI de almacenamiento: ruta local (/var/lib/jenkins/…) o referencia a Jenkins artifact storage.';
 COMMENT ON COLUMN artifact.sha256           IS 'Hash de integridad del fichero. Puede ser NULL si el artefacto no pudo hashearse en el momento del registro.';
+COMMENT ON COLUMN artifact.evidence         IS 'Sobre JSONB versionado con contenido JSON estructurado o texto UTF-8. Es NULL para binarios, corpus, firmware y formatos comprimidos.';
 COMMENT ON COLUMN artifact.retention_policy IS 'Política de retención aplicable: default, permanent, short_term. Interpretada por el proceso de limpieza de artefactos.';
 
 -- ============================================================
@@ -460,6 +462,26 @@ CREATE TABLE sast_finding_location (
     message        TEXT
 );
 
+-- ai_recommendation
+-- Recomendacion revisable generada por un modelo local. El codigo fuente no se
+-- persiste: source_sha256 permite verificar el contexto volatil recuperado.
+CREATE TABLE ai_recommendation (
+    id                  UUID PRIMARY KEY,
+    finding_id          UUID NOT NULL REFERENCES sast_finding(id) ON DELETE CASCADE,
+    location_id         UUID NOT NULL REFERENCES sast_finding_location(id) ON DELETE CASCADE,
+    model_name          VARCHAR(200) NOT NULL,
+    prompt_version      VARCHAR(80) NOT NULL,
+    source_sha256       CHAR(64) NOT NULL,
+    commit_sha          VARCHAR(64),
+    recommendation     JSONB NOT NULL,
+    input_tokens        INTEGER,
+    output_tokens       INTEGER,
+    total_duration_ms   BIGINT,
+    created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+COMMENT ON TABLE ai_recommendation IS 'Salida revisable de IA local vinculada a un hallazgo SAST y al hash del fragmento de codigo utilizado.';
+
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
 
 -- ============================================================
@@ -668,6 +690,10 @@ CREATE INDEX idx_sastf_fingerprint ON sast_finding (fingerprint);
 
 -- sast_finding_location
 CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
+
+-- ai_recommendation
+CREATE INDEX idx_ai_recommendation_finding_created
+    ON ai_recommendation (finding_id, created_at DESC);
 
 -- finding_triage
 CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);

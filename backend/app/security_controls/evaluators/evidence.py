@@ -193,10 +193,6 @@ class SecurityControlEvidenceStore:
         )
         return set(self.db.scalars(statement).all())
 
-    @cached_property
-    def latest_offline_reanalysis(self) -> AnalysisExecution | None:
-        return self._latest_offline_reanalysis(before_or_at=self.reference_time)
-
     @property
     def vulnerability_bundle(self) -> object | None:
         return self.execution.get("vulnerability_bundle")
@@ -263,16 +259,13 @@ class SecurityControlEvidenceStore:
         )
         return self.db.scalar(statement)
 
-    def _latest_offline_reanalysis(self, before_or_at: datetime | None = None) -> AnalysisExecution | None:
-        filters = [
-            AnalysisExecution.project_id == self.project_id,
-            AnalysisExecution.execution_type == "offline_reanalysis",
-        ]
-        if before_or_at is not None:
-            filters.append(AnalysisExecution.started_at <= before_or_at)
+    def _latest_offline_reanalysis(self) -> AnalysisExecution | None:
         statement = (
             select(AnalysisExecution)
-            .where(*filters)
+            .where(
+                AnalysisExecution.project_id == self.project_id,
+                AnalysisExecution.execution_type == "offline_reanalysis",
+            )
             .order_by(AnalysisExecution.started_at.desc(), AnalysisExecution.id.desc())
             .limit(1)
         )

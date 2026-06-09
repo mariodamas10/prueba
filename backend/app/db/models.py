@@ -209,6 +209,7 @@ class Artifact(Base):
     storage_uri: Mapped[str] = mapped_column(Text, nullable=False)
     sha256: Mapped[str | None] = mapped_column(CHAR(64))
     size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    evidence: Mapped[dict[str, Any] | None] = mapped_column(JSONB, deferred=True)
     retention_policy: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
@@ -432,6 +433,31 @@ class SastFindingLocation(Base):
     message: Mapped[str | None] = mapped_column(Text)
 
     finding: Mapped[SastFinding] = relationship(back_populates="locations")
+
+
+class AiRecommendation(Base):
+    __tablename__ = "ai_recommendation"
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    finding_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sast_finding.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    location_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sast_finding_location.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    model_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    source_sha256: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    recommendation: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_duration_ms: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(nullable=False)
 
 
 class FindingTriage(Base):

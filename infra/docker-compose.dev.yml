@@ -1,36 +1,59 @@
-version: "3.9"
-
-# Development overrides – mount source for hot-reload.
-# Run with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 services:
-  ingestor:
-    build:
-      context: ../ingestor
-      args:
-        PIP_INDEX_URL: "${PIP_INDEX_URL:-http://pypi.internal/simple/}"
-        PIP_TRUSTED_HOST: "${PIP_TRUSTED_HOST:-pypi.internal}"
-    volumes:
-      - ../ingestor/src:/app/src
-    environment:
-      DEBUG: "true"
+  postgres:
+    pull_policy: missing
+    ports:
+      - "${POSTGRES_DEV_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_DEV_PORT:-5432}:5432"
+    networks:
+      - database
+      - ingestion
+      - postgres_dev_access
 
   backend:
-    build:
-      context: ../backend
-      args:
-        PIP_INDEX_URL: "${PIP_INDEX_URL:-http://pypi.internal/simple/}"
-        PIP_TRUSTED_HOST: "${PIP_TRUSTED_HOST:-pypi.internal}"
+    image: ${BACKEND_DEV_IMAGE:-cipherbit-backend-dev:local}
+    pull_policy: build
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
     volumes:
-      - ../backend/src:/app/src
+      - ../backend/app:/app/app:ro
     environment:
-      DEBUG: "true"
+      API_DOCS_ENABLED: "true"
 
   frontend:
+    image: ${FRONTEND_DEV_IMAGE:-cipherbit-frontend-dev:local}
+    pull_policy: build
     build:
-      context: ../frontend
-      args:
-        NPM_REGISTRY: "${NPM_REGISTRY:-http://npm.internal/}"
+      target: builder
+    command:
+      - npm
+      - run
+      - dev
+      - --
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
     volumes:
-      - ../frontend/src:/app/src
+      - ../frontend/src:/app/src:ro
+      - ../frontend/public:/app/public:ro
+      - ../frontend/index.html:/app/index.html:ro
     environment:
-      NODE_ENV: development
+      VITE_DEV_PROXY_TARGET: http://backend:8000
+    read_only: false
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/
+
+networks:
+  postgres_dev_access:
+    driver: bridge

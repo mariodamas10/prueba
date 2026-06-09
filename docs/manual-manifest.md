@@ -24,7 +24,7 @@ In `Jenkinsfile.generalist`, run the export before the existing Grype vendor
 scan. The platform script is dependency-free:
 
 ```bash
-python3 "${PLATFORM_DIR}/scripts/export-manual-manifest.py" \
+python3 "${PLATFORM_DIR}/scripts/catalog/export-manual-manifest.py" \
   --api-base-url "${DEVSECOPS_API_BASE_URL}" \
   --project-name "${PROJECT_DB_NAME:-${PROJECT_NAME}}" \
   --output results/sca/manual-manifest.cdx.json

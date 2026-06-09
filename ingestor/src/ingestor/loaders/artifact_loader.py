@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
+
+from psycopg.types.json import Jsonb
 
 
 def register_artifact(
@@ -11,6 +13,7 @@ def register_artifact(
     storage_uri: str,
     sha256: Optional[str],
     size_bytes: Optional[int],
+    evidence: Optional[dict[str, Any]],
     retention_policy: str = "default",
 ) -> str:
     cursor.execute(
@@ -22,9 +25,10 @@ def register_artifact(
             storage_uri,
             sha256,
             size_bytes,
+            evidence,
             retention_policy
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
         (
@@ -34,6 +38,7 @@ def register_artifact(
             storage_uri,
             sha256,
             size_bytes,
+            Jsonb(evidence) if evidence is not None else None,
             retention_policy,
         ),
     )

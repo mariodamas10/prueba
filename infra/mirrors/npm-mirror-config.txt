@@ -3,7 +3,7 @@
 # Or place .npmrc in the project root / user home.
 #
 # Internal npm mirror: Verdaccio / Artifactory / Nexus running on npm.internal.
-# Ensure the mirror has been populated via scripts/cache-npm-deps.sh before use.
+# Ensure the mirror has been populated via scripts/offline/cache-npm-deps.sh before use.
 
 registry=http://npm.internal/
 # strict-ssl=false          # uncomment if the mirror uses HTTP only

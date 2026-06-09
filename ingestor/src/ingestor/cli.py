@@ -7,6 +7,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
 from .config import IngestConfig
 from .orchestrator import ingest
@@ -17,7 +18,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="DevSecOps results ingestor")
     parser.add_argument("--results-dir", required=True, type=Path)
     parser.add_argument("--source-root", type=Path)
-    parser.add_argument("--dsn", required=False)
+    parser.add_argument("--db-host")
+    parser.add_argument("--db-port", type=int, default=5432)
+    parser.add_argument("--db-name")
+    parser.add_argument("--db-user")
+    parser.add_argument("--db-password-file", type=Path)
     parser.add_argument("--project-name", required=True)
     parser.add_argument("--repo-url")
     parser.add_argument("--branch")
@@ -60,7 +65,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     config = IngestConfig(
         results_dir=args.results_dir,
         source_root=args.source_root,
-        dsn=args.dsn,
+        dsn=_resolve_dsn(args),
         project_name=args.project_name,
         repo_url=args.repo_url,
         branch=args.branch,
@@ -81,6 +86,33 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.metadata_output:
         _write_metadata_output(args.metadata_output, summary)
     return 0
+
+
+def _resolve_dsn(args: argparse.Namespace) -> str | None:
+    if args.dry_run and args.db_password_file is None:
+        return None
+
+    required = {
+        "--db-host": args.db_host,
+        "--db-name": args.db_name,
+        "--db-user": args.db_user,
+        "--db-password-file": args.db_password_file,
+    }
+    missing = [name for name, value in required.items() if value in (None, "")]
+    if missing:
+        raise ValueError(f"Missing database options: {', '.join(missing)}")
+
+    password = args.db_password_file.read_text(encoding="utf-8").strip()
+    if not password:
+        raise ValueError("--db-password-file points to an empty file")
+
+    user = quote(args.db_user, safe="")
+    encoded_password = quote(password, safe="")
+    database = quote(args.db_name, safe="")
+    return (
+        f"postgresql://{user}:{encoded_password}@"
+        f"{args.db_host}:{args.db_port}/{database}"
+    )
 
 
 def _print_summary(summary) -> None:

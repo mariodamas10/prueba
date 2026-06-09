@@ -1,0 +1,10 @@
+services:
+  backend:
+    environment:
+      GITLAB_ENABLED: "false"
+      GITLAB_BASE_URL: ""
+      GITLAB_PROJECT_ID: ""
+      JENKINS_BASE_URL: ""
+      JENKINS_USERNAME: ""
+      JENKINS_JOB_GENERAL: ""
+      JENKINS_JOB_MONITORING: ""

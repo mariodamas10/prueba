@@ -19,6 +19,13 @@ from app.schemas.sast import (
     SastSourceEvidenceRead,
     SastSummary,
 )
+from app.schemas.ai import AiRecommendationRead
+from app.integrations.ollama import OllamaError
+from app.services.ai_recommendation_service import (
+    AiFeatureDisabledError,
+    AiRecommendationService,
+    SourceEvidenceUnavailableError,
+)
 from app.services.source_code_evidence_service import SourceCodeEvidenceService
 
 
@@ -121,3 +128,49 @@ def get_sast_location_source_evidence(
     except EntityNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return SastSourceEvidenceRead.model_validate(evidence)
+
+
+@router.get(
+    "/findings/sast/{finding_id}/locations/{location_id}/ai-recommendation",
+    response_model=AiRecommendationRead,
+)
+def get_sast_ai_recommendation(
+    finding_id: UUID,
+    location_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AiRecommendationRead:
+    """Devuelve la recomendación IA más reciente para una ubicación SAST."""
+    item = AiRecommendationService(db, settings=settings).latest(
+        finding_id=finding_id,
+        location_id=location_id,
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="AI recommendation not found")
+    return AiRecommendationRead.model_validate(item)
+
+
+@router.post(
+    "/findings/sast/{finding_id}/locations/{location_id}/ai-recommendation",
+    response_model=AiRecommendationRead,
+    status_code=201,
+)
+def generate_sast_ai_recommendation(
+    finding_id: UUID,
+    location_id: UUID,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AiRecommendationRead:
+    """Genera una recomendación local, estructurada y revisable para un hallazgo SAST."""
+    try:
+        item = AiRecommendationService(db, settings=settings).generate(
+            finding_id=finding_id,
+            location_id=location_id,
+        )
+    except AiFeatureDisabledError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except SourceEvidenceUnavailableError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return AiRecommendationRead.model_validate(item)

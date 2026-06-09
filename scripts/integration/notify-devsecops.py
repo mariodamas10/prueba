@@ -21,6 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--metadata-file", action="append", default=[])
     parser.add_argument("--metadata-glob", action="append", default=[])
     parser.add_argument("--api-base-url", default=os.environ.get("DEVSECOPS_API_BASE_URL"))
+    parser.add_argument("--token-file", type=Path)
     parser.add_argument("--duration-seconds", default=os.environ.get("JENKINS_DURATION_SECONDS"))
     return parser
 
@@ -31,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     if not api_base:
         print("DevSecOps notification skipped: DEVSECOPS_API_BASE_URL is not set")
         return 0
+    if args.token_file is None:
+        print("ERROR: --token-file is required when notifications are enabled")
+        return 2
+
+    token = _read_token(args.token_file)
 
     metadata_paths = _collect_metadata_paths(args.metadata_file, args.metadata_glob)
     if args.job_key == "monitoring":
@@ -38,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     metadata_items = [_load_metadata(path) for path in metadata_paths] or [{}]
 
     for metadata in metadata_items:
-        _publish(api_base, _payload(args, metadata))
+        _publish(api_base, token, _payload(args, metadata))
     return 0
 
 
@@ -98,12 +104,19 @@ def _coerce_float(value: Any) -> float | None:
         return None
 
 
-def _publish(api_base: str, payload: dict[str, Any]) -> bool:
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    raw_token = os.environ.get("JENKINS_WEBHOOK_TOKEN") or os.environ.get("DEVSECOPS_API_TOKEN")
-    token = raw_token.strip() if raw_token else ""
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+def _read_token(path: Path) -> str:
+    token = path.read_text(encoding="utf-8").strip()
+    if not token:
+        raise ValueError(f"Webhook token file is empty: {path}")
+    return token
+
+
+def _publish(api_base: str, token: str, payload: dict[str, Any]) -> bool:
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token}",
+    }
 
     request = urllib.request.Request(
         f"{api_base}/pipeline/events/jenkins-completed",

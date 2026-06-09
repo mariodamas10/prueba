@@ -1,6 +1,7 @@
-"""Sesiones SQLAlchemy usadas por los endpoints FastAPI."""
+"""SQLAlchemy sessions used by FastAPI endpoints."""
 
 from collections.abc import Generator
+from functools import lru_cache
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -8,32 +9,29 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
 
-settings = get_settings()
+@lru_cache
+def _session_factory() -> sessionmaker[Session]:
+    engine = create_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+        future=True,
+    )
+    return sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+        class_=Session,
+    )
 
-engine = create_engine(
-    settings.db_dsn,
-    pool_pre_ping=True,
-    future=True,
-)
-SessionLocal = sessionmaker(
-    bind=engine,
-    autoflush=False,
-    autocommit=False,
-    expire_on_commit=False,
-    class_=Session,
-)
+
+def SessionLocal() -> Session:
+    """Create a database session lazily after configuration is available."""
+    return _session_factory()()
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Inyecta una sesión de base de datos por request.
-
-    Yields:
-        Sesión SQLAlchemy configurada con `expire_on_commit=False`.
-
-    Notes:
-        El cierre en `finally` evita fugas de conexiones incluso cuando un
-        endpoint lanza una excepción HTTP.
-    """
+    """Inject one database session per request."""
     db = SessionLocal()
     try:
         yield db

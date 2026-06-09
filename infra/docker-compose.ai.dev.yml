@@ -1,0 +1,10 @@
+services:
+  ollama:
+    pull_policy: missing
+    networks:
+      - ai
+      - ai_model_download
+
+networks:
+  ai_model_download:
+    driver: bridge

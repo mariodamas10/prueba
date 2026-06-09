@@ -1,33 +1,174 @@
-version: "3.9"
+name: cipherbit
 
-# Composición de producción: todas las imágenes se obtienen del registry interno.
-# No se definen secretos en este fichero; deben inyectarse por entorno o compose override.
 services:
-  ingestor:
-    # Servicio batch/worker de ingesta; comparte red con API y base de datos externa.
-    image: registry.internal:5000/cipherbit-ingestor:${IMAGE_TAG:-latest}
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    pull_policy: never
     restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cipherbit}
+      POSTGRES_USER: ${POSTGRES_OWNER_USER:-cipherbit_owner}
+      POSTGRES_BACKEND_USER: ${POSTGRES_BACKEND_USER:-cipherbit_backend}
+      POSTGRES_INGESTOR_USER: ${POSTGRES_INGESTOR_USER:-cipherbit_ingestor}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_owner_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    command:
+      - postgres
+      - -c
+      - password_encryption=scram-sha-256
+    secrets:
+      - postgres_owner_password
+      - backend_db_password
+      - ingestor_db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../ingestor/docs/bbdd/schema_v45.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./postgres/init/002-create-app-role.sh:/docker-entrypoint-initdb.d/002-create-app-role.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
-      - cipherbit
+      - database
+      - ingestion
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /var/run/postgresql:size=16m,mode=0775
+    shm_size: 256mb
+    pids_limit: 200
 
   backend:
-    # API REST de solo lectura/triage controlado expuesta al frontend.
-    image: registry.internal:5000/cipherbit-backend:${IMAGE_TAG:-latest}
+    image: ${BACKEND_IMAGE:-cipherbit-backend:local}
+    pull_policy: never
+    build:
+      context: ../backend
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim}
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+    environment:
+      DEVSECOPS_DB_HOST: postgres
+      DEVSECOPS_DB_PORT: "5432"
+      DEVSECOPS_DB_NAME: ${POSTGRES_DB:-cipherbit}
+      DEVSECOPS_DB_USER: ${POSTGRES_BACKEND_USER:-cipherbit_backend}
+      DEVSECOPS_DB_PASSWORD_FILE: /run/secrets/backend_db_password
+      API_TITLE: ${API_TITLE:-DevSecOps Visualization API}
+      API_VERSION: ${API_VERSION:-0.1.0}
+      API_DOCS_ENABLED: "false"
+      JENKINS_BASE_URL: ${JENKINS_BASE_URL:-http://host.docker.internal:8080}
+      JENKINS_USERNAME: ${JENKINS_USERNAME:-}
+      JENKINS_API_TOKEN_FILE: /run/secrets/jenkins_api_token
+      JENKINS_WEBHOOK_TOKEN_FILE: /run/secrets/jenkins_webhook_token
+      JENKINS_JOB_GENERAL: ${JENKINS_JOB_GENERAL:-}
+      JENKINS_JOB_MONITORING: ${JENKINS_JOB_MONITORING:-}
+      GITLAB_ENABLED: "true"
+      GITLAB_BASE_URL: ${GITLAB_BASE_URL:?Set GITLAB_BASE_URL to the internal GitLab URL}
+      GITLAB_PROJECT_ID: ${GITLAB_PROJECT_ID:?Set GITLAB_PROJECT_ID to the numeric ID or namespace/project}
+      GITLAB_ACCESS_TOKEN_FILE: /run/secrets/gitlab_access_token
+      GITLAB_ISSUE_LABELS: ${GITLAB_ISSUE_LABELS:-devsecops}
+      GITLAB_ISSUE_DUE_DAYS: ${GITLAB_ISSUE_DUE_DAYS:-7}
+      GITLAB_SOURCE_CONTEXT_LINES: ${GITLAB_SOURCE_CONTEXT_LINES:-8}
+    secrets:
+      - backend_db_password
+      - jenkins_api_token
+      - jenkins_webhook_token
+      - gitlab_access_token
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    extra_hosts:
+      - host.docker.internal:host-gateway
     networks:
-      - cipherbit
+      - application
+      - database
+      - jenkins_api
 
   frontend:
-    # UI estática servida por nginx; consume backend por configuración de despliegue.
-    image: registry.internal:5000/cipherbit-frontend:${IMAGE_TAG:-latest}
+    image: ${FRONTEND_IMAGE:-cipherbit-frontend:local}
+    pull_policy: never
+    build:
+      context: ../frontend
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:20-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:alpine}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
     restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - "3000:80"
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3000}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/healthz
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
     networks:
-      - cipherbit
+      - application
+
+secrets:
+  postgres_owner_password:
+    file: ${POSTGRES_OWNER_PASSWORD_FILE:-./secrets/postgres_owner_password.txt}
+  backend_db_password:
+    file: ${POSTGRES_BACKEND_PASSWORD_FILE:-./secrets/backend_db_password.txt}
+  ingestor_db_password:
+    file: ${POSTGRES_INGESTOR_PASSWORD_FILE:-./secrets/ingestor_db_password.txt}
+  jenkins_api_token:
+    file: ${JENKINS_API_TOKEN_FILE:-./secrets/jenkins_api_token.txt}
+  jenkins_webhook_token:
+    file: ${JENKINS_WEBHOOK_TOKEN_FILE:-./secrets/jenkins_webhook_token.txt}
+  gitlab_access_token:
+    file: ${GITLAB_ACCESS_TOKEN_FILE:-./secrets/gitlab_access_token.txt}
+
+volumes:
+  postgres_data:
 
 networks:
-  cipherbit:
+  application:
     driver: bridge
+  database:
+    driver: bridge
+    internal: true
+  ingestion:
+    driver: bridge
+    internal: true
+  jenkins_api:
+    driver: bridge
+    internal: true

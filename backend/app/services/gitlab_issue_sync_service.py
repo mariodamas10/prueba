@@ -94,9 +94,15 @@ class GitLabIssueSyncService:
                 GitLabClient(
                     base_url=settings.gitlab_base_url or "",
                     project_id=settings.gitlab_project_id or "",
-                    access_token=settings.gitlab_access_token or "",
+                    access_token=settings.gitlab_access_token_value or "",
                 )
-                if settings.gitlab_base_url and settings.gitlab_project_id and settings.gitlab_access_token
+                if (
+                    settings.gitlab_enabled
+                    and
+                    settings.gitlab_base_url
+                    and settings.gitlab_project_id
+                    and settings.gitlab_access_token_value
+                )
                 else None
             )
         except GitLabConfigurationError:

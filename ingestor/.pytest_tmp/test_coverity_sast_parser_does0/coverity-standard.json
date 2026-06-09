@@ -1,0 +1,1 @@
+{"issues": [{"checkerName": "USE_AFTER_FREE", "checkerProperties": {"impact": "High"}, "mainEventFilePathname": "/builds/mosquitto/src/main.c", "mainEventLineNumber": 42}]}

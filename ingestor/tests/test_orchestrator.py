@@ -335,6 +335,35 @@ def test_coverity_sast_uses_source_root_for_relative_evidence(tmp_path):
     assert location.file_path == "src/main.c"
 
 
+def test_coverity_host_jenkins_paths_are_repository_relative_with_container_source_root(tmp_path):
+    from ingestor.orchestrator import parse_results
+
+    results_dir = tmp_path / "results"
+    sast_dir = results_dir / "sast"
+    compliance_dir = results_dir / "compliance"
+    sast_dir.mkdir(parents=True)
+    compliance_dir.mkdir(parents=True)
+    host_path = "/var/lib/jenkins/workspace/mosquitto-devsecops-local/lib/socks_mosq.c"
+
+    payload = {
+        "issues": [
+            {
+                "checkerName": "RESOURCE_LEAK",
+                "checkerProperties": {"impact": "Medium"},
+                "mainEventFilePathname": host_path,
+                "mainEventLineNumber": 88,
+            }
+        ]
+    }
+    (sast_dir / "coverity-standard.json").write_text(json.dumps(payload), encoding="utf-8")
+    (compliance_dir / "coverity-cert.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    parsed = parse_results(results_dir, source_root=tmp_path / "workspace")
+
+    assert parsed.sast_findings[0].locations[0].file_path == "lib/socks_mosq.c"
+    assert parsed.compliance_findings[0].file_path == "lib/socks_mosq.c"
+
+
 def test_grype_emba_monitoring_result_is_parsed_as_firmware(tmp_path):
     from ingestor.orchestrator import parse_results
 
@@ -601,7 +630,13 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     monkeypatch.setattr(orchestrator, "get_or_create_project", lambda *args, **kwargs: "project-id")
     monkeypatch.setattr(orchestrator, "create_analysis_execution", lambda *args, **kwargs: "execution-id")
     monkeypatch.setattr(orchestrator, "create_tool_run", lambda *args, **kwargs: "tool-run-id")
-    monkeypatch.setattr(orchestrator, "register_artifact", lambda *args, **kwargs: f"artifact-{kwargs['logical_name']}")
+    registered_artifacts: list[dict[str, object]] = []
+
+    def fake_register_artifact(*args, **kwargs):
+        registered_artifacts.append(kwargs)
+        return f"artifact-{kwargs['logical_name']}"
+
+    monkeypatch.setattr(orchestrator, "register_artifact", fake_register_artifact)
     monkeypatch.setattr(orchestrator, "update_analysis_execution_status", lambda *args, **kwargs: None)
     monkeypatch.setattr(orchestrator, "demote_previous_execution_new_findings", lambda *args, **kwargs: None)
 
@@ -634,3 +669,15 @@ def test_ingest_firmware_summary_does_not_shadow_ingest_summary(tmp_path, monkey
     assert summary.firmware_summary_detected == 1
     assert summary.artifacts_detected == 2
     assert inserted_firmware["target_type"] == "rootfs_tar"
+    f50_artifact = next(
+        artifact
+        for artifact in registered_artifacts
+        if artifact["artifact_type"] == "text_report"
+    )
+    firmware_artifact = next(
+        artifact
+        for artifact in registered_artifacts
+        if artifact["artifact_type"] == "firmware_archive"
+    )
+    assert f50_artifact["evidence"]["content"].splitlines() == ["cve_counter", "15"]
+    assert firmware_artifact["evidence"] is None

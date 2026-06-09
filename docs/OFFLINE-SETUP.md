@@ -35,13 +35,13 @@ Update `/etc/hosts` (or internal DNS) on all servers to resolve these names.
 
 ```bash
 # 1. Save Docker base images to .tar archives
-bash scripts/cache-docker-images.sh
+bash scripts/offline/cache-docker-images.sh
 
 # 2. Download pip packages for all services
-bash scripts/cache-pip-deps.sh
+bash scripts/offline/cache-pip-deps.sh
 
 # 3. Download npm packages for the frontend
-bash scripts/cache-npm-deps.sh
+bash scripts/offline/cache-npm-deps.sh
 ```
 
 Transfer the output directories to the air-gapped server (USB drive, secure file copy, etc.).
@@ -58,8 +58,8 @@ docker load -i /transfer/images/node-20-alpine.tar
 docker load -i /transfer/images/nginx-alpine.tar
 
 # Tag and push to internal registry
-docker tag python:3.12-slim registry.internal:5000/python:3.12-slim
-docker push registry.internal:5000/python:3.12-slim
+docker tag python:3.11-slim registry.internal:5000/python:3.11-slim
+docker push registry.internal:5000/python:3.11-slim
 # ... repeat for other images
 ```
 
@@ -106,7 +106,7 @@ systemctl restart docker
 ## 5. Verify all artifacts are present
 
 ```bash
-bash scripts/verify-offline.sh
+bash scripts/offline/verify-offline.sh
 ```
 
 Expected output: all checks `[OK]`. Fix any `[MISSING]` items before running the CI pipeline.

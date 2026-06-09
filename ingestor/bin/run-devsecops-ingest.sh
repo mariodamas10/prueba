@@ -30,16 +30,21 @@ load_project_config() {
 }
 
 verify_ingestor() {
-  test -d "${PLATFORM_DIR:?PLATFORM_DIR is required}"
-  test -d "${INGESTOR_SRC:?INGESTOR_SRC is required}"
-  test -f "${INGESTOR_SRC}/ingestor/cli.py"
-  export PYTHONPATH="${INGESTOR_SRC}"
   python3 - <<'PY'
 import ingestor
-import psycopg2
+import psycopg
 print(f"[OK] ingestor={ingestor.__file__}")
-print("[OK] psycopg2 available")
+print("[OK] psycopg available")
 PY
+}
+
+database_args() {
+  printf '%s\n' \
+    --db-host "${DEVSECOPS_DB_HOST:-postgres}" \
+    --db-port "${DEVSECOPS_DB_PORT:-5432}" \
+    --db-name "${DEVSECOPS_DB_NAME:-cipherbit}" \
+    --db-user "${DEVSECOPS_DB_USER:-cipherbit_ingestor}" \
+    --db-password-file "${DEVSECOPS_DB_PASSWORD_FILE:-/run/secrets/ingestor_db_password}"
 }
 
 json_field() {
@@ -82,23 +87,10 @@ resolve_branch() {
     "${PROJECT_BRANCH:-}" \
     "${CHANGE_BRANCH:-}" \
     "${BRANCH_NAME:-}" \
-    "${GIT_BRANCH:-}" \
-    "$(git symbolic-ref --short HEAD 2>/dev/null || true)" \
-    "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"; do
+    "${GIT_BRANCH:-}"; do
     branch="$(normalize_branch "${candidate}" 2>/dev/null || true)"
     [ -z "${branch}" ] || { printf '%s\n' "${branch}"; return 0; }
   done
-
-  local commit="${GIT_COMMIT:-}"
-  [ -n "${commit}" ] || commit="$(git rev-parse HEAD 2>/dev/null || true)"
-  if [ -n "${commit}" ]; then
-    while IFS= read -r candidate; do
-      branch="$(normalize_branch "${candidate}" 2>/dev/null || true)"
-      [ -z "${branch}" ] || { printf '%s\n' "${branch}"; return 0; }
-    done <<EOF
-$(git for-each-ref --format='%(refname:short)' --contains "${commit}" refs/remotes/origin 2>/dev/null || true)
-EOF
-  fi
 
   printf 'UNKNOWN\n'
 }
@@ -107,41 +99,49 @@ run_ci_ingest() {
   load_project_config
 
   local project="${PROJECT_NAME:?PROJECT_NAME is required}"
+  case "${project}" in
+    .*|*..*|*[!A-Za-z0-9._-]*)
+      echo "PROJECT_NAME must be a simple path segment" >&2
+      return 2
+      ;;
+  esac
   local build_id="${BUILD_NUMBER:-manual}"
+  case "${build_id}" in
+    manual) ;;
+    *[!0-9]*)
+      echo "BUILD_NUMBER must be numeric" >&2
+      return 2
+      ;;
+  esac
   local snapshot_dir="${LAB:?LAB is required}/artifacts/${project}/${build_id}"
   local results_dir="${snapshot_dir}/raw/results"
   local build_json="${snapshot_dir}/metadata/build.json"
+  local source_root
+  local notify_metadata
+  local commit_sha
+  local branch_safe
+  local repo_url_safe
 
   verify_ingestor
   test -d "${results_dir}"
   test -s "${build_json}"
 
-  local source_root
   source_root="$(pwd -P)"
-  test -d "${source_root}"
-
-  # El webhook de notificación (notify-devsecops.py) lee la metadata de ingesta
-  # desde el workspace (`results/metadata/ingest-metadata.json`), no desde el
-  # snapshot. Escribirla aquí garantiza que el `execution_id` llegue al backend
-  # y se sincronicen las issues de GitLab del job principal.
-  local notify_metadata="${source_root}/results/metadata/ingest-metadata.json"
-
-  local commit_sha
-  local branch_safe
-  local repo_url_safe
+  notify_metadata="${source_root}/results/metadata/ingest-metadata.json"
   commit_sha="$(json_field "${build_json}" git_commit)"
   branch_safe="$(resolve_branch "${build_json}")"
   repo_url_safe="$(json_field "${build_json}" repo_url)"
 
-  [ -n "${commit_sha}" ] || commit_sha="$(git rev-parse HEAD 2>/dev/null || echo "${GIT_COMMIT:-UNKNOWN}")"
-  [ -n "${repo_url_safe}" ] || repo_url_safe="$(git config --get remote.origin.url 2>/dev/null || echo "${PROJECT_REPO_URL:-}")"
+  [ -n "${commit_sha}" ] || commit_sha="${GIT_COMMIT:-UNKNOWN}"
+  [ -n "${repo_url_safe}" ] || repo_url_safe="${PROJECT_REPO_URL:-}"
 
+  mapfile -t db_args < <(database_args)
   python3 -m ingestor.cli \
     --results-dir "${results_dir}" \
     --source-root "${source_root}" \
-    --dsn "${DEVSECOPS_DB_DSN:?DEVSECOPS_DB_DSN is required}" \
+    "${db_args[@]}" \
     --project-name "${PROJECT_DB_NAME:-${PROJECT_NAME}}" \
-    --repo-url "${repo_url_safe:-${PROJECT_REPO_URL:-}}" \
+    --repo-url "${repo_url_safe}" \
     --branch "${branch_safe}" \
     --commit-sha "${commit_sha}" \
     --pipeline-id "${JOB_NAME:-devsecops-ci}" \
@@ -181,9 +181,10 @@ run_monitoring_ingest() {
     [ -n "${repo_url_safe}" ] || repo_url_safe="${PROJECT_REPO_URL:-}"
     [ -n "${source_build_number}" ] || source_build_number="${original_build}"
 
+    mapfile -t db_args < <(database_args)
     python3 -m ingestor.cli \
       --results-dir "${build_dir}/raw/results" \
-      --dsn "${DEVSECOPS_DB_DSN:?DEVSECOPS_DB_DSN is required}" \
+      "${db_args[@]}" \
       --project-name "${PROJECT_DB_NAME:?PROJECT_DB_NAME is required}" \
       --repo-url "${repo_url_safe}" \
       --branch "${branch_safe}" \

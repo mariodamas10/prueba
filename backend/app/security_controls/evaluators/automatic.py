@@ -409,7 +409,7 @@ class MonitoringExecutionEvaluator(_Evaluator):
     control_id = "CTL-MON-01"
 
     def evaluate(self) -> ControlEvaluationResult:
-        latest = self.store.latest_offline_reanalysis
+        latest = self.store.monitoring_execution
         evidence = [self.metric("Reevaluación offline detectada", "sí" if latest else "no")]
         if latest is None:
             return self.result("not_fulfilled", "No hay reevaluaciones offline registradas para el proyecto.", evidence)
