@@ -78,7 +78,7 @@ export function SbomComponentsTable({
             >
               <span className={styles.component}>
                 <strong>{row.component.name}</strong>
-                <ReviewStatusIndicator component={row.component} />
+                <ReviewStatusIndicator component={row.component} detectedBy={row.detectedBy} />
               </span>
               <span className={styles.mono} title={fullVersion}>
                 {displayVersion}

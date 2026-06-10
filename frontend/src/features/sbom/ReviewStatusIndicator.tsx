@@ -6,9 +6,10 @@ import styles from "./ReviewStatusIndicator.module.css";
 interface ReviewStatusIndicatorProps {
   component: Pick<ComponentBasic, "review_status" | "confidence">;
   showConfidence?: boolean;
+  detectedBy?: string[];
 }
 
-export function ReviewStatusIndicator({ component, showConfidence = true }: ReviewStatusIndicatorProps) {
+export function ReviewStatusIndicator({ component, showConfidence = true, detectedBy }: ReviewStatusIndicatorProps) {
   const isAccepted = component.review_status === "auto_accepted";
   const isNeedsReview = component.review_status === "needs_review";
   const className = isAccepted
@@ -27,6 +28,8 @@ export function ReviewStatusIndicator({ component, showConfidence = true }: Revi
   return (
     <InfoTooltip
       body={criterion}
+      chips={detectedBy}
+      chipsLabel="Detectado por"
       meta={showConfidence ? `Confianza ${component.confidence} - ${label}` : label}
       title="Criterio de revisión"
       tone={isAccepted ? "ok" : isNeedsReview ? "warn" : "default"}

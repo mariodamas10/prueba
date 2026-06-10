@@ -51,8 +51,6 @@ export interface AiTriageContent {
 
 export interface AiTriageAssessmentRead {
   id: UUID;
-  finding_type: "sca";
-  sca_finding_id: UUID;
   model_name: string;
   assessment: AiTriageContent;
   total_duration_ms: number | null;

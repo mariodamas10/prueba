@@ -51,8 +51,6 @@ class AiTriageAssessmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    finding_type: Literal["sca"]
-    sca_finding_id: UUID
     model_name: str
     assessment: AiTriageContent
     total_duration_ms: int | None

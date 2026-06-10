@@ -2,14 +2,17 @@ import json
 from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic import ValidationError
 
+import app.services.ai_triage_service as ai_triage_service_module
 from app.schemas.ai import AiTriageAssessmentRead, AiTriageContent
+from app.services.ai_errors import AiTriageIdentityError
 from app.services.ai_triage_service import (
     SCA_TRIAGE_SYSTEM_PROMPT,
+    AiTriageService,
     _build_sca_context,
     _build_sca_user_prompt,
 )
@@ -33,8 +36,6 @@ def test_public_ai_triage_hides_internal_generation_metadata() -> None:
     assessment = AiTriageAssessmentRead.model_validate(
         {
             "id": uuid4(),
-            "finding_type": "sca",
-            "sca_finding_id": uuid4(),
             "model_name": "qwen2.5-coder:3b",
             "prompt_version": "sca-v1",
             "context_sha256": "a" * 64,
@@ -57,6 +58,60 @@ def test_public_ai_triage_hides_internal_generation_metadata() -> None:
     assert "context_sha256" not in assessment
     assert "input_tokens" not in assessment
     assert "output_tokens" not in assessment
+
+
+def test_ai_triage_reuses_existing_assessment_for_project_fingerprint(
+    monkeypatch,
+) -> None:
+    project_id = uuid4()
+    finding_id = uuid4()
+    existing = object()
+
+    class FakeRepository:
+        def __init__(self, db) -> None:
+            self.db = db
+
+        def get_for_identity(self, *, project_id: UUID, fingerprint: str):
+            assert project_id == expected_project_id
+            assert fingerprint == "f" * 64
+            return existing
+
+    expected_project_id = project_id
+    monkeypatch.setattr(
+        ai_triage_service_module,
+        "AiTriageRepository",
+        FakeRepository,
+    )
+    service = AiTriageService(
+        SimpleNamespace(),
+        settings=SimpleNamespace(ai_enabled=True),
+    )
+    finding = SimpleNamespace(
+        fingerprint="f" * 64,
+        tool_run=SimpleNamespace(
+            execution=SimpleNamespace(project_id=project_id),
+        ),
+    )
+    monkeypatch.setattr(service, "_get_sca_finding", lambda _: finding)
+
+    assert service.generate_sca(finding_id=finding_id) is existing
+
+
+def test_ai_triage_requires_a_stable_sca_fingerprint(monkeypatch) -> None:
+    service = AiTriageService(
+        SimpleNamespace(),
+        settings=SimpleNamespace(ai_enabled=True),
+    )
+    finding = SimpleNamespace(
+        fingerprint=None,
+        tool_run=SimpleNamespace(
+            execution=SimpleNamespace(project_id=uuid4()),
+        ),
+    )
+    monkeypatch.setattr(service, "_get_sca_finding", lambda _: finding)
+
+    with pytest.raises(AiTriageIdentityError):
+        service.generate_sca(finding_id=uuid4())
 
 
 def test_ai_triage_prompt_is_conservative_and_keeps_human_decision() -> None:

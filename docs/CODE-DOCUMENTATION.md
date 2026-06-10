@@ -182,7 +182,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `SastFinding` | `sast_finding` | Hallazgo de análisis estático. |
 | `SastFindingLocation` | `sast_finding_location` | Ubicación de un hallazgo SAST. |
 | `AiRecommendation` | `ai_recommendation` | Recomendación de mitigación SAST generada localmente. |
-| `AiTriageAssessment` | `ai_triage_assessment` | Propuesta auditable de triaje IA separada de la decisión humana. |
+| `AiTriageAssessment` | `ai_triage_assessment` | Propuesta auditable de triaje IA SCA, canónica por proyecto y fingerprint, separada de la decisión humana. |
 | `FindingTriage` | `finding_triage` | Estado revisado por fingerprint y tipo de hallazgo. |
 | `ComplianceFinding` | `compliance_finding` | Incumplimiento de reglas CERT/MISRA u otros estándares. |
 | `SecretFinding` | `secret_finding` | Hallazgo de secreto, sin valor sensible. |
@@ -205,7 +205,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `manual_component_repository.py` | CRUD y exportación de componentes manuales. |
 | `overview_repository.py` | Resumen ejecutivo de ejecución y conteos transversales. |
 | `project_repository.py` | Listado, detalle y ejecuciones asociadas a proyectos. |
-| `ai_triage_repository.py` | Versiones append-only de evaluaciones de triaje asistido. |
+| `ai_triage_repository.py` | Evaluaciones canónicas de triaje SCA por proyecto y fingerprint. |
 | `sast_repository.py` | Listados, filtros, historial y triage de hallazgos SAST. |
 | `sast_analytics_repository.py` | Agregaciones SAST: severidad, CWE, rutas y tendencias. |
 | `sca_repository.py` | Listados, filtros, detalle, historial y triage de hallazgos SCA. |

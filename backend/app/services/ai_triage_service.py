@@ -16,7 +16,7 @@ from app.db.models import ScaFinding, ToolRun
 from app.integrations.ollama import OllamaClient
 from app.repositories.ai_triage_repository import AiTriageRepository
 from app.schemas.ai import AiTriageContent
-from app.services.ai_errors import AiFeatureDisabledError
+from app.services.ai_errors import AiFeatureDisabledError, AiTriageIdentityError
 
 
 logger = logging.getLogger(__name__)
@@ -63,14 +63,27 @@ class AiTriageService:
         self.ollama_client = ollama_client
 
     def latest_sca(self, *, finding_id: UUID):
-        self._get_sca_finding(finding_id)
-        return AiTriageRepository(self.db).latest_for_sca_finding(finding_id)
+        finding = self._get_sca_finding(finding_id)
+        project_id, fingerprint = _triage_identity(finding)
+        return AiTriageRepository(self.db).get_for_identity(
+            project_id=project_id,
+            fingerprint=fingerprint,
+        )
 
     def generate_sca(self, *, finding_id: UUID):
         if not self.settings.ai_enabled:
             raise AiFeatureDisabledError("AI triage is disabled")
 
         finding = self._get_sca_finding(finding_id)
+        project_id, fingerprint = _triage_identity(finding)
+        repository = AiTriageRepository(self.db)
+        existing = repository.get_for_identity(
+            project_id=project_id,
+            fingerprint=fingerprint,
+        )
+        if existing is not None:
+            return existing
+
         context = _build_sca_context(finding)
         serialized_context = json.dumps(
             context,
@@ -97,7 +110,9 @@ class AiTriageService:
             context_window=self.settings.ai_context_window,
             max_output_tokens=self.settings.ai_max_output_tokens,
         )
-        item = AiTriageRepository(self.db).create_for_sca_finding(
+        item = repository.create_for_identity(
+            project_id=project_id,
+            fingerprint=fingerprint,
             finding_id=finding_id,
             model_name=self.settings.ollama_model or "",
             prompt_version=self.settings.ai_triage_prompt_version,
@@ -134,6 +149,14 @@ class AiTriageService:
         if finding is None:
             raise EntityNotFoundError("sca_finding", str(finding_id))
         return finding
+
+
+def _triage_identity(finding: ScaFinding) -> tuple[UUID, str]:
+    if not finding.fingerprint:
+        raise AiTriageIdentityError(
+            "El hallazgo SCA no tiene un fingerprint estable para reutilizar el triaje IA."
+        )
+    return finding.tool_run.execution.project_id, finding.fingerprint
 
 
 def _build_sca_user_prompt(serialized_context: str) -> str:

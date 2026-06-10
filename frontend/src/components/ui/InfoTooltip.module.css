@@ -4,28 +4,53 @@
   align-items: center;
   width: max-content;
   max-width: 100%;
-  --tooltip-tone: var(--fg-muted);
-  --tooltip-tone-bg: color-mix(in srgb, var(--fg-muted) 18%, transparent);
 }
 
 .host:focus-visible {
   outline: none;
 }
 
-.ok {
+/* Capa flotante renderizada en un portal sobre document.body: con position fixed
+   y un z-index alto se superpone a todo y escapa de cualquier overflow recortante. */
+.floating {
+  position: fixed;
+  z-index: 1000;
+  --tooltip-tone: var(--fg-muted);
+  --tooltip-tone-bg: color-mix(in srgb, var(--fg-muted) 18%, transparent);
+  pointer-events: none;
+  animation: tooltipIn .12s ease;
+}
+
+.floating.ok {
   --tooltip-tone: var(--ok);
   --tooltip-tone-bg: var(--ok-bg);
 }
 
-.warn {
+.floating.warn {
   --tooltip-tone: var(--sev-medium);
   --tooltip-tone-bg: var(--sev-medium-bg);
 }
 
+.topStart {
+  transform: translate(-10px, calc(-100% - 10px));
+}
+
+.bottomStart {
+  transform: translate(-10px, 10px);
+}
+
+@keyframes tooltipIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .tooltip {
-  position: absolute;
-  left: -10px;
-  z-index: 100;
+  position: relative;
   display: grid;
   width: 220px;
   gap: 5px;
@@ -35,20 +60,7 @@
   border: 1px solid color-mix(in srgb, var(--tooltip-tone) 55%, var(--border));
   border-radius: 6px;
   box-shadow: 0 6px 14px rgba(0, 0, 0, .35);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(4px);
-  transition: opacity .12s ease, transform .12s ease;
   white-space: normal;
-}
-
-.topStart .tooltip {
-  bottom: calc(100% + 10px);
-}
-
-.bottomStart .tooltip {
-  top: calc(100% + 10px);
-  bottom: auto;
 }
 
 .tooltip::after {
@@ -118,8 +130,30 @@
   text-transform: uppercase;
 }
 
-.host:hover .tooltip,
-.host:focus-visible .tooltip {
-  opacity: 1;
-  transform: translateY(0);
+.chips {
+  display: grid;
+  gap: 4px;
+}
+
+.chipsLabel {
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  color: var(--fg);
+  background: var(--tooltip-tone-bg);
+  border: 1px solid color-mix(in srgb, var(--tooltip-tone) 45%, var(--border));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
 }

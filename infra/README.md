@@ -141,6 +141,15 @@ docker compose \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
   -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < postgres/migrations/005-ai-triage-assessments.sql
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/006-sca-ai-triage-by-fingerprint.sql
 ```
 
 Comprueba la tabla y sus privilegios:

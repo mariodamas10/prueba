@@ -73,6 +73,7 @@ export interface ComponentInventoryItem {
   cve_count: number;
   max_severity: Severity | null;
   fix_versions: string[];
+  detected_by: string[];
   vulnerabilities: ComponentVulnerability[];
 }
 

@@ -65,4 +65,5 @@ class ComponentInventoryItem(BaseModel):
     cve_count: int
     max_severity: str | None
     fix_versions: list[str]
+    detected_by: list[str]
     vulnerabilities: list[ComponentVulnerability]

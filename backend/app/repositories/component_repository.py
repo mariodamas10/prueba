@@ -5,7 +5,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from app.core.errors import EntityNotFoundError
-from app.db.models import AnalysisExecution, ComponentSourceEvidence, ProductComponent, ScaFinding, Vulnerability
+from app.db.models import (
+    AnalysisExecution,
+    ComponentSourceEvidence,
+    ProductComponent,
+    ScaFinding,
+    ToolRun,
+    Vulnerability,
+)
 
 
 DIRECT_COMPONENT_ROLES = (
@@ -18,6 +25,17 @@ DIRECT_COMPONENT_ROLES = (
 
 INVENTORY_SOURCE_TYPES = ("syft_sbom", "emba_sbom")
 SEVERITY_ORDER = ("critical", "high", "medium", "low", "info", "negligible", "unknown")
+
+# Etiqueta legible para evidencias sin herramienta asociada (fuentes manuales).
+# Las evidencias de Syft/EMBA sí tienen tool_run, por lo que muestran su tool_name real.
+SOURCE_TYPE_LABELS = {
+    "syft_sbom": "Syft",
+    "emba_sbom": "EMBA",
+    "manual_manifest": "Manifiesto manual",
+    "manual_review": "Revisión manual",
+    "external": "Fuente externa",
+    "other": "Otra fuente",
+}
 
 
 class ComponentRepository:
@@ -83,11 +101,15 @@ class ComponentRepository:
         if not components:
             return [], total
 
-        vulnerabilities_by_component = self._vulnerabilities_by_component(
-            [component.id for component in components]
-        )
+        component_ids = [component.id for component in components]
+        vulnerabilities_by_component = self._vulnerabilities_by_component(component_ids)
+        detectors_by_component = self._detectors_by_component(component_ids)
         return [
-            self._to_inventory_item(component, vulnerabilities_by_component.get(component.id, []))
+            self._to_inventory_item(
+                component,
+                vulnerabilities_by_component.get(component.id, []),
+                detectors_by_component.get(component.id, []),
+            )
             for component in components
         ], total
 
@@ -201,6 +223,32 @@ class ComponentRepository:
         )
         return {source_type: int(total) for source_type, total in self.db.execute(statement).all()}
 
+    def _detectors_by_component(self, component_ids: list[UUID]) -> dict[UUID, list[str]]:
+        """Devuelve, por componente, las herramientas distintas que lo evidenciaron.
+
+        Usa el nombre real de la herramienta (`tool_run.tool_name`) cuando existe; para
+        evidencias manuales sin ejecución asociada cae a una etiqueta legible del
+        `source_type`. La lista resultante está deduplicada y ordenada de forma estable.
+        """
+        statement = (
+            select(
+                ComponentSourceEvidence.product_component_id,
+                ComponentSourceEvidence.source_type,
+                ToolRun.tool_name,
+            )
+            .outerjoin(ToolRun, ToolRun.id == ComponentSourceEvidence.tool_run_id)
+            .where(ComponentSourceEvidence.product_component_id.in_(component_ids))
+        )
+        detectors: dict[UUID, list[str]] = {component_id: [] for component_id in component_ids}
+        for component_id, source_type, tool_name in self.db.execute(statement).all():
+            label = tool_name or SOURCE_TYPE_LABELS.get(source_type, source_type)
+            bucket = detectors.setdefault(component_id, [])
+            if label not in bucket:
+                bucket.append(label)
+        for bucket in detectors.values():
+            bucket.sort(key=str.lower)
+        return detectors
+
     def _vulnerabilities_by_component(
         self,
         component_ids: list[UUID],
@@ -233,7 +281,11 @@ class ComponentRepository:
         return grouped
 
     @staticmethod
-    def _to_inventory_item(component: ProductComponent, vulnerabilities: list[dict]) -> dict:
+    def _to_inventory_item(
+        component: ProductComponent,
+        vulnerabilities: list[dict],
+        detected_by: list[str],
+    ) -> dict:
         fix_versions = sorted(
             {
                 vulnerability["fix_versions"]
@@ -248,6 +300,7 @@ class ComponentRepository:
                 [vulnerability["reported_severity"] for vulnerability in vulnerabilities]
             ),
             "fix_versions": fix_versions,
+            "detected_by": detected_by,
             "vulnerabilities": vulnerabilities,
         }
 

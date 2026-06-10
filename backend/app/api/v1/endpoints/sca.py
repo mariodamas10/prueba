@@ -19,7 +19,7 @@ from app.schemas.sca import (
     ScaFindingTriageUpdate,
     ScaSummary,
 )
-from app.services.ai_errors import AiFeatureDisabledError
+from app.services.ai_errors import AiFeatureDisabledError, AiTriageIdentityError
 from app.services.ai_triage_service import AiTriageService
 
 
@@ -122,7 +122,10 @@ def get_sca_ai_triage(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> AiTriageAssessmentRead:
     """Devuelve la evaluacion de triaje IA mas reciente para un hallazgo SCA."""
-    item = AiTriageService(db, settings=settings).latest_sca(finding_id=finding_id)
+    try:
+        item = AiTriageService(db, settings=settings).latest_sca(finding_id=finding_id)
+    except AiTriageIdentityError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if item is None:
         raise HTTPException(status_code=404, detail="AI triage assessment not found")
     return AiTriageAssessmentRead.model_validate(item)
@@ -143,6 +146,8 @@ def generate_sca_ai_triage(
         item = AiTriageService(db, settings=settings).generate_sca(finding_id=finding_id)
     except AiFeatureDisabledError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AiTriageIdentityError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except OllamaError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return AiTriageAssessmentRead.model_validate(item)

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import AiTriageAssessment
@@ -12,21 +13,27 @@ class AiTriageRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def latest_for_sca_finding(self, finding_id: UUID) -> AiTriageAssessment | None:
+    def get_for_identity(
+        self,
+        *,
+        project_id: UUID,
+        fingerprint: str,
+    ) -> AiTriageAssessment | None:
         statement = (
             select(AiTriageAssessment)
             .where(
-                AiTriageAssessment.finding_type == "sca",
-                AiTriageAssessment.sca_finding_id == finding_id,
+                AiTriageAssessment.project_id == project_id,
+                AiTriageAssessment.fingerprint == fingerprint,
             )
-            .order_by(AiTriageAssessment.created_at.desc(), AiTriageAssessment.id.desc())
             .limit(1)
         )
         return self.db.scalars(statement).one_or_none()
 
-    def create_for_sca_finding(
+    def create_for_identity(
         self,
         *,
+        project_id: UUID,
+        fingerprint: str,
         finding_id: UUID,
         model_name: str,
         prompt_version: str,
@@ -38,7 +45,8 @@ class AiTriageRepository:
     ) -> AiTriageAssessment:
         item = AiTriageAssessment(
             id=uuid4(),
-            finding_type="sca",
+            project_id=project_id,
+            fingerprint=fingerprint,
             sca_finding_id=finding_id,
             model_name=model_name,
             prompt_version=prompt_version,
@@ -50,6 +58,16 @@ class AiTriageRepository:
             created_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         self.db.add(item)
-        self.db.commit()
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            existing = self.get_for_identity(
+                project_id=project_id,
+                fingerprint=fingerprint,
+            )
+            if existing is None:
+                raise
+            return existing
         self.db.refresh(item)
         return item

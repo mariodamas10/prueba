@@ -24,6 +24,8 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 
 **Trazabilidad del bundle air-gap.** En un entorno air-gap sin acceso a Internet, las bases de datos de vulnerabilidades se importan manualmente. `vulnerability_bundle` registra qué bundle estaba activo en cada ejecución, permitiendo saber con qué inteligencia de vulnerabilidades se generaron los hallazgos SCA y reproducir el análisis con el mismo bundle.
 
+**Triaje IA exclusivo de SCA.** `ai_triage_assessment` conserva una única propuesta por proyecto y fingerprint SCA. La misma identidad reutiliza la evaluación entre ejecuciones y permanece separada de la decisión humana almacenada en `finding_triage`. Las recomendaciones SAST continúan en `ai_recommendation`.
+
 ---
 
 ## 3. Enumeraciones

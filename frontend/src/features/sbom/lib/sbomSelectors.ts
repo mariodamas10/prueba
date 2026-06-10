@@ -13,6 +13,7 @@ export interface SbomComponentRow {
   cveCount: number;
   maxSeverity: ComponentInventoryItem["max_severity"];
   recommendation: string;
+  detectedBy: string[];
   vulnerabilities: ComponentVulnerability[];
 }
 
@@ -23,6 +24,7 @@ export function buildSbomComponentRows(items: ComponentInventoryItem[]): SbomCom
       cveCount: item.cve_count,
       maxSeverity: item.max_severity,
       recommendation: recommendation(item.fix_versions),
+      detectedBy: item.detected_by ?? [],
       vulnerabilities: item.vulnerabilities,
     };
   });

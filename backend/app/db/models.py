@@ -462,20 +462,24 @@ class AiRecommendation(Base):
 
 class AiTriageAssessment(Base):
     __tablename__ = "ai_triage_assessment"
+    __table_args__ = (
+        UniqueConstraint(
+            "project_id",
+            "fingerprint",
+            name="uq_ai_triage_assessment_identity",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
-    finding_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("project.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    fingerprint: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     sca_finding_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
-        ForeignKey("sca_finding.id", ondelete="CASCADE"),
-    )
-    sast_finding_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("sast_finding.id", ondelete="CASCADE"),
-    )
-    sast_location_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
-        ForeignKey("sast_finding_location.id", ondelete="CASCADE"),
+        ForeignKey("sca_finding.id", ondelete="SET NULL"),
     )
     model_name: Mapped[str] = mapped_column(String(200), nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)

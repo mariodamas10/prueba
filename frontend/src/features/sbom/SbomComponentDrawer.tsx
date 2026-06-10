@@ -69,7 +69,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
           <span>Rol</span>
           <strong>{formatComponentRole(row.component.component_role)}</strong>
           <small className={styles.reviewInline}>
-            <ReviewStatusIndicator component={row.component} />
+            <ReviewStatusIndicator component={row.component} detectedBy={row.detectedBy} />
           </small>
         </article>
         <article>
@@ -105,7 +105,7 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
           <div>
             <dt>Revisión</dt>
             <dd>
-              <ReviewStatusIndicator component={row.component} />
+              <ReviewStatusIndicator component={row.component} detectedBy={row.detectedBy} />
             </dd>
           </div>
           <div>
@@ -113,6 +113,21 @@ function ComponentInfo({ row }: { row: SbomComponentRow }) {
             <dd>{row.component.notes || "-"}</dd>
           </div>
         </dl>
+
+        <div className={styles.detectorBox}>
+          <span className={styles.detectorLabel}>Detectado por</span>
+          {row.detectedBy.length > 0 ? (
+            <div className={styles.detectorChips}>
+              {row.detectedBy.map((tool) => (
+                <span className={styles.detectorChip} key={tool}>
+                  {tool}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className={styles.detectorEmpty}>Sin evidencia de origen registrada.</span>
+          )}
+        </div>
       </section>
     </>
   );

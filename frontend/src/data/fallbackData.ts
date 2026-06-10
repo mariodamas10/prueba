@@ -1107,6 +1107,7 @@ export const fallbackComponentInventoryPage: Page<ComponentInventoryItem> = {
       fix_versions: Array.from(
         new Set(vulnerabilities.flatMap((item) => (item.fix_versions ? [item.fix_versions] : []))),
       ),
+      detected_by: component.review_status === "auto_accepted" ? ["Syft", "EMBA"] : ["Syft"],
       vulnerabilities,
     };
   }),

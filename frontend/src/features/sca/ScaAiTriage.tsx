@@ -4,7 +4,6 @@ import {
   ClipboardCheck,
   SearchCheck,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -14,6 +13,7 @@ import {
   AiGenerationMetadata,
   confidenceLabel,
 } from "../ai/AiGeneratedContent";
+import { formatFindingStatus } from "../../domain/findingStatus";
 import { ApiError } from "../../services/apiClient";
 import { generateScaAiTriage, getScaAiTriage } from "../../services/devsecopsApi";
 import type {
@@ -146,16 +146,16 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
 
       <p className={styles.aiHumanDecision}>
         <ShieldAlert size={16} aria-hidden="true" />
-        Esta propuesta no ha cambiado el estado actual: <strong>{finding.status}</strong>.
+        Esta propuesta no ha cambiado el estado actual:{" "}
+        <strong>{formatFindingStatus(finding.status)}</strong>.
       </p>
 
       <AiGenerationMetadata item={item} />
 
       {error ? <p className={styles.aiError}>{error}</p> : null}
-      <button className={styles.buttonGhost} type="button" disabled={generating} onClick={generate}>
-        <Sparkles size={14} aria-hidden="true" />
-        {generating ? "Regenerando..." : "Generar una nueva evaluación"}
-      </button>
+      <p className={styles.note}>
+        Esta evaluación se reutiliza para las apariciones del mismo hallazgo en el proyecto.
+      </p>
     </div>
   );
 }

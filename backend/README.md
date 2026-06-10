@@ -42,7 +42,8 @@ Nginx.
 - `finding_triage`
 - `security_control_manual_assessment`
 - `ai_recommendation` mediante inserciones append-only
-- `ai_triage_assessment` mediante inserciones append-only
+- `ai_triage_assessment` mediante una evaluación canónica por proyecto y
+  fingerprint SCA
 
 No conoce la clave del propietario ni la del ingestor.
 
@@ -66,9 +67,11 @@ la imagen del backend y no se descargan en tiempo de ejecución.
 El triaje asistido SCA usa exclusivamente campos normalizados del hallazgo,
 componente, vulnerabilidad y ejecución. No consulta ni envía
 `component_source_evidence`, `artifact.evidence`, el SBOM, el informe de Grype
-o fragmentos de esos documentos. Cada generación se persiste con versión de
-prompt, hash del contexto normalizado, modelo y métricas, pero nunca modifica
-`finding_triage`.
+o fragmentos de esos documentos. La primera generación se persiste con versión
+de prompt, hash del contexto normalizado, modelo y métricas, y se reutiliza en
+las apariciones posteriores del mismo fingerprint dentro del proyecto. Nunca
+modifica `finding_triage`. El triaje IA es exclusivo de SCA; las recomendaciones
+de mitigación SAST permanecen separadas en `ai_recommendation`.
 
 Endpoints iniciales:
 
