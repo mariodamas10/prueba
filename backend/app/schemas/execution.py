@@ -69,3 +69,13 @@ class ArtifactRead(OrmModel):
     size_bytes: int | None
     retention_policy: str
     created_at: datetime
+
+
+class DownloadableEvidenceRead(OrmModel):
+    id: UUID
+    label: str
+    filename: str
+    artifact_type: str
+    tool_name: str
+    size_bytes: int | None
+    sha256: str | None

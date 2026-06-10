@@ -1,5 +1,6 @@
 import { Shield } from "lucide-react";
 import type { CSSProperties } from "react";
+import { EvidenceDownloadMenu } from "../../components/evidence/EvidenceDownloadMenu";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import type { HardeningFilters, HardeningResultRead, HardeningSummary, Page, ProjectRead } from "../../types/api";
@@ -13,6 +14,7 @@ import {
 import styles from "./HardeningPage.module.css";
 
 interface HardeningDashboardProps {
+  executionId?: string | null;
   filters: HardeningFilters;
   project: ProjectRead | null;
   resultsLoading: boolean;
@@ -40,6 +42,7 @@ const parameterHelp = [
 ];
 
 export function HardeningDashboard({
+  executionId,
   filters,
   project,
   resultsLoading,
@@ -57,6 +60,7 @@ export function HardeningDashboard({
         title="Hardening - Endurecimiento de binarios"
         subtitle="Análisis checksec de los binarios ELF del firmware y de los artefactos compilados."
         tools={summary?.tools?.length ? summary.tools : ["checksec"]}
+        actions={<EvidenceDownloadMenu executionId={executionId} technique="hardening" />}
         kpis={[
           { label: "Score", value: `${score}/100`, color: score >= 85 ? "var(--ok)" : "var(--sev-medium)" },
           { label: "Binarios", value: formatNumber(summary?.total_binaries) },

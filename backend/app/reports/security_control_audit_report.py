@@ -94,7 +94,7 @@ def build_security_control_audit_report_context(
     generated_at = now_report_datetime()
     return {
         "report": {
-            "title": "Auditoria de controles de seguridad",
+            "title": "Auditoría de controles de seguridad",
             "subtitle": "Evaluacion SSDLC / DevSecOps para software embebido C/C++",
             "classification": "Confidencial",
             "reference": build_report_reference(execution, "AUDIT"),

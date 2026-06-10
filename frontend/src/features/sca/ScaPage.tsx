@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProjectExecutionRead, ScaFindingRead } from "../../types/api";
 import { downloadScaReport, getScaFinding } from "../../services/devsecopsApi";
+import { saveDownload } from "../../utils/download";
 import { ScaDashboard } from "./ScaDashboard";
 import { ScaFindingDrawer } from "./ScaFindingDrawer";
 import { useScaData } from "./hooks/useScaData";
@@ -48,14 +49,7 @@ export function ScaPage({ execution, pendingFindingId, onPendingFindingHandled }
     setReportLoading(true);
     try {
       const report = await downloadScaReport(execution.id);
-      const url = window.URL.createObjectURL(report.blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = report.filename || `SCA_${execution.build_number ?? execution.id}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      saveDownload(report, `SCA_${execution.build_number ?? execution.id}.pdf`);
     } catch {
       window.alert("No se pudo generar el informe PDF de SCA.");
     } finally {
@@ -66,6 +60,7 @@ export function ScaPage({ execution, pendingFindingId, onPendingFindingHandled }
   return (
     <>
       <ScaDashboard
+        executionId={execution?.id}
         exportDisabled={!execution}
         exportLoading={reportLoading}
         filters={filters}

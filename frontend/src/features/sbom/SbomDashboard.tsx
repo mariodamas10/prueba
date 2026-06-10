@@ -1,6 +1,7 @@
 import { Filter, Package, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { BarList } from "../../components/charts/BarList";
+import { EvidenceDownloadMenu } from "../../components/evidence/EvidenceDownloadMenu";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import type {
@@ -24,6 +25,7 @@ import styles from "./SbomPage.module.css";
 interface SbomDashboardProps {
   componentsLoading: boolean;
   componentsPage: Page<ComponentInventoryItem> | null;
+  executionId?: string | null;
   filters: ComponentFilters;
   inventoryMode: "automatic" | "manual";
   manualContent?: ReactNode;
@@ -53,6 +55,7 @@ const manualRoleOptions: Array<{ value: ComponentRole; label: string }> = [
 export function SbomDashboard({
   componentsLoading,
   componentsPage,
+  executionId,
   filters,
   inventoryMode,
   manualContent,
@@ -85,6 +88,7 @@ export function SbomDashboard({
         title="SBOM - Inventario de componentes"
         subtitle="CycloneDX 1.5, Syft como fuente principal y EMBA para inventario de firmware."
         tools={["Syft", "EMBA", "CycloneDX"]}
+        actions={<EvidenceDownloadMenu executionId={executionId} technique="sbom" />}
         kpis={[
           { label: "Componentes", value: formatNumber(summary?.components) },
           { label: "Directos", value: formatNumber(summary?.direct_components) },

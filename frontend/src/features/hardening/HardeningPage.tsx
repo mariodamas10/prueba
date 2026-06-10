@@ -23,6 +23,7 @@ export function HardeningPage({ execution, project }: HardeningPageProps) {
 
   return (
     <HardeningDashboard
+      executionId={execution?.id}
       filters={filters}
       project={project}
       resultsLoading={results.loading}

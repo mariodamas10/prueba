@@ -165,16 +165,19 @@ export async function apiDelete(path: string, options: { signal?: AbortSignal } 
   }
 }
 
-export async function apiDownload(path: string, options: { signal?: AbortSignal } = {}): Promise<DownloadResponse> {
+export async function apiDownload(
+  path: string,
+  options: { accept?: string; signal?: AbortSignal } = {},
+): Promise<DownloadResponse> {
   /**
-   * Descarga un PDF y extrae el nombre de fichero si el backend lo informa.
+   * Descarga un fichero y extrae el nombre si el backend lo informa.
    *
    * @throws ApiError Si el recurso no puede consultarse.
    */
   const url = new URL(`${apiBaseUrl}${path}`, window.location.origin);
 
   const response = await fetch(url.toString(), {
-    headers: { Accept: "application/pdf" },
+    headers: { Accept: options.accept || "application/pdf" },
     signal: options.signal,
   });
 

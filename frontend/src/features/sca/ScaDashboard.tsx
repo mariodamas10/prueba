@@ -1,5 +1,6 @@
 import { Download, FileWarning, ShieldCheck } from "lucide-react";
 import { BarList } from "../../components/charts/BarList";
+import { EvidenceDownloadMenu } from "../../components/evidence/EvidenceDownloadMenu";
 import { DetailHeader } from "../../components/layout/DetailHeader";
 import { DetailLayout } from "../../components/layout/DetailLayout";
 import { InfoTooltip } from "../../components/ui/InfoTooltip";
@@ -15,6 +16,7 @@ import { buildScaSummary } from "./lib/scaSelectors";
 import styles from "./ScaPage.module.css";
 
 interface ScaDashboardProps {
+  executionId?: string | null;
   exportDisabled?: boolean;
   exportLoading?: boolean;
   filters: ScaFindingFilters;
@@ -30,6 +32,7 @@ interface ScaDashboardProps {
 }
 
 export function ScaDashboard({
+  executionId,
   exportDisabled = false,
   exportLoading = false,
   filters,
@@ -54,7 +57,8 @@ export function ScaDashboard({
         subtitle="Triage de CVEs detectadas en componentes, SBOM, firmware y manifiestos de dependencias."
         tools={["Grype", "OWASP DC", "CycloneDX VEX"]}
         actions={
-          onExportReport ? (
+          <>
+            {onExportReport ? (
             <button
               className={styles.reportButton}
               disabled={exportDisabled || exportLoading}
@@ -64,7 +68,9 @@ export function ScaDashboard({
               <Download size={15} aria-hidden="true" />
               {exportLoading ? "Generando" : "Exportar PDF"}
             </button>
-          ) : null
+            ) : null}
+            <EvidenceDownloadMenu executionId={executionId} technique="sca" />
+          </>
         }
         kpis={[
           { label: "Findings", value: formatNumber(scaSummary?.totals.findings ?? summary.total) },

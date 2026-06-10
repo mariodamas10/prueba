@@ -48,7 +48,7 @@ export function FuzzingDashboard({
     <div className={styles.page}>
       <DetailHeader
         icon={Zap}
-        title="Fuzzing - Campanas dinamicas"
+        title="Fuzzing - Campañas dinámicas"
         subtitle="Ejecuciones libFuzzer sobre harnesses instrumentados, corpus persistente y cobertura generada."
         tools={summary?.tools?.length ? summary.tools : ["libFuzzer"]}
         kpis={[

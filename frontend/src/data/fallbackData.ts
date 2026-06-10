@@ -136,7 +136,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
     {
       id: "CTL-GOV-01",
       title: "Modelado de amenazas del proyecto",
-      category_title: "Gobernanza, diseno seguro y validacion manual",
+      category_title: "Gobernanza, diseño seguro y validación manual",
       status: "not_evaluated",
       status_label: "Sin evaluar",
       weight_label: "Alta",
@@ -173,7 +173,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
   categories: [
     {
       id: "governance",
-      title: "Gobernanza, diseno seguro y validacion manual",
+      title: "Gobernanza, diseño seguro y validación manual",
       capability: "Gobernanza SSDLC",
       description: "Controles documentales que prueban decisiones y excepciones.",
       summary: {
@@ -195,7 +195,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
         {
           id: "CTL-GOV-01",
           category_id: "governance",
-          category_title: "Gobernanza, diseno seguro y validacion manual",
+          category_title: "Gobernanza, diseño seguro y validación manual",
           capability: "Gobernanza SSDLC",
           title: "Modelado de amenazas del proyecto",
           control_type: "manual",
@@ -237,7 +237,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
         {
           id: "CTL-HAR-02",
           category_id: "governance",
-          category_title: "Gobernanza, diseno seguro y validacion manual",
+          category_title: "Gobernanza, diseño seguro y validación manual",
           capability: "Gobernanza SSDLC",
           title: "Firma o integridad del firmware",
           control_type: "manual",
@@ -280,7 +280,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
     },
     {
       id: "early-security",
-      title: "Seguridad temprana y deteccion de secretos",
+      title: "Seguridad temprana y detección de secretos",
       capability: "Secretos y seguridad temprana",
       description: "Prevencion antes del commit y control de credenciales expuestas.",
       summary: {
@@ -302,16 +302,16 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
         {
           id: "CTL-SEC-01",
           category_id: "early-security",
-          category_title: "Seguridad temprana y deteccion de secretos",
+          category_title: "Seguridad temprana y detección de secretos",
           capability: "Secretos y seguridad temprana",
-          title: "Deteccion de secretos en pre-commit",
+          title: "Detección de secretos en pre-commit",
           control_type: "semiautomatic",
           control_type_label: "Semiautomatico",
           evidence: "Hook pre-commit configurado.",
           criteria: [
-            { status: "fulfilled", label: "Cumplido", description: "Existe deteccion local." },
-            { status: "partial", label: "Parcial", description: "Configuracion no validada en todos los entornos." },
-            { status: "not_fulfilled", label: "No cumplido", description: "No hay deteccion local." },
+            { status: "fulfilled", label: "Cumplido", description: "Existe detección local." },
+            { status: "partial", label: "Parcial", description: "Configuración no validada en todos los entornos." },
+            { status: "not_fulfilled", label: "No cumplido", description: "No hay detección local." },
           ],
           frameworks: ["NIST SSDF", "OWASP SAMM"],
           framework_labels: ["NIST SSDF", "OWASP SAMM"],
@@ -335,14 +335,14 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
         {
           id: "CTL-SEC-02",
           category_id: "early-security",
-          category_title: "Seguridad temprana y deteccion de secretos",
+          category_title: "Seguridad temprana y detección de secretos",
           capability: "Secretos y seguridad temprana",
-          title: "Deteccion de secretos en pipeline",
+          title: "Detección de secretos en pipeline",
           control_type: "automatic",
-          control_type_label: "Automatico",
+          control_type_label: "Automático",
           evidence: "Resultado de Gitleaks o equivalente.",
           criteria: [
-            { status: "fulfilled", label: "Cumplido", description: "La deteccion se ejecuto correctamente." },
+            { status: "fulfilled", label: "Cumplido", description: "La detección se ejecutó correctamente." },
             { status: "partial", label: "Parcial", description: "Ejecución con advertencias." },
             { status: "not_fulfilled", label: "No cumplido", description: "Sin evidencia valida." },
           ],
@@ -395,7 +395,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
           capability: "SBOM y SCA",
           title: "SBOM generado por ejecución",
           control_type: "automatic",
-          control_type_label: "Automatico",
+          control_type_label: "Automático",
           evidence: "SBOM CycloneDX o SPDX archivado.",
           criteria: [
             { status: "fulfilled", label: "Cumplido", description: "Existe SBOM valido." },

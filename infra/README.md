@@ -434,6 +434,11 @@ informes JSON y texto UTF-8. Los binarios, corpus, firmware y comprimidos
 mantienen únicamente metadatos, hash y `storage_uri`. Los campos `Secret` y
 `Match` de Gitleaks se redactan antes de persistir el informe.
 
+El backend solo permite descargar desde el dashboard las evidencias principales
+incluidas en su catálogo por técnica. La respuesta se reconstruye desde JSONB,
+no lee `storage_uri`, no expone rutas internas y registra únicamente los
+identificadores de ejecución, artefacto y técnica.
+
 Antes de confiar en la extensión, el ingestor inspecciona la cabecera mediante
 firmas binarias conocidas (`magic numbers`) y rechaza ejecutables, archivos
 comprimidos, TAR, PDF, imágenes, SQLite y bytecode Java aunque tengan nombre

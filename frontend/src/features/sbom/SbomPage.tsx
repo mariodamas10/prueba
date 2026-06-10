@@ -41,6 +41,7 @@ export function SbomPage({ execution, project, onScaFindingClick }: SbomPageProp
       <SbomDashboard
         componentsLoading={components.loading}
         componentsPage={components.data}
+        executionId={execution?.id}
         filters={filters}
         inventoryMode={inventoryMode}
         manualContent={

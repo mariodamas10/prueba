@@ -1,1 +1,1 @@
-"""Servicios de aplicacion que coordinan repositorios y schemas."""
+"""Servicios de aplicación que coordinan repositorios y esquemas."""

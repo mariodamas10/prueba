@@ -417,7 +417,7 @@ function routeLabel(route: AppRoute): string {
     fuzzing: "Fuzzing",
     hardening: "Hardening",
     monitor: "Monitor CVE",
-    audit: "Auditoria",
+    audit: "Auditoría",
   };
   return labels[route];
 }

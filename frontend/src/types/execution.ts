@@ -50,6 +50,18 @@ export interface ExecutionDetail extends ProjectExecutionRead {
   vulnerability_bundle: VulnerabilityBundleRead | null;
 }
 
+export type EvidenceTechnique = "sca" | "sast" | "sbom" | "hardening" | "cve-monitor";
+
+export interface DownloadableEvidenceRead {
+  id: UUID;
+  label: string;
+  filename: string;
+  artifact_type: string;
+  tool_name: string;
+  size_bytes: number | null;
+  sha256: string | null;
+}
+
 export interface ExecutionSummaryIdentity {
   id: UUID;
   project_id: UUID;

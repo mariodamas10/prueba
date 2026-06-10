@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, undefer
 
 from app.core.errors import EntityNotFoundError
 from app.db.models import AnalysisExecution, Artifact, Project, ToolRun, VulnerabilityBundle
@@ -123,6 +123,36 @@ class ExecutionRepository:
             }
             for artifact, tool_name in self.db.execute(statement).all()
         ]
+
+    def list_artifacts_with_evidence(self, execution_id: UUID) -> list[Artifact]:
+        self.get_execution(execution_id)
+        statement = (
+            select(Artifact)
+            .options(selectinload(Artifact.tool_run))
+            .join(ToolRun, ToolRun.id == Artifact.tool_run_id)
+            .where(
+                ToolRun.execution_id == execution_id,
+                Artifact.evidence.is_not(None),
+            )
+            .order_by(Artifact.created_at, Artifact.logical_name, Artifact.id)
+        )
+        return list(self.db.scalars(statement).all())
+
+    def get_artifact_with_evidence(self, execution_id: UUID, artifact_id: UUID) -> Artifact:
+        statement = (
+            select(Artifact)
+            .options(undefer(Artifact.evidence))
+            .join(ToolRun, ToolRun.id == Artifact.tool_run_id)
+            .where(
+                ToolRun.execution_id == execution_id,
+                Artifact.id == artifact_id,
+                Artifact.evidence.is_not(None),
+            )
+        )
+        artifact = self.db.scalars(statement).one_or_none()
+        if artifact is None:
+            raise EntityNotFoundError("artifact_evidence", str(artifact_id))
+        return artifact
 
     @staticmethod
     def _with_counts(execution: AnalysisExecution, tool_count: int, artifact_count: int) -> dict:

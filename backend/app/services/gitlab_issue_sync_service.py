@@ -288,7 +288,7 @@ def _issue_description(
             "## CVE detectada por DevSecOps",
             "",
             f"- CVE: `{candidate.cve}`",
-            f"- Severidad maxima: `{candidate.max_severity}`",
+            f"- Severidad máxima: `{candidate.max_severity}`",
             *_execution_context_lines(execution, issue_source),
             "",
             "## Componentes afectados",

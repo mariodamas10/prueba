@@ -1,4 +1,4 @@
-"""Construccion segura de evidencia persistible para artefactos."""
+"""Construcción segura de evidencia persistible para artefactos."""
 
 from __future__ import annotations
 

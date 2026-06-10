@@ -152,7 +152,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | Salud | `GET /health`. |
 | Proyectos | `GET /projects`, `GET /projects/{project_id}`, `GET /projects/{project_id}/executions`. |
 | Componentes manuales | `GET/POST/PATCH/DELETE /projects/{project_id}/manual-components`, exportación CycloneDX y comprobación de solape. |
-| Ejecuciones | `GET /executions/{execution_id}`, `GET /executions/{execution_id}/tools`, `GET /executions/{execution_id}/artifacts`. |
+| Ejecuciones | Detalle, herramientas, artefactos y catálogo/descarga de evidencias principales persistidas. |
 | Resumen | `GET /executions/{execution_id}/summary`. |
 | SAST | Resumen, listado paginado, triage e historial. |
 | SCA | Resumen, listado paginado, detalle, triage manual, historial y triaje asistido local. |

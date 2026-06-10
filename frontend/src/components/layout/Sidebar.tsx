@@ -27,7 +27,7 @@ const navItems: Array<{
   { route: "fuzzing", label: "Fuzzing", icon: Zap, group: "Capacidades", enabled: true },
   { route: "hardening", label: "Hardening", icon: Shield, group: "Capacidades", enabled: true },
   { route: "monitor", label: "Monitor CVE", icon: Radar, group: "Capacidades", enabled: true },
-  { route: "audit", label: "Auditoria", icon: ShieldCheck, group: "Cumplimiento", enabled: true },
+  { route: "audit", label: "Auditoría", icon: ShieldCheck, group: "Cumplimiento", enabled: true },
 ];
 
 interface SidebarProps {

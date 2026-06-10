@@ -609,6 +609,38 @@ export function downloadSastReport(executionId: string, options: RequestOptions 
   return apiDownload(`/executions/${executionId}/reports/sast.pdf`, { signal: options.signal });
 }
 
+export function listDownloadableEvidence(
+  executionId: string,
+  technique: EvidenceTechnique,
+  options: RequestOptions = {},
+): Promise<DownloadableEvidenceRead[]> {
+  return apiGet<DownloadableEvidenceRead[]>(`/executions/${executionId}/evidence`, {
+    params: { technique },
+    signal: options.signal,
+  });
+}
+
+export function downloadEvidence(
+  executionId: string,
+  artifactId: string,
+  technique: EvidenceTechnique,
+  options: RequestOptions = {},
+) {
+  return apiDownload(
+    `/executions/${executionId}/evidence/${artifactId}?technique=${encodeURIComponent(technique)}`,
+    {
+      accept: [
+        "application/json",
+        "application/sarif+json",
+        "application/vnd.cyclonedx+json",
+        "text/plain",
+        "application/xml",
+      ].join(", "),
+      signal: options.signal,
+    },
+  );
+}
+
 export function downloadCveMonitorReport(
   projectId: string,
   monitorExecutionId?: string | null,
@@ -738,3 +770,4 @@ export function listFuzzingCrashes(
     },
   );
 }
+import type { DownloadableEvidenceRead, EvidenceTechnique } from "../types/execution";

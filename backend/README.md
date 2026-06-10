@@ -75,6 +75,16 @@ Endpoints iniciales:
 - `GET /api/v1/executions/findings/sca/{finding_id}/ai-triage`
 - `POST /api/v1/executions/findings/sca/{finding_id}/ai-triage`
 
+Las evidencias principales persistidas en `artifact.evidence` se publican
+mediante un catálogo explícito por técnica:
+
+- `GET /api/v1/executions/{execution_id}/evidence?technique={technique}`
+- `GET /api/v1/executions/{execution_id}/evidence/{artifact_id}?technique={technique}`
+
+El catálogo limita la descarga a informes imprescindibles de SCA, SAST, SBOM,
+Hardening y Monitor CVE. No expone rutas internas ni artefactos
+auxiliares, binarios, comprimidos o resultados operativos de Fuzzing.
+
 El backend rechaza una configuración habilitada sin URL, proyecto o token.
 Usa preferiblemente un Project Access Token con rol `Reporter` o superior y
 scope `api`. No necesita `write_repository`.
