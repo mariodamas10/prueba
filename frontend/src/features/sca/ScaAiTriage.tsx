@@ -114,8 +114,23 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
             Confianza {confidenceLabel(assessment.confidence)}
           </span>
         </div>
-        <p className={styles.aiJustification}>{assessment.justification}</p>
+        <p className={styles.aiJustification}>{assessment.summary}</p>
       </section>
+
+      <div className={styles.aiTriageGrid}>
+        <TriageNarrative
+          title="Aplicabilidad publicada por NVD"
+          content={assessment.nvd_applicability}
+        />
+        <TriageNarrative
+          title="Identidad del componente"
+          content={assessment.component_identity_assessment}
+        />
+        <TriageNarrative
+          title="Presencia en el producto"
+          content={assessment.product_presence_assessment}
+        />
+      </div>
 
       <div className={styles.aiTriageGrid}>
         <TriageList
@@ -151,20 +166,6 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
         </section>
       ) : null}
 
-      {assessment.assumptions.length ? (
-        <section className={styles.aiUncertainties}>
-          <div className={styles.aiListTitle}>
-            <CircleHelp size={17} aria-hidden="true" />
-            <span>Suposiciones utilizadas</span>
-          </div>
-          <ul>
-            {assessment.assumptions.map((assumption) => (
-              <li key={assumption}>{assumption}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
       <p className={styles.aiHumanDecision}>
         <ShieldAlert size={16} aria-hidden="true" />
         Esta propuesta no ha cambiado el estado actual:{" "}
@@ -178,6 +179,18 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
         Esta evaluación se reutiliza para las apariciones del mismo hallazgo en el proyecto.
       </p>
     </div>
+  );
+}
+
+function TriageNarrative({ title, content }: { title: string; content: string }) {
+  return (
+    <section className={styles.aiTriageList}>
+      <div className={styles.aiListTitle}>
+        <SearchCheck size={17} aria-hidden="true" />
+        <span>{title}</span>
+      </div>
+      <p>{content}</p>
+    </section>
   );
 }
 

@@ -60,7 +60,19 @@ def _create_index(path) -> None:
                         "versionEndExcluding": "8.11.1",
                     }
                 ],
-            }
+            },
+            {
+                "operator": "OR",
+                "negate": True,
+                "cpeMatch": [
+                    {
+                        "vulnerable": False,
+                        "criteria": "cpe:2.3:o:example:platform:*:*:*:*:*:*:*:*",
+                        "versionStartIncluding": "10",
+                        "versionEndIncluding": "12",
+                    }
+                ],
+            },
         ],
     }
     connection.execute(
@@ -99,6 +111,25 @@ def _create_index(path) -> None:
             "curl",
         ),
     )
+    connection.execute(
+        "INSERT INTO cpe_match VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            "CVE-2026-0001",
+            0,
+            "nodes[1]",
+            1,
+            "cpe:2.3:o:example:platform:*:*:*:*:*:*:*:*",
+            "platform-match-id",
+            0,
+            "10",
+            None,
+            "12",
+            None,
+            "o",
+            "example",
+            "platform",
+        ),
+    )
     connection.commit()
     connection.close()
 
@@ -135,9 +166,15 @@ def test_nvd_context_prefers_exact_scanner_cpe_and_preserves_tree(tmp_path):
         ],
     )
 
-    assert context["retrieval_quality"] == "exact_scanner_cpe"
+    assert context["retrieval_quality"] == "complete"
+    assert context["selection_basis"] == "exact_scanner_cpe"
     assert context["configurations"][0]["configuration"]["operator"] == "AND"
-    assert context["matched_cpe_evidence"][0]["version_end_excluding"] == "8.11.1"
+    assert context["nvd_cpe_matches"][0]["version_end_excluding"] == "8.11.1"
+    platform_node = context["configurations"][0]["configuration"]["nodes"][1]
+    assert platform_node["negate"] is True
+    assert platform_node["cpeMatch"][0]["vulnerable"] is False
+    assert platform_node["cpeMatch"][0]["versionStartIncluding"] == "10"
+    assert platform_node["cpeMatch"][0]["versionEndIncluding"] == "12"
 
 
 def test_cpe_parser_handles_escaped_product_separator():

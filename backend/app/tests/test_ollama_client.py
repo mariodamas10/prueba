@@ -95,7 +95,10 @@ def test_ollama_client_accepts_a_different_structured_contract(monkeypatch) -> N
     triage_content = {
         "classification": "needs_review",
         "confidence": "low",
-        "justification": "La version no esta respaldada por evidencia suficiente.",
+        "summary": "La versión no está respaldada por evidencia suficiente.",
+        "nvd_applicability": "La aplicabilidad NVD está incompleta.",
+        "component_identity_assessment": "La identidad no tiene respaldo independiente.",
+        "product_presence_assessment": "La presencia sólo consta en el inventario.",
         "supporting_evidence": ["El componente aparece en el inventario."],
         "uncertainties": ["No consta inclusion en runtime."],
         "analyst_checks": ["Confirmar la version incluida en el artefacto final."],

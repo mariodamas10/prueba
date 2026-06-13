@@ -43,11 +43,13 @@ export interface ScaFindingRead {
 export interface AiTriageContent {
   classification: "probable_true_positive" | "probable_false_positive" | "needs_review";
   confidence: "low" | "medium" | "high";
-  justification: string;
+  summary: string;
+  nvd_applicability: string;
+  component_identity_assessment: string;
+  product_presence_assessment: string;
   supporting_evidence: string[];
   conflicting_evidence: string[];
   uncertainties: string[];
-  assumptions: string[];
   analyst_checks: string[];
 }
 

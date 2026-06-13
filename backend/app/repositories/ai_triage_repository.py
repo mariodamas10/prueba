@@ -35,25 +35,6 @@ class AiTriageRepository:
         )
         return self.db.scalars(statement).one_or_none()
 
-    def get_latest_for_context(
-        self,
-        *,
-        project_id: UUID,
-        fingerprint: str,
-        context_sha256: str,
-    ) -> AiTriageAssessment | None:
-        statement = (
-            select(AiTriageAssessment)
-            .where(
-                AiTriageAssessment.project_id == project_id,
-                AiTriageAssessment.fingerprint == fingerprint,
-                AiTriageAssessment.context_sha256 == context_sha256,
-            )
-            .order_by(AiTriageAssessment.created_at.desc())
-            .limit(1)
-        )
-        return self.db.scalars(statement).one_or_none()
-
     def create_for_context(
         self,
         *,

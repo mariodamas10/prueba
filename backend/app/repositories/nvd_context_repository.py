@@ -68,11 +68,11 @@ class NvdContextRepository:
                         "retrieval_quality": "not_found",
                         "cve_id": cve_id.upper(),
                         "configurations": [],
-                        "matched_cpe_evidence": [],
+                        "nvd_cpe_matches": [],
                         "truncated": False,
                     }
 
-                configuration_indexes, quality = self._configuration_indexes(
+                configuration_indexes, selection_basis = self._configuration_indexes(
                     connection,
                     cve_id.upper(),
                     component_cpe,
@@ -105,13 +105,15 @@ class NvdContextRepository:
                     or references_truncated
                     or weaknesses_truncated
                 )
+                retrieval_quality = "partial" if truncated else "complete"
         except (OSError, ValueError, sqlite3.Error, json.JSONDecodeError) as exc:
             logger.warning("NVD context retrieval failed for %s: %s", cve_id, exc)
             return _unavailable(bundle_context, "index_unavailable")
 
         return {
             **bundle_context,
-            "retrieval_quality": quality,
+            "retrieval_quality": retrieval_quality,
+            "selection_basis": selection_basis,
             "cve_id": cve_id.upper(),
             "source_identifier": cve[0],
             "published": cve[1],
@@ -121,7 +123,7 @@ class NvdContextRepository:
             "references": bounded_references,
             "weaknesses": bounded_weaknesses,
             "configurations": configurations,
-            "matched_cpe_evidence": matches,
+            "nvd_cpe_matches": matches,
             "truncated": truncated,
         }
 
@@ -356,7 +358,7 @@ def _unavailable(bundle_context: dict[str, Any], reason: str) -> dict[str, Any]:
         "retrieval_quality": "unavailable",
         "reason": reason,
         "configurations": [],
-        "matched_cpe_evidence": [],
+        "nvd_cpe_matches": [],
         "truncated": False,
     }
 

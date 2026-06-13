@@ -28,11 +28,13 @@ class AiTriageContent(BaseModel):
         "needs_review",
     ]
     confidence: Literal["low", "medium", "high"]
-    justification: str = Field(min_length=1, max_length=3000)
+    summary: str = Field(min_length=1, max_length=2000)
+    nvd_applicability: str = Field(min_length=1, max_length=2500)
+    component_identity_assessment: str = Field(min_length=1, max_length=2000)
+    product_presence_assessment: str = Field(min_length=1, max_length=2000)
     supporting_evidence: list[str] = Field(min_length=1, max_length=8)
     conflicting_evidence: list[str] = Field(default_factory=list, max_length=8)
     uncertainties: list[str] = Field(default_factory=list, max_length=8)
-    assumptions: list[str] = Field(default_factory=list, max_length=8)
     analyst_checks: list[str] = Field(min_length=1, max_length=8)
 
 

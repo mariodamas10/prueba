@@ -171,19 +171,6 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
         </dl>
       </section>
 
-      {finding.scanner_evidence?.length ? (
-        <section className={styles.section}>
-          <span className={styles.eyebrow}>Evidencia del escáner</span>
-          <dl className={styles.kvTable}>
-            {finding.scanner_evidence.map((detail, index) => (
-              <div key={`${finding.id}-match-${index}`}>
-                <dt>Coincidencia {index + 1}</dt>
-                <dd className={styles.monoValue}>{formatScannerMatchDetail(detail)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
     </>
   );
 }
@@ -218,8 +205,12 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
           <dd>{finding.component.purl || "-"}</dd>
         </div>
         <div>
-          <dt>CPE</dt>
+          <dt>CPE normalizado</dt>
           <dd>{finding.component.cpe || "-"}</dd>
+        </div>
+        <div>
+          <dt>Procedencia del CPE</dt>
+          <dd>Inventario normalizado; puede derivar de la detección del escáner</dd>
         </div>
         <div>
           <dt>Revisión</dt>
@@ -315,28 +306,4 @@ function normalizedReferences(finding: ScaFindingRead): string[] {
   const refs = values.filter((value): value is string => typeof value === "string" && value.length > 0);
   if (finding.vulnerability.data_source_url) refs.unshift(finding.vulnerability.data_source_url);
   return Array.from(new Set(refs));
-}
-
-function formatScannerMatchDetail(detail: Record<string, unknown>): string {
-  const found = isRecord(detail.found) ? detail.found : {};
-  const parts = [
-    stringValue(detail.type) || stringValue(detail.matcher),
-    stringValue(found.versionConstraint),
-    stringList(found.cpes).join(", "),
-  ].filter(Boolean);
-  return parts.length ? parts.join(" | ") : JSON.stringify(detail);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-function stringList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
 }
