@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from psycopg.types.json import Jsonb
+
 
 def insert_sca_finding(
     cursor,
@@ -55,7 +57,7 @@ def insert_sca_finding(
             fingerprint,
             fingerprint_algorithm,
             status,
-            scanner_evidence,
+            Jsonb(scanner_evidence) if scanner_evidence is not None else None,
         ),
     )
     return cursor.fetchone()[0]

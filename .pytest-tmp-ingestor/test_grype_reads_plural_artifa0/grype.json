@@ -1,0 +1,1 @@
+{"matches": [{"vulnerability": {"id": "CVE-2026-0001", "severity": "Medium"}, "artifact": {"name": "openssh", "version": "8.0p1", "purl": "", "cpes": ["cpe:2.3:a:openbsd:openssh:8.0:p1:*:*:*:*:*:*"]}, "matchDetails": [{"type": "cpe-match"}]}]}
