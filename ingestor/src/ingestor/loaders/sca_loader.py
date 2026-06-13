@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 
 def insert_sca_finding(
@@ -15,10 +15,10 @@ def insert_sca_finding(
     product_impact: bool,
     fix_available: bool,
     fix_versions: Optional[str],
-    evidence: Optional[str],
     fingerprint: Optional[str] = None,
     fingerprint_algorithm: Optional[str] = None,
     status: str = "new",
+    scanner_evidence: Optional[list[dict[str, Any]]] = None,
 ) -> str:
     cursor.execute(
         """
@@ -36,7 +36,7 @@ def insert_sca_finding(
             fingerprint,
             fingerprint_algorithm,
             status,
-            evidence
+            scanner_evidence
         )
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
@@ -55,7 +55,7 @@ def insert_sca_finding(
             fingerprint,
             fingerprint_algorithm,
             status,
-            evidence,
+            scanner_evidence,
         ),
     )
     return cursor.fetchone()[0]

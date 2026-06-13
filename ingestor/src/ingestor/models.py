@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 VALID_SEVERITIES = {
     "critical",
@@ -240,11 +240,11 @@ class NormalizedScaFinding:
     detection_phase: str
     fix_available: bool
     fix_versions: Optional[str]
-    evidence: Optional[str]
     source_evidence_raw_id: Optional[str] = None
     fingerprint: Optional[str] = None
     fingerprint_algorithm: Optional[str] = None
     run_key: str = ""
+    scanner_evidence: Optional[list[dict[str, Any]]] = None
 
     def __post_init__(self) -> None:
         _validate_enum(self.reported_severity, VALID_SEVERITIES, "reported_severity", "NormalizedScaFinding")

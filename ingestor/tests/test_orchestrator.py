@@ -105,7 +105,6 @@ def test_sca_fingerprint_is_stable_for_same_component_and_cve():
         detection_phase="sbom",
         fix_available=True,
         fix_versions="3.0.13",
-        evidence=None,
     )
 
     assert sca_fingerprint(component, finding) == sca_fingerprint(component, finding)
@@ -468,6 +467,13 @@ def _write_bundle_manifest(path: Path, bundle_name: str = "vuln-intel-bundle-202
                 "generated_at_utc": "2026-05-01T07:58:03Z",
                 "source_host_label": "frontier-host",
                 "status": "active",
+                "nvd_context_path": (
+                    "/opt/devsecops-lab/imports/"
+                    "vuln-intel-bundle-20260501T075803Z/nvd/nvd-context.sqlite"
+                ),
+                "nvd": {
+                    "context_index_sha256": "b" * 64,
+                },
                 "contents": [
                     {
                         "name": "grype-db",
@@ -494,6 +500,8 @@ def test_resolve_bundle_from_ci_results_sca_manifest(tmp_path, monkeypatch):
     assert spec.bundle_name == "vuln-intel-bundle-20260501T075803Z"
     assert spec.bundle_version == "20260501T075803Z"
     assert spec.source_host_label == "frontier-host"
+    assert spec.nvd_context_path.endswith("/nvd/nvd-context.sqlite")
+    assert spec.nvd_context_sha256 == "b" * 64
 
 
 def test_resolve_bundle_from_offline_snapshot_metadata(tmp_path, monkeypatch):

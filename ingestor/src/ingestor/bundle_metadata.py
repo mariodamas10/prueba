@@ -29,6 +29,8 @@ class VulnerabilityBundleSpec:
     source_host_label: str
     import_method: Optional[str]
     metadata_path: Optional[str]
+    nvd_context_path: Optional[str]
+    nvd_context_sha256: Optional[str]
     notes: Optional[str]
 
 
@@ -205,6 +207,15 @@ def _bundle_from_manifest(path: Path, require_contents: bool = True) -> Optional
     metadata_path = _first_manifest_value(payload, ["metadata_path", "metadataPath", "path"]) or str(
         path
     )
+    nvd_context_path = _first_manifest_value(
+        payload,
+        ["nvd_context_path", "nvdContextPath"],
+    )
+    nvd_payload = payload.get("nvd") if isinstance(payload.get("nvd"), dict) else {}
+    nvd_context_sha256 = _first_manifest_value(
+        nvd_payload,
+        ["context_index_sha256", "contextIndexSha256"],
+    )
     notes = _first_manifest_value(payload, ["notes", "note"])
 
     return VulnerabilityBundleSpec(
@@ -219,6 +230,8 @@ def _bundle_from_manifest(path: Path, require_contents: bool = True) -> Optional
         source_host_label=source_host_label,
         import_method=import_method,
         metadata_path=metadata_path,
+        nvd_context_path=nvd_context_path,
+        nvd_context_sha256=nvd_context_sha256,
         notes=notes,
     )
 
@@ -270,6 +283,8 @@ def _bundle_from_grype_status(path: Path) -> Optional[VulnerabilityBundleSpec]:
         source_host_label=source_host_label,
         import_method="grype-db-status",
         metadata_path=str(path),
+        nvd_context_path=None,
+        nvd_context_sha256=None,
         notes=None,
     )
 

@@ -30,7 +30,9 @@ class AiTriageContent(BaseModel):
     confidence: Literal["low", "medium", "high"]
     justification: str = Field(min_length=1, max_length=3000)
     supporting_evidence: list[str] = Field(min_length=1, max_length=8)
+    conflicting_evidence: list[str] = Field(default_factory=list, max_length=8)
     uncertainties: list[str] = Field(default_factory=list, max_length=8)
+    assumptions: list[str] = Field(default_factory=list, max_length=8)
     analyst_checks: list[str] = Field(min_length=1, max_length=8)
 
 

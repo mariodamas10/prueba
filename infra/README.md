@@ -150,6 +150,15 @@ docker compose \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
   -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < postgres/migrations/006-sca-ai-triage-by-fingerprint.sql
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/007-sca-nvd-ai-context.sql
 ```
 
 Comprueba la tabla y sus privilegios:
@@ -249,12 +258,13 @@ una ventana reducida alrededor del hallazgo.
 Desde el detalle de un hallazgo SCA abre `Triaje IA` y pulsa
 `Generar triaje asistido`. El backend construye un contexto local con la
 identidad y versión del componente, inclusión en build/runtime, fase, tipo de
-match, vulnerabilidad y datos de la ejecución. El servicio no consulta ni envía
-`component_source_evidence`, `artifact.evidence`, el SBOM, el informe de Grype
-o fragmentos raw. La salida propone `probable_true_positive`,
+match, vulnerabilidad, evidencia estructurada de Grype y configuraciones NVD
+recuperadas del índice inmutable del bundle. El servicio no envía
+`component_source_evidence`, `artifact.evidence`, SBOM ni informes completos.
+La salida propone `probable_true_positive`,
 `probable_false_positive` o `needs_review`, con justificación, hechos de
-soporte, incertidumbres y comprobaciones para el analista. No actualiza el
-estado del hallazgo.
+soporte y contradictorios, suposiciones, incertidumbres y comprobaciones para
+el analista. No actualiza el estado del hallazgo.
 
 La extracción admite `.c`, `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` y
 cabeceras `.h`, para las que se prueban las gramáticas de C y C++. Tree-sitter

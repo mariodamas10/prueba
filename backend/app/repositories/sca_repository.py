@@ -320,7 +320,7 @@ class ScaRepository:
             "triage_comment": triage.comment if triage else None,
             "reviewed_by": triage.reviewed_by if triage else None,
             "reviewed_at": triage.reviewed_at if triage else None,
-            "evidence": finding.evidence,
+            "scanner_evidence": finding.scanner_evidence,
             "fingerprint": finding.fingerprint,
             "fingerprint_algorithm": finding.fingerprint_algorithm,
         }

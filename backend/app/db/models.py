@@ -120,6 +120,13 @@ class Project(Base):
 
 class VulnerabilityBundle(Base):
     __tablename__ = "vulnerability_bundle"
+    __table_args__ = (
+        UniqueConstraint(
+            "bundle_name",
+            "bundle_version",
+            name="uq_vulnerability_bundle_identity",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     bundle_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -133,6 +140,8 @@ class VulnerabilityBundle(Base):
     source_host_label: Mapped[str] = mapped_column(String(120), nullable=False)
     import_method: Mapped[str | None] = mapped_column(String(120))
     metadata_path: Mapped[str | None] = mapped_column(Text)
+    nvd_context_path: Mapped[str | None] = mapped_column(Text)
+    nvd_context_sha256: Mapped[str | None] = mapped_column(CHAR(64))
     notes: Mapped[str | None] = mapped_column(Text)
 
     executions: Mapped[list[AnalysisExecution]] = relationship(back_populates="vulnerability_bundle")
@@ -382,7 +391,7 @@ class ScaFinding(Base):
     fingerprint: Mapped[str | None] = mapped_column(CHAR(64))
     fingerprint_algorithm: Mapped[str | None] = mapped_column(String(120))
     status: Mapped[str] = mapped_column(finding_status_enum, nullable=False)
-    evidence: Mapped[str | None] = mapped_column(Text)
+    scanner_evidence: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
 
     tool_run: Mapped[ToolRun] = relationship(back_populates="sca_findings")
     component: Mapped[ProductComponent] = relationship(back_populates="sca_findings")
@@ -466,7 +475,10 @@ class AiTriageAssessment(Base):
         UniqueConstraint(
             "project_id",
             "fingerprint",
-            name="uq_ai_triage_assessment_identity",
+            "context_sha256",
+            "model_name",
+            "prompt_version",
+            name="uq_ai_triage_assessment_context",
         ),
     )
 
@@ -481,9 +493,14 @@ class AiTriageAssessment(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("sca_finding.id", ondelete="SET NULL"),
     )
+    vulnerability_bundle_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("vulnerability_bundle.id", ondelete="SET NULL"),
+    )
     model_name: Mapped[str] = mapped_column(String(200), nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)
     context_sha256: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    context_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     assessment: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)

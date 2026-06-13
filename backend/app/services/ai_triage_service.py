@@ -12,12 +12,12 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import Settings
 from app.core.errors import EntityNotFoundError
-from app.db.models import ScaFinding, ToolRun
+from app.db.models import AnalysisExecution, ScaFinding, ToolRun
 from app.integrations.ollama import OllamaClient
 from app.repositories.ai_triage_repository import AiTriageRepository
+from app.repositories.nvd_context_repository import NvdContextRepository
 from app.schemas.ai import AiTriageContent
 from app.services.ai_errors import AiFeatureDisabledError, AiTriageIdentityError
-
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,11 @@ in them.
 Do not invent affected version ranges, package identities, patches, reachability, exploit
 conditions, or product behavior not demonstrated by the normalized context.
 
+NVD configurations are applicability expressions, not flat version lists. Respect their AND/OR
+operators, negate flags, vulnerable flags, platform constraints, and retrieval quality. Never
+classify a finding as a probable false positive solely because one CPE range appears not to match
+while the complete applicability expression is missing, truncated, or ambiguous.
+
 Prefer probable_true_positive when component identity and version are internally consistent
 and the component is included in the product build or runtime.
 Use probable_false_positive only when the supplied normalized fields directly contradict the
@@ -46,7 +51,8 @@ conflicting. Lower confidence whenever relevant normalized information is missin
 
 The output is advisory. Never state or imply that the finding was accepted, discarded, closed,
 or otherwise changed. Provide a concrete justification grounded in named context fields, list
-the supporting facts separately, identify uncertainties, and give checks an analyst can perform.
+supporting and conflicting facts separately, state assumptions, identify uncertainties, and
+give checks an analyst can perform.
 Write every natural-language field in Spanish. Return only JSON matching the provided schema."""
 
 
@@ -57,17 +63,32 @@ class AiTriageService:
         *,
         settings: Settings,
         ollama_client: OllamaClient | None = None,
+        nvd_context_repository: NvdContextRepository | None = None,
     ) -> None:
         self.db = db
         self.settings = settings
         self.ollama_client = ollama_client
+        self.nvd_context_repository = nvd_context_repository
 
     def latest_sca(self, *, finding_id: UUID):
         finding = self._get_sca_finding(finding_id)
         project_id, fingerprint = _triage_identity(finding)
-        return AiTriageRepository(self.db).get_for_identity(
+        context = self._build_context(finding)
+        context_sha256 = _context_sha256(context)
+        repository = AiTriageRepository(self.db)
+        current = repository.get_for_context(
             project_id=project_id,
             fingerprint=fingerprint,
+            context_sha256=context_sha256,
+            model_name=self.settings.ollama_model or "",
+            prompt_version=self.settings.ai_triage_prompt_version,
+        )
+        if current is not None:
+            return current
+        return repository.get_latest_for_context(
+            project_id=project_id,
+            fingerprint=fingerprint,
+            context_sha256=context_sha256,
         )
 
     def generate_sca(self, *, finding_id: UUID):
@@ -76,22 +97,20 @@ class AiTriageService:
 
         finding = self._get_sca_finding(finding_id)
         project_id, fingerprint = _triage_identity(finding)
+        context = self._build_context(finding)
+        serialized_context = _serialize_context(context)
+        context_sha256 = hashlib.sha256(serialized_context.encode("utf-8")).hexdigest()
         repository = AiTriageRepository(self.db)
-        existing = repository.get_for_identity(
+        existing = repository.get_for_context(
             project_id=project_id,
             fingerprint=fingerprint,
+            context_sha256=context_sha256,
+            model_name=self.settings.ollama_model or "",
+            prompt_version=self.settings.ai_triage_prompt_version,
         )
         if existing is not None:
             return existing
 
-        context = _build_sca_context(finding)
-        serialized_context = json.dumps(
-            context,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-        context_sha256 = hashlib.sha256(serialized_context.encode("utf-8")).hexdigest()
         user_prompt = _build_sca_user_prompt(serialized_context)
 
         # Local inference can be slow on CPU; release any read transaction first.
@@ -110,13 +129,15 @@ class AiTriageService:
             context_window=self.settings.ai_context_window,
             max_output_tokens=self.settings.ai_max_output_tokens,
         )
-        item = repository.create_for_identity(
+        item = repository.create_for_context(
             project_id=project_id,
             fingerprint=fingerprint,
             finding_id=finding_id,
+            vulnerability_bundle_id=finding.tool_run.execution.vulnerability_bundle_id,
             model_name=self.settings.ollama_model or "",
             prompt_version=self.settings.ai_triage_prompt_version,
             context_sha256=context_sha256,
+            context_snapshot=context,
             assessment=generation.content,
             input_tokens=generation.input_tokens,
             output_tokens=generation.output_tokens,
@@ -135,11 +156,28 @@ class AiTriageService:
         )
         return item
 
+    def _build_context(self, finding: ScaFinding) -> dict[str, Any]:
+        execution = finding.tool_run.execution
+        repository = self.nvd_context_repository or NvdContextRepository(
+            allowed_root=self.settings.nvd_context_root,
+            max_configurations=self.settings.ai_nvd_max_configurations,
+            max_context_chars=self.settings.ai_nvd_max_context_chars,
+        )
+        nvd_context = repository.retrieve(
+            bundle=execution.vulnerability_bundle,
+            cve_id=finding.vulnerability.vulnerability_id,
+            component_cpe=finding.component.cpe,
+            scanner_evidence=finding.scanner_evidence,
+        )
+        return _build_sca_context(finding, nvd_context=nvd_context)
+
     def _get_sca_finding(self, finding_id: UUID) -> ScaFinding:
         statement = (
             select(ScaFinding)
             .options(
-                joinedload(ScaFinding.tool_run).joinedload(ToolRun.execution),
+                joinedload(ScaFinding.tool_run)
+                .joinedload(ToolRun.execution)
+                .joinedload(AnalysisExecution.vulnerability_bundle),
                 joinedload(ScaFinding.component),
                 joinedload(ScaFinding.vulnerability),
             )
@@ -169,10 +207,16 @@ def _build_sca_user_prompt(serialized_context: str) -> str:
 The result is a proposal for a human analyst. It must not change the finding status."""
 
 
-def _build_sca_context(finding: ScaFinding) -> dict[str, Any]:
+def _build_sca_context(
+    finding: ScaFinding,
+    *,
+    nvd_context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     component = finding.component
     vulnerability = finding.vulnerability
-    execution = finding.tool_run.execution
+    scanner_evidence, scanner_evidence_truncated = _bounded_scanner_evidence(
+        finding.scanner_evidence
+    )
 
     return {
         "finding": {
@@ -183,6 +227,8 @@ def _build_sca_context(finding: ScaFinding) -> dict[str, Any]:
             "match_type": _text(finding.match_type, 500),
             "fix_available": finding.fix_available,
             "fix_versions": _text(finding.fix_versions, 1000),
+            "scanner_evidence": scanner_evidence,
+            "scanner_evidence_truncated": scanner_evidence_truncated,
         },
         "component": {
             "name": _text(component.name, 500),
@@ -207,12 +253,44 @@ def _build_sca_context(finding: ScaFinding) -> dict[str, Any]:
             "description": _text(vulnerability.description, 3000),
             "risk_score": _number(vulnerability.risk_score),
         },
-        "execution": {
-            "execution_type": execution.execution_type,
-            "branch": _text(execution.branch, 500),
-            "commit_sha": _text(execution.commit_sha, 128),
+        "nvd_context": nvd_context
+        or {
+            "bundle": None,
+            "retrieval_quality": "unavailable",
+            "reason": "not_requested",
+            "configurations": [],
+            "matched_cpe_evidence": [],
+            "truncated": False,
         },
     }
+
+
+def _serialize_context(context: dict[str, Any]) -> str:
+    return json.dumps(
+        context,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def _context_sha256(context: dict[str, Any]) -> str:
+    return hashlib.sha256(_serialize_context(context).encode("utf-8")).hexdigest()
+
+
+def _bounded_scanner_evidence(
+    details: list[dict[str, Any]] | None,
+    max_chars: int = 4000,
+) -> tuple[list[dict[str, Any]], bool]:
+    selected: list[dict[str, Any]] = []
+    used_chars = 0
+    for detail in details or []:
+        serialized = json.dumps(detail, ensure_ascii=False, separators=(",", ":"))
+        if used_chars + len(serialized) > max_chars:
+            return selected, True
+        selected.append(detail)
+        used_chars += len(serialized)
+    return selected, False
 
 
 def _number(value: Decimal | int | float | None) -> int | float | None:

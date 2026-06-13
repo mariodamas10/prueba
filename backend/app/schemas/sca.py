@@ -1,6 +1,6 @@
 from uuid import UUID
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from app.schemas.common import OrmModel
 from app.schemas.component import ComponentBasic
@@ -38,7 +38,7 @@ class ScaFindingRead(OrmModel):
     triage_comment: str | None
     reviewed_by: str | None
     reviewed_at: datetime | None
-    evidence: str | None
+    scanner_evidence: list[dict[str, Any]] | None
     fingerprint: str | None
     fingerprint_algorithm: str | None
 

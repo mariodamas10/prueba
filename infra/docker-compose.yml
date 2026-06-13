@@ -72,11 +72,14 @@ services:
       GITLAB_ISSUE_LABELS: ${GITLAB_ISSUE_LABELS:-devsecops}
       GITLAB_ISSUE_DUE_DAYS: ${GITLAB_ISSUE_DUE_DAYS:-7}
       GITLAB_SOURCE_CONTEXT_LINES: ${GITLAB_SOURCE_CONTEXT_LINES:-8}
+      NVD_CONTEXT_ROOT: /opt/devsecops-lab/imports
     secrets:
       - backend_db_password
       - jenkins_api_token
       - jenkins_webhook_token
       - gitlab_access_token
+    volumes:
+      - ${DEVSECOPS_LAB_ROOT:-/opt/devsecops-lab}/imports:/opt/devsecops-lab/imports:ro
     depends_on:
       postgres:
         condition: service_healthy

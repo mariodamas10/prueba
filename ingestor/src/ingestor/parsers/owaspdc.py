@@ -83,7 +83,6 @@ def parse_owasp_dependency_check(
                     detection_phase="source",
                     fix_available=False,
                     fix_versions=None,
-                    evidence=None,
                     source_evidence_raw_id=raw_id,
                 )
             )

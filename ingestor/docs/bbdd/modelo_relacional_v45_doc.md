@@ -22,9 +22,9 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 
 **Campos derivados eliminados.** `fuzzing_result.crashes_count` se obtiene como `COUNT(*) FROM fuzzing_crash WHERE fuzzing_result_id = ?` y no se almacena para evitar inconsistencias entre el contador y los registros reales.
 
-**Trazabilidad del bundle air-gap.** En un entorno air-gap sin acceso a Internet, las bases de datos de vulnerabilidades se importan manualmente. `vulnerability_bundle` registra qué bundle estaba activo en cada ejecución, permitiendo saber con qué inteligencia de vulnerabilidades se generaron los hallazgos SCA y reproducir el análisis con el mismo bundle.
+**Trazabilidad del bundle air-gap.** En un entorno air-gap sin acceso a Internet, las bases de datos de vulnerabilidades se importan manualmente. `vulnerability_bundle` registra qué bundle inmutable estaba activo en cada ejecución, incluyendo el índice de contexto NVD verificado, permitiendo reproducir el análisis con la misma inteligencia.
 
-**Triaje IA exclusivo de SCA.** `ai_triage_assessment` conserva una única propuesta por proyecto y fingerprint SCA. La misma identidad reutiliza la evaluación entre ejecuciones y permanece separada de la decisión humana almacenada en `finding_triage`. Las recomendaciones SAST continúan en `ai_recommendation`.
+**Triaje IA exclusivo de SCA.** `ai_triage_assessment` mantiene un historial append-only por proyecto, fingerprint, contexto, modelo y versión de prompt. El contexto conserva la evidencia de Grype y las configuraciones NVD recuperadas sin convertirlas en un veredicto automático. La decisión humana permanece en `finding_triage`.
 
 ---
 
@@ -84,6 +84,8 @@ Registra el paquete de inteligencia de vulnerabilidades importado manualmente al
 | `source_host_label` | VARCHAR(120) | No | Etiqueta del equipo externo donde se generó el bundle |
 | `import_method` | VARCHAR(120) | Sí | Método de importación: `usb`, `sftp`, `manual_copy`, etc. |
 | `metadata_path` | TEXT | Sí | Ruta al fichero de metadatos del bundle en el servidor |
+| `nvd_context_path` | TEXT | Sí | Ruta al índice SQLite NVD inmutable incluido en el bundle |
+| `nvd_context_sha256` | CHAR(64) | Sí | SHA-256 del índice NVD verificado al importar |
 | `notes` | TEXT | Sí | Notas adicionales sobre el bundle |
 
 ---
@@ -247,7 +249,7 @@ El campo `product_impact` es crítico: vale `FALSE` cuando el componente no form
 | `fingerprint` | CHAR(64) | Sí | Identidad estable del hallazgo SCA entre ejecuciones |
 | `fingerprint_algorithm` | VARCHAR(120) | Sí | Algoritmo usado para calcular el fingerprint |
 | `status` | finding_status | No | Estado del hallazgo en el ciclo de triaje |
-| `evidence` | TEXT | Sí | Evidencia adicional proporcionada por la herramienta |
+| `scanner_evidence` | JSONB | Sí | Evidencia estructurada y acotada de las coincidencias reportadas por el escáner |
 
 ---
 

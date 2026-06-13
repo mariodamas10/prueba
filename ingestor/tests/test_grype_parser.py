@@ -55,3 +55,37 @@ def test_grype_reads_plural_artifact_cpes(tmp_path):
     assert components[0].purl is None
     assert components[0].cpe == "cpe:2.3:a:openbsd:openssh:8.0:p1:*:*:*:*:*:*"
     assert findings[0].component_raw_id == components[0].raw_id
+
+
+def test_grype_preserves_all_structured_match_details(tmp_path):
+    payload = {
+        "matches": [
+            {
+                "vulnerability": {"id": "CVE-2026-0002", "severity": "High"},
+                "artifact": {"name": "curl", "version": "8.10.0"},
+                "matchDetails": [
+                    {
+                        "type": "cpe-match",
+                        "matcher": "stock",
+                        "searchedBy": {"cpes": ["cpe:2.3:a:haxx:curl:8.10.0:*:*:*:*:*:*:*"]},
+                        "found": {
+                            "cpes": ["cpe:2.3:a:haxx:curl:*:*:*:*:*:*:*:*"],
+                            "versionConstraint": ">= 8.0.0, < 8.11.1",
+                        },
+                    },
+                    {
+                        "type": "exact-direct-match",
+                        "matcher": "dpkg",
+                        "found": {"versionConstraint": "< 8.11.1"},
+                    },
+                ],
+            }
+        ]
+    }
+    path = tmp_path / "grype.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    _components, _vulnerabilities, findings = parse_grype(path, detection_phase="sbom")
+
+    assert findings[0].match_type == "cpe-match"
+    assert findings[0].scanner_evidence == payload["matches"][0]["matchDetails"]

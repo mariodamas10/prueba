@@ -175,13 +175,19 @@ CREATE TABLE vulnerability_bundle (
     source_host_label   VARCHAR(120)  NOT NULL,
     import_method       VARCHAR(120),
     metadata_path       TEXT,
-    notes               TEXT
+    nvd_context_path    TEXT,
+    nvd_context_sha256  CHAR(64),
+    notes               TEXT,
+    CONSTRAINT uq_vulnerability_bundle_identity
+        UNIQUE (bundle_name, bundle_version)
 );
 
 COMMENT ON TABLE  vulnerability_bundle                  IS 'Bundle de inteligencia de vulnerabilidades importado manualmente al entorno air-gap (Grype DB, OWASP DC data).';
 COMMENT ON COLUMN vulnerability_bundle.sha256           IS 'SHA-256 del fichero bundle para verificar integridad tras la transferencia física.';
 COMMENT ON COLUMN vulnerability_bundle.signature_verified IS 'TRUE si el bundle fue verificado criptográficamente antes de importarlo.';
 COMMENT ON COLUMN vulnerability_bundle.valid_until      IS 'Fecha a partir de la cual el bundle se considera desactualizado; no bloquea ejecuciones pero dispara advertencia en ETL.';
+COMMENT ON COLUMN vulnerability_bundle.nvd_context_path IS 'Ruta absoluta al indice SQLite NVD inmutable incluido en este bundle.';
+COMMENT ON COLUMN vulnerability_bundle.nvd_context_sha256 IS 'SHA-256 del indice SQLite NVD, verificado durante la importacion.';
 
 -- ============================================================
 -- analysis_execution
@@ -411,7 +417,7 @@ CREATE TABLE sca_finding (
     fingerprint           CHAR(64),
     fingerprint_algorithm VARCHAR(120),
     status                finding_status  NOT NULL DEFAULT 'new',
-    evidence              TEXT
+    scanner_evidence      JSONB
 );
 
 COMMENT ON TABLE  sca_finding                   IS 'Hallazgo SCA: componente del inventario afectado por una vulnerabilidad, detectado por Grype u OWASP DC. La ejecución y el bundle se derivan transitivamente vía tool_run → analysis_execution.';
@@ -421,6 +427,7 @@ COMMENT ON COLUMN sca_finding.match_type        IS 'Tipo de coincidencia de la h
 COMMENT ON COLUMN sca_finding.fix_versions      IS 'Versiones que corrigen la vulnerabilidad, tal como las reporta la herramienta. Texto libre separado por comas.';
 COMMENT ON COLUMN sca_finding.fingerprint       IS 'Identidad estable del hallazgo SCA entre ejecuciones. Se calcula con vulnerabilidad, componente normalizado, fase y tipo de coincidencia.';
 COMMENT ON COLUMN sca_finding.fingerprint_algorithm IS 'Algoritmo usado para calcular el fingerprint SCA.';
+COMMENT ON COLUMN sca_finding.scanner_evidence IS 'Evidencia estructurada y acotada de todas las coincidencias reportadas por el escáner; conserva constraints, CPE y estrategia de búsqueda sin derivar un veredicto.';
 
 -- ============================================================
 -- sast_finding
@@ -490,19 +497,21 @@ CREATE TABLE ai_triage_assessment (
     project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
     fingerprint         CHAR(64) NOT NULL,
     sca_finding_id      UUID REFERENCES sca_finding(id) ON DELETE SET NULL,
+    vulnerability_bundle_id UUID REFERENCES vulnerability_bundle(id) ON DELETE SET NULL,
     model_name          VARCHAR(200) NOT NULL,
     prompt_version      VARCHAR(80) NOT NULL,
     context_sha256      CHAR(64) NOT NULL,
+    context_snapshot    JSONB NOT NULL,
     assessment          JSONB NOT NULL,
     input_tokens        INTEGER,
     output_tokens       INTEGER,
     total_duration_ms   BIGINT,
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_ai_triage_assessment_identity
-        UNIQUE (project_id, fingerprint)
+    CONSTRAINT uq_ai_triage_assessment_context
+        UNIQUE (project_id, fingerprint, context_sha256, model_name, prompt_version)
 );
 
-COMMENT ON TABLE ai_triage_assessment IS 'Propuesta auditable de triaje IA exclusiva de SCA y reutilizada por proyecto y fingerprint; la decision final permanece en finding_triage.';
+COMMENT ON TABLE ai_triage_assessment IS 'Historial append-only de propuestas de triaje IA para SCA. Cada evaluacion queda ligada al contexto, bundle, modelo y prompt usados; la decision final permanece en finding_triage.';
 
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
 

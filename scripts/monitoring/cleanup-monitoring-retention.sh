@@ -5,7 +5,6 @@ LAB="${LAB:-/opt/devsecops-lab}"
 PROJECT="${1:-mosquitto}"
 
 KEEP_INCOMING="${KEEP_INCOMING:-3}"
-KEEP_IMPORTS="${KEEP_IMPORTS:-3}"
 KEEP_MONITORING_PER_BUILD="${KEEP_MONITORING_PER_BUILD:-12}"
 KEEP_MONITORING_RUNS="${KEEP_MONITORING_RUNS:-12}"
 KEEP_LEGACY_ETL_RUNS="${KEEP_LEGACY_ETL_RUNS:-3}"
@@ -19,7 +18,6 @@ esac
 
 for value_name in \
   KEEP_INCOMING \
-  KEEP_IMPORTS \
   KEEP_MONITORING_PER_BUILD \
   KEEP_MONITORING_RUNS \
   KEEP_LEGACY_ETL_RUNS; do
@@ -33,7 +31,6 @@ for value_name in \
 done
 
 INCOMING="${LAB}/incoming-vuln-bundles"
-IMPORTS="${LAB}/imports"
 MONITORING="${LAB}/monitoring/${PROJECT}"
 
 cleanup_bundle_files() {
@@ -56,27 +53,6 @@ cleanup_bundle_files() {
     bundle="${bundles[$i]}"
     echo "Deleting old bundle set: ${bundle}"
     rm -f "${bundle}" "${bundle}.sha256" "${bundle}.ready"
-  done
-}
-
-cleanup_import_dirs() {
-  local dir="$1"
-  local keep="$2"
-  local count
-  local i
-  local -a imports=()
-
-  [ -d "${dir}" ] || return 0
-  mapfile -t imports < <(
-    find "${dir}" -mindepth 1 -maxdepth 1 -type d -name 'vuln-intel-bundle-*' -printf '%T@ %p\n' |
-      sort -rn |
-      awk '{print $2}'
-  )
-
-  count="${#imports[@]}"
-  for ((i=keep; i<count; i++)); do
-    echo "Deleting old import directory: ${imports[$i]}"
-    rm -rf "${imports[$i]}"
   done
 }
 
@@ -120,7 +96,6 @@ cleanup_legacy_build_results() {
 
 echo "Applying monitoring retention for project ${PROJECT}"
 cleanup_bundle_files "${INCOMING}" "${KEEP_INCOMING}"
-cleanup_import_dirs "${IMPORTS}" "${KEEP_IMPORTS}"
 cleanup_legacy_build_results "${MONITORING}" "${KEEP_MONITORING_PER_BUILD}"
 cleanup_run_dirs "${MONITORING}/runs" "${KEEP_MONITORING_RUNS}"
 cleanup_run_dirs "${MONITORING}/etl" "${KEEP_LEGACY_ETL_RUNS}"

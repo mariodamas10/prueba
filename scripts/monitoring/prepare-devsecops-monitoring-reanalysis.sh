@@ -12,6 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 METADATA_SCRIPT="${DEVSECOPS_METADATA_SCRIPT:-${SCRIPT_DIR}/../ci/generate-etl-metadata.py}"
 MANUAL_MANIFEST_EXPORTER="${DEVSECOPS_MANUAL_MANIFEST_EXPORTER:-${SCRIPT_DIR}/../catalog/export-manual-manifest.py}"
 PRINT_LIMIT="${PREPARE_REANALYSIS_PRINT_LIMIT:-240}"
+VULN_BUNDLE_LOCK="${LAB_ROOT}/imports/.vuln-bundle-import.lock"
 
 case "${PROJECT}" in
   .*|*..*|*[!A-Za-z0-9._-]*)
@@ -27,6 +28,11 @@ case "${REEVALUATE_SCOPE:-all}" in
     exit 2
     ;;
 esac
+
+mkdir -p "$(dirname "${VULN_BUNDLE_LOCK}")"
+exec 8>"${VULN_BUNDLE_LOCK}"
+flock -s 8
+export GRYPE_DB_CACHE_DIR="${LAB_ROOT}/vuln-dbs/grype"
 
 export_latest_manual_manifest() {
   local out_dir="$1"

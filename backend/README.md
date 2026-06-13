@@ -42,8 +42,8 @@ Nginx.
 - `finding_triage`
 - `security_control_manual_assessment`
 - `ai_recommendation` mediante inserciones append-only
-- `ai_triage_assessment` mediante una evaluación canónica por proyecto y
-  fingerprint SCA
+- `ai_triage_assessment` mediante inserciones append-only versionadas por
+  fingerprint, contexto, bundle, modelo y prompt
 
 No conoce la clave del propietario ni la del ingestor.
 
@@ -64,14 +64,12 @@ código y Ollama no recibe acceso a GitLab, al repositorio ni a sus secretos.
 analizador sintáctico. Las gramáticas C/C++ están fijadas como dependencias de
 la imagen del backend y no se descargan en tiempo de ejecución.
 
-El triaje asistido SCA usa exclusivamente campos normalizados del hallazgo,
-componente, vulnerabilidad y ejecución. No consulta ni envía
-`component_source_evidence`, `artifact.evidence`, el SBOM, el informe de Grype
-o fragmentos de esos documentos. La primera generación se persiste con versión
-de prompt, hash del contexto normalizado, modelo y métricas, y se reutiliza en
-las apariciones posteriores del mismo fingerprint dentro del proyecto. Nunca
-modifica `finding_triage`. El triaje IA es exclusivo de SCA; las recomendaciones
-de mitigación SAST permanecen separadas en `ai_recommendation`.
+El triaje asistido SCA usa campos normalizados, todos los `matchDetails`
+relevantes de Grype y las configuraciones completas recuperadas del índice NVD
+del bundle asociado a la ejecución. No envía SBOM, artefactos ni informes
+completos. Cada generación guarda el contexto exacto, bundle, modelo y prompt;
+solo se reutiliza cuando esa identidad completa coincide. Nunca modifica
+`finding_triage`.
 
 Endpoints iniciales:
 

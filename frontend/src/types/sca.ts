@@ -31,11 +31,11 @@ export interface ScaFindingRead {
   match_type: string;
   fix_available: boolean;
   fix_versions: string | null;
+  scanner_evidence: Array<Record<string, unknown>> | null;
   status: FindingStatus;
   triage_comment: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
-  evidence: string | null;
   fingerprint: string | null;
   fingerprint_algorithm: string | null;
 }
@@ -45,7 +45,9 @@ export interface AiTriageContent {
   confidence: "low" | "medium" | "high";
   justification: string;
   supporting_evidence: string[];
+  conflicting_evidence: string[];
   uncertainties: string[];
+  assumptions: string[];
   analyst_checks: string[];
 }
 

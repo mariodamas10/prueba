@@ -128,6 +128,13 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
           title="Comprobaciones para el analista"
           items={assessment.analyst_checks}
         />
+        {assessment.conflicting_evidence.length ? (
+          <TriageList
+            icon={<CircleSlash size={17} aria-hidden="true" />}
+            title="Evidencia contradictoria"
+            items={assessment.conflicting_evidence}
+          />
+        ) : null}
       </div>
 
       {assessment.uncertainties.length ? (
@@ -139,6 +146,20 @@ export function ScaAiTriage({ finding }: { finding: ScaFindingRead }) {
           <ul>
             {assessment.uncertainties.map((uncertainty) => (
               <li key={uncertainty}>{uncertainty}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {assessment.assumptions.length ? (
+        <section className={styles.aiUncertainties}>
+          <div className={styles.aiListTitle}>
+            <CircleHelp size={17} aria-hidden="true" />
+            <span>Suposiciones utilizadas</span>
+          </div>
+          <ul>
+            {assessment.assumptions.map((assumption) => (
+              <li key={assumption}>{assumption}</li>
             ))}
           </ul>
         </section>

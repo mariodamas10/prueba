@@ -110,6 +110,8 @@ def persist_execution(
             source_host_label=bundle_spec.source_host_label,
             import_method=bundle_spec.import_method,
             metadata_path=bundle_spec.metadata_path,
+            nvd_context_path=bundle_spec.nvd_context_path,
+            nvd_context_sha256=bundle_spec.nvd_context_sha256,
             notes=bundle_spec.notes,
         )
 
@@ -382,7 +384,7 @@ def _persist_sca_findings(
             fix_versions=finding.fix_versions,
             fingerprint=finding.fingerprint or sca_fingerprint(component, finding),
             fingerprint_algorithm=finding.fingerprint_algorithm or SCA_FINGERPRINT_ALGORITHM,
-            evidence=finding.evidence,
+            scanner_evidence=finding.scanner_evidence,
         )
 
 

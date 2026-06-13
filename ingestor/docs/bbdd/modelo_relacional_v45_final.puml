@@ -69,6 +69,8 @@ entity "vulnerability_bundle" as VB {
   * source_host_label  : VARCHAR(120)
     import_method      : VARCHAR(120)
     metadata_path      : TEXT
+    nvd_context_path   : TEXT
+    nvd_context_sha256 : CHAR(64)
     notes              : TEXT
 }
 
@@ -375,7 +377,25 @@ entity "sca_finding" as SCAF {
     fingerprint           : CHAR(64)
     fingerprint_algorithm : VARCHAR(120)
   * status                : FindingStatus
-    evidence              : TEXT
+    scanner_evidence      : JSONB
+}
+
+entity "ai_triage_assessment" as AIT {
+  * id                      : UUID <<PK>>
+  --
+  * project_id              : UUID <<FK>>
+  * fingerprint             : CHAR(64)
+    sca_finding_id          : UUID <<FK>>
+    vulnerability_bundle_id : UUID <<FK>>
+  * model_name              : VARCHAR(200)
+  * prompt_version          : VARCHAR(80)
+  * context_sha256          : CHAR(64)
+  * context_snapshot        : JSONB
+  * assessment              : JSONB
+    input_tokens            : INTEGER
+    output_tokens           : INTEGER
+    total_duration_ms       : BIGINT
+  * created_at              : TIMESTAMP
 }
 
 entity "ai_recommendation" as AIR {
@@ -409,6 +429,8 @@ P    ||--o{             MC    : ""
 P    ||--o{             FT    : ""
 P    ||--o{             SCMA  : ""
 VB   |o-[norank]-o{     AE    : ""
+VB   |o-[norank]-o{     AIT   : ""
+P    ||-[norank]-o{     AIT   : ""
 
 ' — COL 1 → COL 2 —
 AE   ||--o{             TR    : ""
@@ -438,6 +460,7 @@ CSE   |o--o{            SCAF  : ""
 PC    ||--o{            SCAF  : ""
 TR    |o--o{            SCAF  : ""
 V     ||-[norank]-o{    SCAF  : ""
+SCAF  |o--o{            AIT   : ""
 SASTFL||--o{             AIR   : ""
 SASTF ||-[norank]-o{     AIR   : ""
 
@@ -470,6 +493,7 @@ FAR    -[hidden]down- HR
 HR     -[hidden]down- FC
 
 ' Col 5
-SCAF   -[hidden]down- AIR
+SCAF   -[hidden]down- AIT
+AIT    -[hidden]down- AIR
 
 @enduml

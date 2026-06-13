@@ -92,7 +92,6 @@ def parse_cyclonedx_vex(
                     detection_phase="firmware",
                     fix_available=False,
                     fix_versions=None,
-                    evidence=None,
                     source_evidence_raw_id=raw_id,
                 )
             )

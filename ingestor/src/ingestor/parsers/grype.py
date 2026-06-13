@@ -99,7 +99,8 @@ def parse_grype(
             )
             components.append(component)
 
-        match_type = _extract_match_type(match.get("matchDetails"))
+        match_details = _normalize_match_details(match.get("matchDetails"))
+        match_type = _extract_match_type(match_details)
         fix_versions = _join_list(vuln.get("fix", {}).get("versions") if isinstance(vuln.get("fix"), dict) else None)
         fix_available = bool(fix_versions)
 
@@ -114,8 +115,8 @@ def parse_grype(
                 detection_phase=detection_phase,
                 fix_available=fix_available,
                 fix_versions=fix_versions,
-                evidence=None,
                 source_evidence_raw_id=raw_id,
+                scanner_evidence=match_details or None,
             )
         )
 
@@ -184,16 +185,46 @@ def _extract_epss(value: Any) -> tuple[Optional[float], Optional[float]]:
     return None, None
 
 
-def _extract_match_type(details: Any) -> Optional[str]:
-    if isinstance(details, list) and details:
-        first = details[0]
-        if isinstance(first, dict):
-            match_type = first.get("type") or first.get("matcher")
-            if match_type:
-                return str(match_type)
-        if isinstance(first, str):
-            return first
+def _extract_match_type(details: list[dict[str, Any]]) -> Optional[str]:
+    for detail in details:
+        match_type = detail.get("type") or detail.get("matcher")
+        if match_type:
+            return str(match_type)
     return None
+
+
+def _normalize_match_details(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+
+    normalized: list[dict[str, Any]] = []
+    for entry in value[:20]:
+        if not isinstance(entry, dict):
+            continue
+        detail: dict[str, Any] = {}
+        for key in ("type", "matcher", "searchedBy", "found"):
+            if key in entry:
+                detail[key] = _bounded_json(entry[key], depth=0)
+        if detail:
+            normalized.append(detail)
+    return normalized
+
+
+def _bounded_json(value: Any, *, depth: int) -> Any:
+    if depth >= 5:
+        return "[truncated]"
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value if len(value) <= 4000 else f"{value[:4000]}...[truncated]"
+    if isinstance(value, list):
+        return [_bounded_json(item, depth=depth + 1) for item in value[:50]]
+    if isinstance(value, dict):
+        return {
+            str(key)[:200]: _bounded_json(item, depth=depth + 1)
+            for key, item in list(value.items())[:50]
+        }
+    return str(value)[:4000]
 
 
 def _join_list(value: Any) -> Optional[str]:

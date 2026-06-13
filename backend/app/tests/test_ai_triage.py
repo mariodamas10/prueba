@@ -71,9 +71,20 @@ def test_ai_triage_reuses_existing_assessment_for_project_fingerprint(
         def __init__(self, db) -> None:
             self.db = db
 
-        def get_for_identity(self, *, project_id: UUID, fingerprint: str):
+        def get_for_context(
+            self,
+            *,
+            project_id: UUID,
+            fingerprint: str,
+            context_sha256: str,
+            model_name: str,
+            prompt_version: str,
+        ):
             assert project_id == expected_project_id
             assert fingerprint == "f" * 64
+            assert len(context_sha256) == 64
+            assert model_name == "qwen2.5-coder:3b"
+            assert prompt_version == "sca-v2"
             return existing
 
     expected_project_id = project_id
@@ -84,7 +95,11 @@ def test_ai_triage_reuses_existing_assessment_for_project_fingerprint(
     )
     service = AiTriageService(
         SimpleNamespace(),
-        settings=SimpleNamespace(ai_enabled=True),
+        settings=SimpleNamespace(
+            ai_enabled=True,
+            ollama_model="qwen2.5-coder:3b",
+            ai_triage_prompt_version="sca-v2",
+        ),
     )
     finding = SimpleNamespace(
         fingerprint="f" * 64,
@@ -93,6 +108,7 @@ def test_ai_triage_reuses_existing_assessment_for_project_fingerprint(
         ),
     )
     monkeypatch.setattr(service, "_get_sca_finding", lambda _: finding)
+    monkeypatch.setattr(service, "_build_context", lambda _: {"stable": "context"})
 
     assert service.generate_sca(finding_id=finding_id) is existing
 
@@ -142,7 +158,15 @@ def test_sca_context_uses_normalized_entities_and_excludes_evidence_or_human_sta
         match_type="exact-direct-match",
         fix_available=True,
         fix_versions="3.0.2",
-        evidence="raw scanner explanation must not be sent",
+        scanner_evidence=[
+            {
+                "type": "cpe-match",
+                "found": {
+                    "versionConstraint": ">= 3.0.0, < 3.0.2",
+                    "cpes": ["cpe:2.3:a:openssl:openssl:*:*:*:*:*:*:*:*"],
+                },
+            }
+        ],
         component=SimpleNamespace(
             name="openssl",
             version="3.0.1",
@@ -168,7 +192,13 @@ def test_sca_context_uses_normalized_entities_and_excludes_evidence_or_human_sta
         ),
     )
 
-    context = _build_sca_context(finding)
+    context = _build_sca_context(
+        finding,
+        nvd_context={
+            "retrieval_quality": "exact_scanner_cpe",
+            "configurations": [{"configuration": {"operator": "OR", "nodes": []}}],
+        },
+    )
     serialized = json.dumps(context)
 
     assert '"name": "openssl"' in serialized
@@ -179,3 +209,6 @@ def test_sca_context_uses_normalized_entities_and_excludes_evidence_or_human_sta
     assert "component_provenance" not in serialized
     assert "evidence_path" not in serialized
     assert "artifact_id" not in serialized
+    assert "versionConstraint" in serialized
+    assert "exact_scanner_cpe" in serialized
+    assert "abc123" not in serialized
