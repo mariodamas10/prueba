@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     ollama_base_url: str | None = Field(default=None, validation_alias="OLLAMA_BASE_URL")
     ollama_model: str | None = Field(default=None, validation_alias="OLLAMA_MODEL")
     ollama_request_timeout_seconds: float = Field(
-        default=120.0,
+        default=180.0,
         gt=0,
         le=600,
         validation_alias="OLLAMA_REQUEST_TIMEOUT_SECONDS",
