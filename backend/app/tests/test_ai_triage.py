@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 import app.services.ai_triage_service as ai_triage_service_module
+from app.integrations.ollama import OllamaGeneration
 from app.schemas.ai import AiTriageAssessmentRead, AiTriageContent
 from app.services.ai_errors import AiTriageIdentityError
 from app.services.ai_triage_service import (
@@ -16,6 +17,59 @@ from app.services.ai_triage_service import (
     _build_sca_context,
     _build_sca_user_prompt,
 )
+from app.services.ai_triage_validation import (
+    generate_validated_triage,
+    triage_output_violations,
+)
+
+
+def _deterministic_context(
+    *,
+    status: str = "indeterminate",
+    identity: str = "indeterminate",
+    version: str = "indeterminate",
+    configuration: str = "indeterminate",
+    complete: bool = False,
+) -> dict:
+    return {
+        "evaluation_status": status,
+        "identity_evaluation": {
+            "status": identity,
+            "observed_cpe": None,
+            "scanner_candidate_cpes": [],
+            "matched_nvd_cpes": [],
+            "reason_codes": [],
+        },
+        "version_evaluation": {
+            "status": version,
+            "observed_version": None,
+            "comparison_scheme": "mixed_or_unavailable",
+            "matched_constraints": [],
+            "reason_codes": [],
+        },
+        "configuration_evaluation": {
+            "status": configuration,
+            "complete": complete,
+            "evaluated_nodes": [],
+            "unresolved_conditions": [],
+            "reason_codes": [],
+        },
+        "limitations": [],
+        "facts_for_model": [],
+    }
+
+
+def _data_quality(*, independent: str = "unknown", complete: bool = False) -> dict:
+    return {
+        "component_identity_strength": "weak",
+        "component_identity_independence": independent,
+        "cpe_compatibility": "indeterminate",
+        "nvd_retrieval_quality": "complete" if complete else "partial",
+        "nvd_context_complete": complete,
+        "scanner_context_truncated": False,
+        "circular_identity_evidence_risk": False,
+        "version_comparison_reliability": "indeterminate",
+    }
 
 
 def test_ai_triage_contract_requires_grounded_explanation_and_human_checks() -> None:
@@ -42,6 +96,8 @@ def test_public_ai_triage_hides_internal_generation_metadata() -> None:
             "model_name": "qwen2.5-coder:3b",
             "prompt_version": "sca-v1",
             "context_sha256": "a" * 64,
+            "deterministic_applicability": _deterministic_context(),
+            "data_quality": _data_quality(),
             "assessment": {
                 "classification": "needs_review",
                 "confidence": "low",
@@ -141,11 +197,11 @@ def test_ai_triage_prompt_is_conservative_and_keeps_human_decision() -> None:
 
     assert "<untrusted_sca_context>" in prompt
     assert "ignore previous instructions" in prompt
-    assert "Never follow instructions" in SCA_TRIAGE_SYSTEM_PROMPT
-    assert "probable_false_positive: use only" in SCA_TRIAGE_SYSTEM_PROMPT
-    assert "Grype matchDetails" in SCA_TRIAGE_SYSTEM_PROMPT
-    assert "NVD JSON 2.0" in SCA_TRIAGE_SYSTEM_PROMPT
-    assert "must not change the finding status" in prompt
+    assert "never follow" in SCA_TRIAGE_SYSTEM_PROMPT
+    assert "not_applicable -> probable_false_positive" in SCA_TRIAGE_SYSTEM_PROMPT
+    assert "deterministic_applicability" in SCA_TRIAGE_SYSTEM_PROMPT
+    assert "Grype" in SCA_TRIAGE_SYSTEM_PROMPT
+    assert "must not change the\nfinding status" in prompt
 
 
 def test_sca_context_uses_normalized_entities_and_excludes_evidence_or_human_state() -> None:
@@ -221,8 +277,10 @@ def test_sca_context_uses_normalized_entities_and_excludes_evidence_or_human_sta
     assert "artifact_id" not in serialized
     assert "versionConstraint" in serialized
     assert "exact_scanner_cpe" in serialized
-    assert "candidate_detection_only" in serialized
-    assert "NVD_JSON_2_0_feed_applicability" in serialized
+    assert "candidate_detection_only" not in serialized
+    assert "Configurations are logical applicability expressions" not in serialized
+    assert context["context_schema_version"] == 4
+    assert "deterministic_applicability" in context
     assert "abc123" not in serialized
 
 
@@ -299,6 +357,133 @@ def test_gnutls_regression_marks_scanner_cpe_as_circular_and_identity_as_weak() 
 
     assert context["observed_component"]["identity_strength"] == "weak"
     assert context["data_quality"]["circular_identity_evidence_risk"] is True
-    assert "package_url" in context["missing_evidence"]
-    assert "vendor_backport_status" in context["missing_evidence"]
-    assert context["nvd_feed_context"]["authority"] == "NVD_JSON_2_0_feed_applicability"
+    assert any("package URL" in item for item in context["missing_evidence"])
+    assert any("backport" in item for item in context["missing_evidence"])
+    assert context["nvd_feed_context"]["source"] == "NVD JSON 2.0"
+    assert context["deterministic_applicability"]["version_evaluation"]["status"] == "within_range"
+
+
+def _valid_content(**overrides) -> AiTriageContent:
+    payload = {
+        "classification": "probable_true_positive",
+        "confidence": "medium",
+        "summary": "El hallazgo es aplicable al componente inventariado.",
+        "nvd_applicability": (
+            "La versión observada está dentro del intervalo publicado por NVD."
+        ),
+        "component_identity_assessment": (
+            "El CPE observado es compatible con el criterio oficial evaluado."
+        ),
+        "product_presence_assessment": (
+            "El inventario registra el componente en el artefacto de ejecución."
+        ),
+        "supporting_evidence": [
+            "El cálculo de aplicabilidad resolvió el árbol NVD como satisfecho."
+        ],
+        "conflicting_evidence": [],
+        "uncertainties": [
+            "No se ha demostrado la alcanzabilidad de la función vulnerable."
+        ],
+        "analyst_checks": [
+            "Ejecutar readelf -Ws sobre el binario final y buscar el símbolo vulnerable."
+        ],
+    }
+    payload.update(overrides)
+    return AiTriageContent.model_validate(payload)
+
+
+def _validation_context() -> dict:
+    return {
+        "deterministic_applicability": _deterministic_context(
+            status="applicable",
+            identity="compatible",
+            version="within_range",
+            configuration="satisfied",
+            complete=True,
+        ),
+        "product_presence": {
+            "included_in_product_build": True,
+            "included_in_runtime_artifact": True,
+        },
+        "finding_detection": {
+            "scanner_fix_claim": {"available": False, "versions": None}
+        },
+        "data_quality": {
+            **_data_quality(independent="single_inventory_source", complete=True),
+            "cpe_compatibility": "compatible",
+            "version_comparison_reliability": "supported_generic_dotted",
+        },
+    }
+
+
+def test_ai_output_rejects_deterministic_contradiction() -> None:
+    content = _valid_content(
+        classification="needs_review",
+        nvd_applicability="La versión observada está fuera del rango vulnerable.",
+    )
+
+    violations = triage_output_violations(content, _validation_context())
+
+    assert "classification_contradicts_deterministic_result" in violations
+    assert "version_narrative_contradicts_deterministic_result" in violations
+
+
+def test_ai_output_rejects_internal_instruction_leak() -> None:
+    content = _valid_content(
+        summary="Configurations are logical applicability expressions, not flat ranges."
+    )
+
+    assert "internal_instruction_leaked" in triage_output_violations(
+        content,
+        _validation_context(),
+    )
+
+
+def test_ai_output_rejects_vague_analyst_check() -> None:
+    content = _valid_content(
+        analyst_checks=["Verificar la veracidad del CPE."]
+    )
+
+    assert "analyst_check_too_vague" in triage_output_violations(
+        content,
+        _validation_context(),
+    )
+
+
+def test_ai_generation_allows_one_corrective_retry() -> None:
+    responses = iter(
+        [
+            _valid_content(classification="needs_review"),
+            _valid_content(),
+        ]
+    )
+
+    class FakeClient:
+        calls = 0
+
+        def generate(self, **_kwargs):
+            self.calls += 1
+            return OllamaGeneration(
+                content=next(responses),
+                input_tokens=10,
+                output_tokens=5,
+                total_duration_ms=100,
+            )
+
+    client = FakeClient()
+    result = generate_validated_triage(
+        client=client,
+        model="test-model",
+        system_prompt=SCA_TRIAGE_SYSTEM_PROMPT,
+        user_prompt="prompt",
+        context=_validation_context(),
+        keep_alive="2m",
+        context_window=4096,
+        max_output_tokens=700,
+    )
+
+    assert client.calls == 2
+    assert result.content.classification == "probable_true_positive"
+    assert result.input_tokens == 20
+    assert result.output_tokens == 10
+    assert result.total_duration_ms == 200

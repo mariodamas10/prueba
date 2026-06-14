@@ -4,21 +4,13 @@ import json
 import logging
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
+from app.domain.cpe23 import parse_cpe23 as _parse_cpe23
 from app.db.models import VulnerabilityBundle
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class CpeIdentity:
-    part: str
-    vendor: str
-    product: str
-
 
 class NvdContextRepository:
     def __init__(
@@ -69,6 +61,10 @@ class NvdContextRepository:
                         "cve_id": cve_id.upper(),
                         "configurations": [],
                         "nvd_cpe_matches": [],
+                        "configurations_truncated": False,
+                        "matches_truncated": False,
+                        "references_truncated": False,
+                        "weaknesses_truncated": False,
                         "truncated": False,
                     }
 
@@ -78,12 +74,12 @@ class NvdContextRepository:
                     component_cpe,
                     scanner_evidence,
                 )
-                configurations, loaded_indexes, truncated = self._load_configurations(
+                configurations, loaded_indexes, configurations_truncated = self._load_configurations(
                     connection,
                     cve_id.upper(),
                     configuration_indexes,
                 )
-                matches = self._load_matches(
+                matches, matches_truncated = self._load_matches(
                     connection,
                     cve_id.upper(),
                     loaded_indexes,
@@ -100,10 +96,13 @@ class NvdContextRepository:
                     item_limit=20,
                     char_limit=2000,
                 )
-                truncated = (
-                    truncated
-                    or references_truncated
-                    or weaknesses_truncated
+                truncated = any(
+                    (
+                        configurations_truncated,
+                        matches_truncated,
+                        references_truncated,
+                        weaknesses_truncated,
+                    )
                 )
                 retrieval_quality = "partial" if truncated else "complete"
         except (OSError, ValueError, sqlite3.Error, json.JSONDecodeError) as exc:
@@ -124,6 +123,10 @@ class NvdContextRepository:
             "weaknesses": bounded_weaknesses,
             "configurations": configurations,
             "nvd_cpe_matches": matches,
+            "configurations_truncated": configurations_truncated,
+            "matches_truncated": matches_truncated,
+            "references_truncated": references_truncated,
+            "weaknesses_truncated": weaknesses_truncated,
             "truncated": truncated,
         }
 
@@ -147,6 +150,8 @@ class NvdContextRepository:
         component_cpe: str | None,
         scanner_evidence: list[dict[str, Any]] | None,
     ) -> tuple[list[int], str]:
+        selected_indexes: set[int] = set()
+        selection_sources: list[str] = []
         scanner_cpes = sorted(set(_scanner_found_cpes(scanner_evidence)))[:100]
         if scanner_cpes:
             placeholders = ",".join("?" for _ in scanner_cpes)
@@ -161,10 +166,16 @@ class NvdContextRepository:
                 (cve_id, *scanner_cpes),
             ).fetchall()
             if rows:
-                return [int(row[0]) for row in rows], "exact_scanner_cpe"
+                selected_indexes.update(int(row[0]) for row in rows)
+                selection_sources.append("exact_scanner_cpe")
 
-        identity = parse_cpe23(component_cpe)
-        if identity is not None:
+        identity = _parse_cpe23(component_cpe)
+        if (
+            identity is not None
+            and identity.part
+            and identity.vendor
+            and identity.product
+        ):
             rows = connection.execute(
                 """
                 SELECT DISTINCT configuration_index
@@ -178,7 +189,11 @@ class NvdContextRepository:
                 (cve_id, identity.part, identity.vendor, identity.product),
             ).fetchall()
             if rows:
-                return [int(row[0]) for row in rows], "component_cpe"
+                selected_indexes.update(int(row[0]) for row in rows)
+                selection_sources.append("component_cpe")
+
+        if selected_indexes:
+            return sorted(selected_indexes), "+".join(selection_sources)
 
         rows = connection.execute(
             """
@@ -232,9 +247,9 @@ class NvdContextRepository:
         connection: sqlite3.Connection,
         cve_id: str,
         indexes: list[int],
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], bool]:
         if not indexes:
-            return []
+            return [], False
         placeholders = ",".join("?" for _ in indexes)
         rows = connection.execute(
             f"""
@@ -252,10 +267,11 @@ class NvdContextRepository:
             WHERE cve_id = ?
               AND configuration_index IN ({placeholders})
             ORDER BY configuration_index, node_path, match_index
-            LIMIT 100
+            LIMIT 101
             """,
             (cve_id, *indexes),
         ).fetchall()
+        truncated = len(rows) > 100
         return [
             {
                 "configuration_index": row[0],
@@ -268,59 +284,8 @@ class NvdContextRepository:
                 "version_end_including": row[7],
                 "version_end_excluding": row[8],
             }
-            for row in rows
-        ]
-
-
-def parse_cpe23(value: str | None) -> CpeIdentity | None:
-    prefix = "cpe:2.3:"
-    if not value or not value.startswith(prefix):
-        return None
-    fields = _split_escaped(value[len(prefix) :])
-    if len(fields) != 11:
-        return None
-    return CpeIdentity(
-        part=_unescape(fields[0]).lower(),
-        vendor=_unescape(fields[1]).lower(),
-        product=_unescape(fields[2]).lower(),
-    )
-
-
-def _split_escaped(value: str) -> list[str]:
-    fields: list[str] = []
-    current: list[str] = []
-    escaped = False
-    for character in value:
-        if escaped:
-            current.extend(("\\", character))
-            escaped = False
-        elif character == "\\":
-            escaped = True
-        elif character == ":":
-            fields.append("".join(current))
-            current = []
-        else:
-            current.append(character)
-    if escaped:
-        current.append("\\")
-    fields.append("".join(current))
-    return fields
-
-
-def _unescape(value: str) -> str:
-    result: list[str] = []
-    escaped = False
-    for character in value:
-        if escaped:
-            result.append(character)
-            escaped = False
-        elif character == "\\":
-            escaped = True
-        else:
-            result.append(character)
-    if escaped:
-        result.append("\\")
-    return "".join(result)
+            for row in rows[:100]
+        ], truncated
 
 
 def _scanner_found_cpes(
@@ -359,6 +324,10 @@ def _unavailable(bundle_context: dict[str, Any], reason: str) -> dict[str, Any]:
         "reason": reason,
         "configurations": [],
         "nvd_cpe_matches": [],
+        "configurations_truncated": False,
+        "matches_truncated": False,
+        "references_truncated": False,
+        "weaknesses_truncated": False,
         "truncated": False,
     }
 

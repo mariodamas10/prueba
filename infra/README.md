@@ -335,6 +335,35 @@ docker compose \
 En el host aislado usa imágenes por digest. No incluyas
 `docker-compose.ai.dev.yml`, porque habilita la red temporal de descarga.
 
+### Despliegue del triaje SCA verificable v4
+
+La evaluacion SCA calcula en el backend la compatibilidad CPE, los limites de
+version y el arbol NVD antes de invocar Ollama. La interfaz muestra por separado
+los hechos calculados, la interpretacion asistida y las comprobaciones humanas.
+
+Configura:
+
+```env
+AI_TRIAGE_PROMPT_VERSION=sca-nvd-v4
+```
+
+No existe una migracion nueva posterior a
+`007-sca-nvd-ai-context.sql`. Despliega backend y frontend juntos:
+
+```bash
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  -f docker-compose.ai.yml \
+  up -d --build --force-recreate backend frontend
+```
+
+Las evaluaciones anteriores permanecen como historial, pero no se reutilizan
+porque difieren el prompt y el hash del contexto. La nueva evaluacion se genera
+bajo demanda desde el Drawer SCA o mediante el endpoint `POST` existente. No es
+necesario borrar filas ni modificar `finding_triage`.
+
 ### Acceso local con pgAdmin
 
 `docker-compose.dev.yml` publica PostgreSQL exclusivamente en

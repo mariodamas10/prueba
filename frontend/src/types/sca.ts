@@ -53,9 +53,66 @@ export interface AiTriageContent {
   analyst_checks: string[];
 }
 
+export interface DeterministicIdentityEvaluation {
+  status: "exact" | "compatible" | "incompatible" | "indeterminate";
+  observed_cpe: string | null;
+  scanner_candidate_cpes: string[];
+  matched_nvd_cpes: string[];
+  reason_codes: string[];
+}
+
+export interface DeterministicVersionConstraint {
+  configuration_index: number;
+  node_path: string;
+  criteria: string;
+  version_start_including: string | null;
+  version_start_excluding: string | null;
+  version_end_including: string | null;
+  version_end_excluding: string | null;
+  result: "within_range" | "outside_range" | "exact" | "indeterminate";
+}
+
+export interface DeterministicVersionEvaluation {
+  status: "within_range" | "outside_range" | "exact" | "indeterminate";
+  observed_version: string | null;
+  comparison_scheme: string;
+  matched_constraints: DeterministicVersionConstraint[];
+  reason_codes: string[];
+}
+
+export interface DeterministicConfigurationEvaluation {
+  status: "satisfied" | "not_satisfied" | "indeterminate";
+  complete: boolean;
+  evaluated_nodes: Array<Record<string, unknown>>;
+  unresolved_conditions: Array<Record<string, unknown>>;
+  reason_codes: string[];
+}
+
+export interface DeterministicApplicability {
+  evaluation_status: "applicable" | "not_applicable" | "indeterminate";
+  identity_evaluation: DeterministicIdentityEvaluation;
+  version_evaluation: DeterministicVersionEvaluation;
+  configuration_evaluation: DeterministicConfigurationEvaluation;
+  limitations: string[];
+  facts_for_model: string[];
+}
+
+export interface AiTriageDataQuality {
+  component_identity_strength: string;
+  component_identity_independence: string;
+  cpe_compatibility: string;
+  nvd_retrieval_quality: string | null;
+  nvd_context_complete: boolean;
+  scanner_context_truncated: boolean;
+  circular_identity_evidence_risk: boolean;
+  version_comparison_reliability: string;
+}
+
 export interface AiTriageAssessmentRead {
   id: UUID;
   model_name: string;
+  deterministic_applicability: DeterministicApplicability;
+  data_quality: AiTriageDataQuality;
   assessment: AiTriageContent;
   total_duration_ms: number | null;
   created_at: string;

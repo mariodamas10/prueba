@@ -205,6 +205,99 @@
   gap: 16px;
 }
 
+.aiSectionHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aiSectionHeading h3 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 15px;
+}
+
+.deterministicSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: rgba(118, 170, 255, .06);
+  border: 1px solid rgba(118, 170, 255, .22);
+  border-radius: var(--radius);
+}
+
+.deterministicGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.deterministicValue {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.deterministicValue > span {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.deterministicValue > strong {
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.deterministicValue > small {
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.deterministicValue[data-tone="applicable"] {
+  border-left: 3px solid var(--sev-critical);
+}
+
+.deterministicValue[data-tone="not_applicable"] {
+  border-left: 3px solid var(--ok);
+}
+
+.deterministicValue[data-tone="indeterminate"] {
+  border-left: 3px solid var(--sev-high);
+}
+
+.deterministicFacts,
+.deterministicLimitations ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.deterministicLimitations {
+  padding: 11px 12px;
+  background: rgba(242, 160, 66, .07);
+  border: 1px solid rgba(242, 160, 66, .2);
+  border-radius: var(--radius);
+}
+
+.deterministicLimitations strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--fg);
+  font-size: 12px;
+}
+
 .aiTriageCard {
   display: flex;
   flex-direction: column;
@@ -314,6 +407,13 @@
   gap: 9px;
   margin: 0;
   padding-left: 18px;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.aiTriageList p {
+  margin: 0;
   color: var(--fg-2);
   font-size: 13px;
   line-height: 1.5;
@@ -434,6 +534,10 @@
 
   .aiTriageGrid {
     grid-template-columns: 1fr;
+  }
+
+  .deterministicGrid {
+    grid-template-columns: 1fr 1fr;
   }
 
   .aiTriageHeader {

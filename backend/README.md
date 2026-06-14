@@ -71,6 +71,25 @@ completos. Cada generación guarda el contexto exacto, bundle, modelo y prompt;
 solo se reutiliza cuando esa identidad completa coincide. Nunca modifica
 `finding_triage`.
 
+### Triaje SCA verificable v4
+
+Antes de invocar Ollama, el backend compara semanticamente el CPE 2.3, evalua
+los limites de version numericos y resuelve los arboles NVD con logica
+trivaluada para `AND`, `OR` y `negate`. Las condiciones ambientales que el
+inventario no puede demostrar permanecen como indeterminadas.
+
+El resultado se incorpora a `deterministic_applicability` y es vinculante para
+la clasificacion. Ollama explica hechos, limites y comprobaciones, pero no
+recalcula CPE, rangos ni configuraciones NVD. Las respuestas contradictorias,
+las filtraciones de identificadores internos y las comprobaciones vagas se
+rechazan; solo se permite una regeneracion correctiva.
+
+El contrato usa `context_schema_version=4` y
+`AI_TRIAGE_PROMPT_VERSION=sca-nvd-v4`. No necesita una migracion adicional:
+el calculo se persiste en `ai_triage_assessment.context_snapshot`. Las
+evaluaciones anteriores conservan su historial y no se reutilizan cuando
+cambian el prompt o el hash del contexto.
+
 Endpoints iniciales:
 
 - `GET /api/v1/executions/findings/sca/{finding_id}/ai-triage`

@@ -86,7 +86,7 @@ class Settings(BaseSettings):
         validation_alias="AI_PROMPT_VERSION",
     )
     ai_triage_prompt_version: str = Field(
-        default="sca-nvd-v3",
+        default="sca-nvd-v4",
         validation_alias="AI_TRIAGE_PROMPT_VERSION",
     )
     ai_max_source_chars: int = Field(

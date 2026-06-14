@@ -59,6 +59,8 @@ export type {
 export type {
   AiTriageAssessmentRead,
   AiTriageContent,
+  AiTriageDataQuality,
+  DeterministicApplicability,
   ScaFindingFilters,
   ScaFindingHistoryItem,
   ScaFindingRead,

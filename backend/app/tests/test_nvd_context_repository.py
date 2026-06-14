@@ -6,7 +6,8 @@ from datetime import datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
-from app.repositories.nvd_context_repository import NvdContextRepository, parse_cpe23
+from app.domain.cpe23 import parse_cpe23
+from app.repositories.nvd_context_repository import NvdContextRepository
 
 
 def _create_index(path) -> None:
@@ -167,7 +168,7 @@ def test_nvd_context_prefers_exact_scanner_cpe_and_preserves_tree(tmp_path):
     )
 
     assert context["retrieval_quality"] == "complete"
-    assert context["selection_basis"] == "exact_scanner_cpe"
+    assert context["selection_basis"] == "exact_scanner_cpe+component_cpe"
     assert context["configurations"][0]["configuration"]["operator"] == "AND"
     assert context["nvd_cpe_matches"][0]["version_end_excluding"] == "8.11.1"
     platform_node = context["configurations"][0]["configuration"]["nodes"][1]
