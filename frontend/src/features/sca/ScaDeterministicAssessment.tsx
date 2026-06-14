@@ -3,7 +3,6 @@ import {
   CircleHelp,
   CircleSlash,
   ClipboardCheck,
-  Database,
   PackageCheck,
   SearchCheck,
   ShieldAlert,
@@ -14,7 +13,6 @@ import { formatFindingStatus } from "../../domain/findingStatus";
 import { getScaDeterministicAssessment } from "../../services/devsecopsApi";
 import type {
   DeterministicApplicability,
-  ScaAssessmentDataQuality,
   ScaDeterministicAssessmentRead,
   ScaDeterministicEvaluation,
   ScaFindingRead,
@@ -92,8 +90,11 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
           </span>
         </div>
         <p className={styles.justification}>{evaluation.summary}</p>
-        <p className={styles.verdictScope}>
-          <strong>Qué significa:</strong> {verdictMeaning(evaluation.verdict)}
+        <p className={styles.assessmentMethod}>
+          Esta propuesta contrasta el hallazgo detectado por{" "}
+          <strong>{formatToolName(finding.tool_name)}</strong> con los feeds JSON 2.0
+          de NVD y con el inventario del producto. Sirve para facilitar el triaje,
+          pero no confirma por sí sola que la vulnerabilidad sea explotable.
         </p>
       </section>
 
@@ -105,8 +106,8 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
             <ClipboardCheck size={19} aria-hidden="true" />
           </span>
           <div>
-            <span className={styles.eyebrow}>Siguiente paso</span>
-            <h3>Qué debe comprobar el analista</h3>
+            <span className={styles.eyebrow}>Validación humana</span>
+            <h3>Comprobaciones recomendadas</h3>
           </div>
         </div>
         <ol>
@@ -118,9 +119,9 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
         <summary>
           <span>
             <SearchCheck size={17} aria-hidden="true" />
-            Ver explicación técnica y limitaciones
+            Cómo se obtuvo la propuesta
           </span>
-          <small>CPE, versión, NVD y calidad de los datos</small>
+          <small>Componente, versión y criterios NVD</small>
         </summary>
         <div className={styles.technicalDetailsBody}>
           <div className={styles.explanationSteps}>
@@ -147,10 +148,9 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
           </div>
 
           <div className={styles.assessmentGrid}>
-            <QualitySummary quality={item.data_quality} />
             <AssessmentList
               icon={<PackageCheck size={17} aria-hidden="true" />}
-              title="Evidencias utilizadas"
+              title="Datos que respaldan la propuesta"
               items={evaluation.supporting_evidence}
             />
             {evaluation.conflicting_evidence.length ? (
@@ -164,20 +164,11 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
             {evaluation.limitations.length ? (
               <AssessmentList
                 icon={<CircleHelp size={17} aria-hidden="true" />}
-                title="Qué no demuestra esta evaluación"
+                title="Aspectos pendientes de confirmar"
                 items={evaluation.limitations}
                 warning
               />
             ) : null}
-          </div>
-
-          <div className={styles.assessmentMetadata}>
-            <span><strong>Reglas</strong>{item.rule_version}</span>
-            <span><strong>Contexto</strong>{item.context_sha256.slice(0, 12)}</span>
-            <span>
-              <strong>Evaluada</strong>
-              {new Date(item.evaluated_at).toLocaleString("es-ES")}
-            </span>
           </div>
         </div>
       </details>
@@ -227,35 +218,6 @@ function DecisionSummary({ item }: { item: ScaDeterministicAssessmentRead }) {
           status={presence.status}
         />
       </div>
-    </section>
-  );
-}
-
-function QualitySummary({ quality }: { quality: ScaAssessmentDataQuality }) {
-  return (
-    <section className={styles.assessmentList}>
-      <div className={styles.listTitle}>
-        <Database size={17} aria-hidden="true" />
-        <span>Calidad de los datos</span>
-      </div>
-      <dl className={styles.qualityList}>
-        <div>
-          <dt>Identidad</dt>
-          <dd>{identityStrengthLabel(quality.component_identity_strength)}</dd>
-        </div>
-        <div>
-          <dt>Independencia</dt>
-          <dd>{independenceLabel(quality.component_identity_independence)}</dd>
-        </div>
-        <div>
-          <dt>Contexto NVD</dt>
-          <dd>{quality.nvd_context_complete ? "Completo" : "Parcial"}</dd>
-        </div>
-        <div>
-          <dt>Comparación</dt>
-          <dd>{comparisonSchemeLabel(quality.version_comparison_reliability)}</dd>
-        </div>
-      </dl>
     </section>
   );
 }
@@ -355,16 +317,6 @@ function verdictPresentation(verdict: ScaDeterministicEvaluation["verdict"]) {
     icon: CircleHelp,
     label: formatScaAssessmentVerdict(verdict),
   };
-}
-
-function verdictMeaning(verdict: ScaDeterministicEvaluation["verdict"]) {
-  if (verdict === "probable_true_positive") {
-    return "el componente y su versión encajan con NVD y constan en el producto. Aún debe comprobarse si la funcionalidad vulnerable es alcanzable.";
-  }
-  if (verdict === "probable_false_positive") {
-    return "los criterios completos de NVD no encajan con el componente observado. El analista debe confirmar la identidad antes de descartarlo.";
-  }
-  return "faltan datos o existen condiciones que el sistema no puede resolver con seguridad. No debe aceptarse ni descartarse automáticamente.";
 }
 
 function productPresenceLabel(
@@ -475,16 +427,8 @@ function comparisonSchemeLabel(scheme: string) {
   return "Esquema no resoluble";
 }
 
-function identityStrengthLabel(value: string) {
-  if (value === "strong") return "Fuerte";
-  if (value === "moderate") return "Moderada";
-  if (value === "weak") return "Débil";
-  return "Muy débil";
-}
-
-function independenceLabel(value: string) {
-  if (value === "independent") return "Confirmada independientemente";
-  if (value === "single_inventory_source") return "Una fuente de inventario";
-  if (value === "scanner_only") return "Solo escáner";
-  return "Desconocida";
+function formatToolName(toolName: string) {
+  const normalized = toolName.trim();
+  if (!normalized) return "la herramienta SCA";
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }

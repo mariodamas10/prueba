@@ -363,7 +363,7 @@
   line-height: 1.55;
 }
 
-.verdictScope {
+.assessmentMethod {
   padding: 10px 12px;
   color: var(--fg-2);
   background: rgba(118, 170, 255, .06);
@@ -373,7 +373,7 @@
   line-height: 1.45;
 }
 
-.verdictScope strong {
+.assessmentMethod strong {
   color: var(--fg);
 }
 
@@ -591,64 +591,6 @@
   color: var(--fg);
 }
 
-.assessmentMetadata {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.assessmentMetadata span {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 10px;
-  overflow-wrap: anywhere;
-  color: var(--fg-2);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.assessmentMetadata strong {
-  color: var(--fg-muted);
-  font-family: var(--font-sans);
-  font-weight: 500;
-}
-
-.qualityList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-}
-
-.qualityList div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.qualityList div:last-child {
-  border-bottom: 0;
-}
-
-.qualityList dt,
-.qualityList dd {
-  margin: 0;
-  padding-bottom: 7px;
-  color: var(--fg-2);
-  font-size: 12px;
-}
-
-.qualityList dd {
-  color: var(--fg);
-  text-align: right;
-}
-
 .assessmentError {
   display: flex;
   align-items: flex-start;
@@ -783,10 +725,6 @@
   .confidence {
     grid-column: 1 / -1;
     justify-self: start;
-  }
-
-  .assessmentMetadata {
-    grid-template-columns: 1fr;
   }
 
   .technicalDetails > summary {
