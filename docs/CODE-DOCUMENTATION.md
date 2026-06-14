@@ -26,7 +26,7 @@ Quedan fuera del detalle fichero a fichero los artefactos binarios, imágenes, f
 3. `ingestor` calcula identidades, fingerprints, evidencias y relaciones entre componentes, vulnerabilidades y hallazgos.
 4. `ingestor` persiste los datos normalizados en PostgreSQL según el modelo relacional `schema_v45.sql`.
 5. `backend` consulta la base de datos en modo principalmente analítico y expone endpoints REST.
-6. `frontend` consume la API, muestra paneles de control, tablas, drawers de detalle y acciones de triage.
+6. `frontend` consume la API, muestra paneles de control, tablas, paneles laterales de detalle y acciones de triaje.
 7. Los reportes PDF se generan en el backend a partir de plantillas HTML/Jinja y datos agregados.
 
 ### 3.2. Principios de diseño observados
@@ -37,7 +37,7 @@ Quedan fuera del detalle fichero a fichero los artefactos binarios, imágenes, f
 | Operación air-gapped | Dependencias fijadas, cachés offline, registry interno y ausencia de descargas en ejecución. |
 | Persistencia trazable | Los artefactos pesados se conservan fuera de BBDD; la base almacena metadatos, hashes y rutas. |
 | Contratos tipados | Dataclasses en ingesta, modelos SQLAlchemy, esquemas Pydantic y tipos TypeScript. |
-| Revisión auditable | Los estados de triage y evaluaciones manuales se separan de los hallazgos originales. |
+| Revisión auditable | Los estados de triaje y las evaluaciones manuales se separan de los hallazgos originales. |
 
 ## 4. Ingestor
 
@@ -154,9 +154,9 @@ Todos los endpoints se montan bajo `/api/v1`.
 | Componentes manuales | `GET/POST/PATCH/DELETE /projects/{project_id}/manual-components`, exportación CycloneDX y comprobación de solape. |
 | Ejecuciones | Detalle, herramientas, artefactos y catálogo/descarga de evidencias principales persistidas. |
 | Resumen | `GET /executions/{execution_id}/summary`. |
-| SAST | Resumen, listado paginado, triage e historial. |
-| SCA | Resumen, listado paginado, detalle, triage manual, historial y triaje asistido local. |
-| Secretos | Resumen, listado paginado, triage e historial. |
+| SAST | Resumen, listado paginado, triaje e historial. |
+| SCA | Resumen, listado paginado, detalle, triaje manual, historial y evaluación determinista. |
+| Secretos | Resumen, listado paginado, triaje e historial. |
 | SBOM/componentes | Resumen de inventario, componentes básicos y componentes enriquecidos. |
 | Hardening | Resumen y resultados paginados. |
 | Fuzzing | Resumen, campañas paginadas y crashes paginados. |
@@ -182,7 +182,7 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `SastFinding` | `sast_finding` | Hallazgo de análisis estático. |
 | `SastFindingLocation` | `sast_finding_location` | Ubicación de un hallazgo SAST. |
 | `AiRecommendation` | `ai_recommendation` | Recomendación de mitigación SAST generada localmente. |
-| `AiTriageAssessment` | `ai_triage_assessment` | Propuesta auditable de triaje IA SCA, canónica por proyecto y fingerprint, separada de la decisión humana. |
+| `ScaDeterministicAssessment` | `sca_deterministic_assessment` | Evaluación SCA determinista, explicable y versionada, separada de la decisión humana. |
 | `FindingTriage` | `finding_triage` | Estado revisado por fingerprint y tipo de hallazgo. |
 | `ComplianceFinding` | `compliance_finding` | Incumplimiento de reglas CERT/MISRA u otros estándares. |
 | `SecretFinding` | `secret_finding` | Hallazgo de secreto, sin valor sensible. |
@@ -205,12 +205,12 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `manual_component_repository.py` | CRUD y exportación de componentes manuales. |
 | `overview_repository.py` | Resumen ejecutivo de ejecución y conteos transversales. |
 | `project_repository.py` | Listado, detalle y ejecuciones asociadas a proyectos. |
-| `ai_triage_repository.py` | Evaluaciones canónicas de triaje SCA por proyecto y fingerprint. |
-| `sast_repository.py` | Listados, filtros, historial y triage de hallazgos SAST. |
+| `sca_deterministic_assessment_repository.py` | Evaluaciones SCA por proyecto, fingerprint, bundle, contexto y versión de reglas. |
+| `sast_repository.py` | Listados, filtros, historial y triaje de hallazgos SAST. |
 | `sast_analytics_repository.py` | Agregaciones SAST: severidad, CWE, rutas y tendencias. |
-| `sca_repository.py` | Listados, filtros, detalle, historial y triage de hallazgos SCA. |
+| `sca_repository.py` | Listados, filtros, detalle, historial y triaje de hallazgos SCA. |
 | `sca_analytics_repository.py` | Agregaciones SCA: severidad, componentes, fix y tendencias. |
-| `secret_repository.py` | Métricas, listados, historial y triage de secretos. |
+| `secret_repository.py` | Métricas, listados, historial y triaje de secretos. |
 | `security_control_manual_assessment_repository.py` | Persistencia y validación de evaluaciones manuales. |
 | `security_control_repository.py` | Construcción de auditoría combinando catálogo, evidencias y overrides. |
 
@@ -218,7 +218,8 @@ Todos los endpoints se montan bajo `/api/v1`.
 
 | Fichero | Contrato |
 | --- | --- |
-| `schemas/ai.py` | Contratos estructurados de mitigación SAST y triaje asistido. |
+| `schemas/ai.py` | Contratos estructurados de mitigación SAST. |
+| `schemas/sca_assessment.py` | Contrato de la evaluación SCA determinista y explicable. |
 | `schemas/common.py` | Modelo base ORM y paginación genérica. |
 | `schemas/component.py` | Componentes, inventario enriquecido y vulnerabilidades por componente. |
 | `schemas/cve_monitor.py` | Monitorización CVE y ejecución comparada. |
@@ -228,9 +229,9 @@ Todos los endpoints se montan bajo `/api/v1`.
 | `schemas/manual_component.py` | Payloads CRUD y exportación CycloneDX manual. |
 | `schemas/overview.py` | Resumen ejecutivo de ejecución. |
 | `schemas/project.py` | Proyecto y plataforma. |
-| `schemas/sast.py` | Hallazgos, ubicaciones, triage, historial y métricas SAST. |
-| `schemas/sca.py` | Vulnerabilidades, hallazgos, triage, historial y métricas SCA. |
-| `schemas/secrets.py` | Hallazgos de secretos, triage, historial y métricas. |
+| `schemas/sast.py` | Hallazgos, ubicaciones, triaje, historial y métricas SAST. |
+| `schemas/sca.py` | Vulnerabilidades, hallazgos, triaje, historial y métricas SCA. |
+| `schemas/secrets.py` | Hallazgos de secretos, triaje, historial y métricas. |
 | `schemas/security_controls.py` | Auditoría, controles, criterios, evidencias y overrides. |
 
 ### 5.7. Reportes
@@ -293,7 +294,7 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | `types/hardening.ts` | Resultados y filtros de hardening. |
 | `types/project.ts` | Proyecto y tipo de plataforma. |
 | `types/sast.ts` | Hallazgos, filtros, historial y métricas SAST. |
-| `types/sca.ts` | Vulnerabilidades, hallazgos, triaje IA, filtros, historial y métricas SCA. |
+| `types/sca.ts` | Vulnerabilidades, hallazgos, evaluación determinista, filtros, historial y métricas SCA. |
 | `types/secrets.ts` | Hallazgos, filtros, historial y métricas de secretos. |
 | `types/securityControls.ts` | Auditoría, controles, estados y evaluaciones manuales. |
 
@@ -314,7 +315,7 @@ El frontend es una aplicación React de una sola página. Usa hash routing, clie
 | --- | --- | --- |
 | Overview | `features/overview/*` | Vista ejecutiva, totales, capacidades, tendencias y navegación a dominios. |
 | SAST | `features/sast/*` | Dashboard, filtros, tabla, historial, evidencias y drawer de hallazgo SAST. |
-| SCA | `features/sca/*` | Dashboard, filtros, tabla, historial, drawer y triaje asistido de vulnerabilidades. |
+| SCA | `features/sca/*` | Panel, filtros, tabla, historial, drawer y evaluación determinista de vulnerabilidades. |
 | Secret Detection | `features/secret-detection/*` | Métricas, filtros, tabla, historial y drawer de secretos. |
 | SBOM | `features/sbom/*` | Inventario de componentes, revisión, componentes manuales y navegación a SCA. |
 | Fuzzing | `features/fuzzing/*` | Campañas, cobertura, crashes, riesgo y drawer de resultados. |
@@ -385,7 +386,7 @@ Las pruebas del ingestor usan fixtures mínimos en `ingestor/tests/fixtures/resu
 | Componente | Identidad derivada de PURL, CPE o nombre/versión normalizados. |
 | Hallazgo SAST | Fingerprint de herramienta o fingerprint calculado. |
 | Hallazgo SCA | Fingerprint por componente, vulnerabilidad y fase de detección. |
-| Triage | Tipo de hallazgo + fingerprint + proyecto. |
+| Triaje | Tipo de hallazgo + fingerprint + proyecto. |
 | Componente manual | Hash de identidad por proyecto. |
 
 ### 9.2. Estados relevantes
@@ -435,7 +436,7 @@ Las pruebas del ingestor usan fixtures mínimos en `ingestor/tests/fixtures/resu
 | SCA | Análisis de composición de software y vulnerabilidades en dependencias. |
 | SBOM | Inventario formal de componentes de software. |
 | VEX | Documento que expresa explotabilidad o aplicabilidad de vulnerabilidades en un producto. |
-| Triage | Revisión y clasificación manual de un hallazgo. |
+| Triaje | Revisión y clasificación manual de un hallazgo. |
 | Tool run | Ejecución lógica de una herramienta dentro de una ejecución de análisis. |
 | Artifact | Fichero producido o consumido por una herramienta y referenciado por hash/ruta. |
 | Air-gapped | Entorno sin acceso saliente a Internet. |

@@ -40,16 +40,18 @@ export interface ScaFindingRead {
   fingerprint_algorithm: string | null;
 }
 
-export interface AiTriageContent {
-  classification: "probable_true_positive" | "probable_false_positive" | "needs_review";
+export interface ScaDeterministicEvaluation {
+  verdict: "probable_true_positive" | "probable_false_positive" | "needs_review";
   confidence: "low" | "medium" | "high";
   summary: string;
-  nvd_applicability: string;
-  component_identity_assessment: string;
-  product_presence_assessment: string;
+  applicability_summary: string;
+  identity_summary: string;
+  version_summary: string;
+  configuration_summary: string;
+  presence_summary: string;
   supporting_evidence: string[];
   conflicting_evidence: string[];
-  uncertainties: string[];
+  limitations: string[];
   analyst_checks: string[];
 }
 
@@ -94,28 +96,33 @@ export interface DeterministicApplicability {
   version_evaluation: DeterministicVersionEvaluation;
   configuration_evaluation: DeterministicConfigurationEvaluation;
   limitations: string[];
-  facts_for_model: string[];
+  facts: string[];
 }
 
-export interface AiTriageDataQuality {
+export interface ScaAssessmentDataQuality {
   component_identity_strength: string;
   component_identity_independence: string;
-  cpe_compatibility: string;
   nvd_retrieval_quality: string | null;
   nvd_context_complete: boolean;
-  scanner_context_truncated: boolean;
   circular_identity_evidence_risk: boolean;
   version_comparison_reliability: string;
 }
 
-export interface AiTriageAssessmentRead {
+export interface ScaProductPresence {
+  included_in_product_build: boolean;
+  included_in_runtime_artifact: boolean;
+}
+
+export interface ScaDeterministicAssessmentRead {
   id: UUID;
-  model_name: string;
+  rule_version: string;
+  context_sha256: string;
+  vulnerability_bundle_id: UUID | null;
   deterministic_applicability: DeterministicApplicability;
-  data_quality: AiTriageDataQuality;
-  assessment: AiTriageContent;
-  total_duration_ms: number | null;
-  created_at: string;
+  product_presence: ScaProductPresence;
+  data_quality: ScaAssessmentDataQuality;
+  evaluation: ScaDeterministicEvaluation;
+  evaluated_at: string;
 }
 
 export interface ScaFindingHistoryItem {

@@ -52,7 +52,7 @@ export function SastDashboard({
       <DetailHeader
         icon={ScanLine}
         title="SAST"
-        subtitle="Análisis estático de código C/C++ con trazabilidad a regla, CWE, archivo y estado de triage."
+        subtitle="Análisis estático de código C/C++ con trazabilidad a regla, CWE, archivo y estado de triaje."
         tools={[]}
         actions={
           <>

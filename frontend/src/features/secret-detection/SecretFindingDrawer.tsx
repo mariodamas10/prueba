@@ -118,7 +118,7 @@ function SecretFindingDetail({ finding }: { finding: SecretFindingRead }) {
         <span className={styles.eyebrow}>Protección del valor</span>
         <p>
           El valor del secreto no se almacena ni se muestra. El detalle conserva la ubicación y los metadatos
-          necesarios para triage.
+          necesarios para el triaje.
         </p>
       </section>
     </>

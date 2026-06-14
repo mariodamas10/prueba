@@ -4,21 +4,33 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const outputDir = new URL("../.tmp/unit-tests/", import.meta.url);
-const outputFile = new URL("sastSelectors.test.mjs", outputDir);
+const testFiles = [
+  "tests/unit/sastSelectors.test.ts",
+  "tests/unit/scaAssessmentPresentation.test.ts",
+];
+const outputFiles = testFiles.map((entry) => {
+  const name = entry.split("/").at(-1).replace(/\.ts$/, ".mjs");
+  return new URL(name, outputDir);
+});
 
 await mkdir(outputDir, { recursive: true });
 
-await build({
-  bundle: true,
-  entryPoints: ["tests/unit/sastSelectors.test.ts"],
-  format: "esm",
-  outfile: fileURLToPath(outputFile),
-  platform: "node",
-  sourcemap: "inline",
-  target: "node20",
-});
+for (const [index, entry] of testFiles.entries()) {
+  await build({
+    bundle: true,
+    entryPoints: [entry],
+    format: "esm",
+    outfile: fileURLToPath(outputFiles[index]),
+    platform: "node",
+    sourcemap: "inline",
+    target: "node20",
+  });
+}
 
-const result = spawnSync(process.execPath, ["--test", fileURLToPath(outputFile)], {
+const result = spawnSync(process.execPath, [
+  "--test",
+  ...outputFiles.map((file) => fileURLToPath(file)),
+], {
   cwd: new URL("..", import.meta.url),
   stdio: "inherit",
 });

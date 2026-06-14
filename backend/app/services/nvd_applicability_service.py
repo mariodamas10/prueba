@@ -154,7 +154,7 @@ class NvdApplicabilityService:
             "version_evaluation": version,
             "configuration_evaluation": configuration,
             "limitations": limitations,
-            "facts_for_model": _facts_for_model(
+            "facts": _facts(
                 overall=overall,
                 identity=identity,
                 version=version,
@@ -627,7 +627,7 @@ def _limitations(
     return list(dict.fromkeys(limitations))
 
 
-def _facts_for_model(
+def _facts(
     *,
     overall: ApplicabilityStatus,
     identity: dict[str, Any],

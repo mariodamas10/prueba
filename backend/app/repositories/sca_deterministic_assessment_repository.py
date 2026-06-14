@@ -5,11 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import AiTriageAssessment
-from app.schemas.ai import AiTriageContent
+from app.db.models import ScaDeterministicAssessment
+from app.schemas.sca_assessment import ScaDeterministicEvaluation
 
 
-class AiTriageRepository:
+class ScaDeterministicAssessmentRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
@@ -18,18 +18,19 @@ class AiTriageRepository:
         *,
         project_id: UUID,
         fingerprint: str,
+        vulnerability_bundle_id: UUID | None,
         context_sha256: str,
-        model_name: str,
-        prompt_version: str,
-    ) -> AiTriageAssessment | None:
+        rule_version: str,
+    ) -> ScaDeterministicAssessment | None:
         statement = (
-            select(AiTriageAssessment)
+            select(ScaDeterministicAssessment)
             .where(
-                AiTriageAssessment.project_id == project_id,
-                AiTriageAssessment.fingerprint == fingerprint,
-                AiTriageAssessment.context_sha256 == context_sha256,
-                AiTriageAssessment.model_name == model_name,
-                AiTriageAssessment.prompt_version == prompt_version,
+                ScaDeterministicAssessment.project_id == project_id,
+                ScaDeterministicAssessment.fingerprint == fingerprint,
+                ScaDeterministicAssessment.vulnerability_bundle_id
+                == vulnerability_bundle_id,
+                ScaDeterministicAssessment.context_sha256 == context_sha256,
+                ScaDeterministicAssessment.rule_version == rule_version,
             )
             .limit(1)
         )
@@ -42,29 +43,21 @@ class AiTriageRepository:
         fingerprint: str,
         finding_id: UUID,
         vulnerability_bundle_id: UUID | None,
-        model_name: str,
-        prompt_version: str,
         context_sha256: str,
+        rule_version: str,
         context_snapshot: dict,
-        assessment: AiTriageContent,
-        input_tokens: int | None,
-        output_tokens: int | None,
-        total_duration_ms: int | None,
-    ) -> AiTriageAssessment:
-        item = AiTriageAssessment(
+        evaluation: ScaDeterministicEvaluation,
+    ) -> ScaDeterministicAssessment:
+        item = ScaDeterministicAssessment(
             id=uuid4(),
             project_id=project_id,
             fingerprint=fingerprint,
             sca_finding_id=finding_id,
             vulnerability_bundle_id=vulnerability_bundle_id,
-            model_name=model_name,
-            prompt_version=prompt_version,
+            rule_version=rule_version,
             context_sha256=context_sha256,
             context_snapshot=context_snapshot,
-            assessment=assessment.model_dump(),
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            total_duration_ms=total_duration_ms,
+            evaluation=evaluation.model_dump(),
             created_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         self.db.add(item)
@@ -75,9 +68,9 @@ class AiTriageRepository:
             existing = self.get_for_context(
                 project_id=project_id,
                 fingerprint=fingerprint,
+                vulnerability_bundle_id=vulnerability_bundle_id,
                 context_sha256=context_sha256,
-                model_name=model_name,
-                prompt_version=prompt_version,
+                rule_version=rule_version,
             )
             if existing is None:
                 raise

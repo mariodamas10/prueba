@@ -199,19 +199,19 @@
   opacity: .58;
 }
 
-.aiTriage {
+.assessment {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.aiSectionHeading {
+.sectionHeading {
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.aiSectionHeading h3 {
+.sectionHeading h3 {
   margin: 0;
   color: var(--fg);
   font-size: 15px;
@@ -273,7 +273,8 @@
 }
 
 .deterministicFacts,
-.deterministicLimitations ul {
+.assessmentList ul,
+.assessmentWarning ul {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -284,21 +285,7 @@
   line-height: 1.45;
 }
 
-.deterministicLimitations {
-  padding: 11px 12px;
-  background: rgba(242, 160, 66, .07);
-  border: 1px solid rgba(242, 160, 66, .2);
-  border-radius: var(--radius);
-}
-
-.deterministicLimitations strong {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--fg);
-  font-size: 12px;
-}
-
-.aiTriageCard {
+.verdictCard {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -309,32 +296,32 @@
   border-radius: var(--radius);
 }
 
-.aiTriageTruePositive {
+.verdictTruePositive {
   border-left-color: var(--sev-critical);
 }
 
-.aiTriageFalsePositive {
+.verdictFalsePositive {
   border-left-color: var(--ok);
 }
 
-.aiTriageReview {
+.verdictReview {
   border-left-color: var(--sev-high);
 }
 
-.aiTriageHeader {
+.verdictHeader {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
 }
 
-.aiTriageHeader h3 {
+.verdictHeader h3 {
   margin: 2px 0 0;
   color: var(--fg);
   font-size: 16px;
 }
 
-.aiTriageIcon {
+.verdictIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -346,7 +333,7 @@
   border-radius: 50%;
 }
 
-.aiConfidence {
+.confidence {
   padding: 4px 8px;
   color: var(--fg-2);
   background: var(--surface-3);
@@ -356,33 +343,33 @@
   white-space: nowrap;
 }
 
-.aiJustification {
+.justification {
   margin: 0;
   color: var(--fg);
   font-size: 14px;
   line-height: 1.55;
 }
 
-.aiTriageGrid {
+.assessmentGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.aiTriageList,
-.aiUncertainties {
+.assessmentList,
+.assessmentWarning {
   padding: 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-.aiUncertainties {
+.assessmentWarning {
   background: rgba(242, 160, 66, .07);
   border-color: rgba(242, 160, 66, .22);
 }
 
-.aiListTitle {
+.listTitle {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -392,16 +379,16 @@
   font-weight: 700;
 }
 
-.aiListTitle svg {
+.listTitle svg {
   color: var(--brand-link);
 }
 
-.aiUncertainties .aiListTitle svg {
+.assessmentWarning .listTitle svg {
   color: var(--sev-high);
 }
 
-.aiTriageList ul,
-.aiUncertainties ul {
+.assessmentList ul,
+.assessmentWarning ul {
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -412,14 +399,14 @@
   line-height: 1.5;
 }
 
-.aiTriageList p {
+.assessmentList p {
   margin: 0;
   color: var(--fg-2);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.aiHumanDecision {
+.humanDecision {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -430,13 +417,91 @@
   border-radius: var(--radius);
 }
 
-.aiHumanDecision strong {
+.humanDecision strong {
   color: var(--fg);
 }
 
-.aiError {
+.assessmentMetadata {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.assessmentMetadata span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.assessmentMetadata strong {
+  color: var(--fg-muted);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.qualityList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
-  color: var(--sev-critical);
+}
+
+.qualityList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qualityList div:last-child {
+  border-bottom: 0;
+}
+
+.qualityList dt,
+.qualityList dd {
+  margin: 0;
+  padding-bottom: 7px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.qualityList dd {
+  color: var(--fg);
+  text-align: right;
+}
+
+.assessmentError {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  color: var(--fg-2);
+  background: var(--surface-2);
+  border: 1px solid var(--sev-critical);
+  border-radius: var(--radius);
+}
+
+.assessmentError h3,
+.assessmentError p {
+  margin: 0;
+}
+
+.assessmentError button {
+  padding: 7px 11px;
+  color: var(--brand-ink);
+  background: var(--brand-primary);
+  border: 0;
+  border-radius: var(--radius);
 }
 
 .historySection {
@@ -532,7 +597,7 @@
     border-right: 0;
   }
 
-  .aiTriageGrid {
+  .assessmentGrid {
     grid-template-columns: 1fr;
   }
 
@@ -540,12 +605,16 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  .aiTriageHeader {
+  .verdictHeader {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .aiConfidence {
+  .confidence {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+
+  .assessmentMetadata {
+    grid-template-columns: 1fr;
   }
 }

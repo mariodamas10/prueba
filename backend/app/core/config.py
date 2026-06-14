@@ -85,10 +85,6 @@ class Settings(BaseSettings):
         default="sast-cpp-v4",
         validation_alias="AI_PROMPT_VERSION",
     )
-    ai_triage_prompt_version: str = Field(
-        default="sca-nvd-v4",
-        validation_alias="AI_TRIAGE_PROMPT_VERSION",
-    )
     ai_max_source_chars: int = Field(
         default=12000,
         ge=1000,
@@ -117,17 +113,17 @@ class Settings(BaseSettings):
         default=Path("/opt/devsecops-lab/imports"),
         validation_alias="NVD_CONTEXT_ROOT",
     )
-    ai_nvd_max_configurations: int = Field(
+    nvd_max_configurations: int = Field(
         default=4,
         ge=1,
         le=20,
-        validation_alias="AI_NVD_MAX_CONFIGURATIONS",
+        validation_alias="NVD_MAX_CONFIGURATIONS",
     )
-    ai_nvd_max_context_chars: int = Field(
+    nvd_max_context_chars: int = Field(
         default=8000,
         ge=2000,
         le=100000,
-        validation_alias="AI_NVD_MAX_CONTEXT_CHARS",
+        validation_alias="NVD_MAX_CONTEXT_CHARS",
     )
 
     @field_validator("gitlab_base_url", "gitlab_project_id", "ollama_base_url", "ollama_model", mode="before")

@@ -1,4 +1,4 @@
-"""Endpoints de consulta, filtrado, detalle y triage de hallazgos SCA."""
+"""Endpoints de consulta, filtrado, detalle y triaje de hallazgos SCA."""
 
 from typing import Annotated
 from uuid import UUID
@@ -8,10 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
-from app.integrations.ollama import OllamaError
 from app.repositories.sca_analytics_repository import ScaAnalyticsRepository
 from app.repositories.sca_repository import ScaRepository
-from app.schemas.ai import AiTriageAssessmentRead
 from app.schemas.common import Page
 from app.schemas.sca import (
     ScaFindingHistoryItem,
@@ -19,8 +17,11 @@ from app.schemas.sca import (
     ScaFindingTriageUpdate,
     ScaSummary,
 )
-from app.services.ai_errors import AiFeatureDisabledError, AiTriageIdentityError
-from app.services.ai_triage_service import AiTriageService
+from app.schemas.sca_assessment import ScaDeterministicAssessmentRead
+from app.services.sca_assessment_errors import ScaAssessmentIdentityError
+from app.services.sca_deterministic_assessment_service import (
+    ScaDeterministicAssessmentService,
+)
 
 
 router = APIRouter(prefix="/executions")
@@ -87,7 +88,7 @@ def update_sca_finding_triage(
     payload: ScaFindingTriageUpdate,
     db: Annotated[Session, Depends(get_db)],
 ) -> ScaFindingRead:
-    """Actualiza el estado revisado de un hallazgo SCA por fingerprint."""
+    """Actualiza por fingerprint el estado revisado de un hallazgo SCA."""
     try:
         item = ScaRepository(db).update_triage(
             finding_id=finding_id,
@@ -113,41 +114,20 @@ def get_sca_finding_history(
 
 
 @router.get(
-    "/findings/sca/{finding_id}/ai-triage",
-    response_model=AiTriageAssessmentRead,
+    "/findings/sca/{finding_id}/deterministic-assessment",
+    response_model=ScaDeterministicAssessmentRead,
 )
-def get_sca_ai_triage(
+def get_sca_deterministic_assessment(
     finding_id: UUID,
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
-) -> AiTriageAssessmentRead:
-    """Devuelve la evaluacion de triaje IA mas reciente para un hallazgo SCA."""
+) -> ScaDeterministicAssessmentRead:
+    """Calcula o reutiliza una evaluación SCA determinista y explicable."""
     try:
-        item = AiTriageService(db, settings=settings).latest_sca(finding_id=finding_id)
-    except AiTriageIdentityError as exc:
+        item = ScaDeterministicAssessmentService(
+            db,
+            settings=settings,
+        ).evaluate(finding_id=finding_id)
+    except ScaAssessmentIdentityError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    if item is None:
-        raise HTTPException(status_code=404, detail="AI triage assessment not found")
-    return AiTriageAssessmentRead.model_validate(item)
-
-
-@router.post(
-    "/findings/sca/{finding_id}/ai-triage",
-    response_model=AiTriageAssessmentRead,
-    status_code=201,
-)
-def generate_sca_ai_triage(
-    finding_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> AiTriageAssessmentRead:
-    """Genera una propuesta local de triaje sin modificar la decision humana."""
-    try:
-        item = AiTriageService(db, settings=settings).generate_sca(finding_id=finding_id)
-    except AiFeatureDisabledError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except AiTriageIdentityError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except OllamaError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return AiTriageAssessmentRead.model_validate(item)
+    return ScaDeterministicAssessmentRead.model_validate(item)

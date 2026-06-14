@@ -54,7 +54,7 @@ export function ScaDashboard({
       <DetailHeader
         icon={FileWarning}
         title="SCA"
-        subtitle="Triage de CVEs detectadas en componentes, SBOM, firmware y manifiestos de dependencias."
+        subtitle="Triaje de las CVE detectadas en componentes, SBOM, firmware y manifiestos de dependencias."
         tools={["Grype", "OWASP DC", "CycloneDX VEX"]}
         actions={
           <>
@@ -139,7 +139,7 @@ export function ScaDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Triage</span>
+                  <span className={styles.eyebrow}>Triaje</span>
                   <h2>Estado de hallazgos</h2>
                 </div>
                 <ShieldCheck size={17} aria-hidden="true" />

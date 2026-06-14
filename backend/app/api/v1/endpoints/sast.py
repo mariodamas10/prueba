@@ -1,4 +1,4 @@
-"""Endpoints de consulta, filtrado y triage de hallazgos SAST."""
+"""Endpoints de consulta, filtrado y triaje de hallazgos SAST."""
 
 from typing import Annotated
 from uuid import UUID

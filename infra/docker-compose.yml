@@ -73,6 +73,8 @@ services:
       GITLAB_ISSUE_DUE_DAYS: ${GITLAB_ISSUE_DUE_DAYS:-7}
       GITLAB_SOURCE_CONTEXT_LINES: ${GITLAB_SOURCE_CONTEXT_LINES:-8}
       NVD_CONTEXT_ROOT: /opt/devsecops-lab/imports
+      NVD_MAX_CONFIGURATIONS: ${NVD_MAX_CONFIGURATIONS:-4}
+      NVD_MAX_CONTEXT_CHARS: ${NVD_MAX_CONTEXT_CHARS:-8000}
     secrets:
       - backend_db_password
       - jenkins_api_token

@@ -186,8 +186,8 @@ COMMENT ON TABLE  vulnerability_bundle                  IS 'Bundle de inteligenc
 COMMENT ON COLUMN vulnerability_bundle.sha256           IS 'SHA-256 del fichero bundle para verificar integridad tras la transferencia física.';
 COMMENT ON COLUMN vulnerability_bundle.signature_verified IS 'TRUE si el bundle fue verificado criptográficamente antes de importarlo.';
 COMMENT ON COLUMN vulnerability_bundle.valid_until      IS 'Fecha a partir de la cual el bundle se considera desactualizado; no bloquea ejecuciones pero dispara advertencia en ETL.';
-COMMENT ON COLUMN vulnerability_bundle.nvd_context_path IS 'Ruta absoluta al indice SQLite NVD inmutable incluido en este bundle.';
-COMMENT ON COLUMN vulnerability_bundle.nvd_context_sha256 IS 'SHA-256 del indice SQLite NVD, verificado durante la importacion.';
+COMMENT ON COLUMN vulnerability_bundle.nvd_context_path IS 'Ruta absoluta al índice SQLite NVD inmutable incluido en este bundle.';
+COMMENT ON COLUMN vulnerability_bundle.nvd_context_sha256 IS 'SHA-256 del índice SQLite NVD, verificado durante la importación.';
 
 -- ============================================================
 -- analysis_execution
@@ -395,7 +395,7 @@ COMMENT ON COLUMN vulnerability.cvss_vector      IS 'Vector CVSS canonico propor
 COMMENT ON COLUMN vulnerability.epss_score       IS 'EPSS: Exploit Prediction Scoring System. Probabilidad de explotación en los próximos 30 días [0,1].';
 COMMENT ON COLUMN vulnerability.cwe_ids          IS 'Lista de CWE separada por comas (p.ej. CWE-79,CWE-89). TEXT por simplicidad; puede normalizarse en tabla auxiliar si se requieren consultas por CWE.';
 COMMENT ON COLUMN vulnerability.epss_percentile  IS 'Percentil EPSS [0,1]. Posición relativa de la probabilidad de explotación frente al resto de vulnerabilidades.';
-COMMENT ON COLUMN vulnerability.data_source_url  IS 'URL canonica de la fuente que describe la vulnerabilidad cuando la herramienta la proporciona.';
+COMMENT ON COLUMN vulnerability.data_source_url  IS 'URL canónica de la fuente que describe la vulnerabilidad cuando la herramienta la proporciona.';
 COMMENT ON COLUMN vulnerability.reference_urls   IS 'Lista JSON de URLs de referencia publicadas por la herramienta o feed de vulnerabilidades.';
 COMMENT ON COLUMN vulnerability.risk_score       IS 'Puntuacion de priorizacion proporcionada por la herramienta/feed, por ejemplo risk de Grype. No equivale a CVSS ni EPSS.';
 
@@ -470,7 +470,7 @@ CREATE TABLE sast_finding_location (
 );
 
 -- ai_recommendation
--- Recomendacion revisable generada por un modelo local. El codigo fuente no se
+-- Recomendación revisable generada por un modelo local. El código fuente no se
 -- persiste: source_sha256 permite verificar el contexto volatil recuperado.
 CREATE TABLE ai_recommendation (
     id                  UUID PRIMARY KEY,
@@ -487,31 +487,27 @@ CREATE TABLE ai_recommendation (
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-COMMENT ON TABLE ai_recommendation IS 'Salida revisable de IA local vinculada a un hallazgo SAST y al hash del fragmento de codigo utilizado.';
+COMMENT ON TABLE ai_recommendation IS 'Salida revisable de IA local vinculada a un hallazgo SAST y al hash del fragmento de código utilizado.';
 
--- ai_triage_assessment
--- Propuesta de clasificacion asistida. No modifica finding_triage ni representa
--- una decision final del analista.
-CREATE TABLE ai_triage_assessment (
+-- sca_deterministic_assessment
+-- Evaluación automática explicable. No modifica finding_triage ni representa
+-- una decisión final del analista.
+CREATE TABLE sca_deterministic_assessment (
     id                  UUID PRIMARY KEY,
     project_id          UUID NOT NULL REFERENCES project(id) ON DELETE CASCADE,
     fingerprint         CHAR(64) NOT NULL,
     sca_finding_id      UUID REFERENCES sca_finding(id) ON DELETE SET NULL,
     vulnerability_bundle_id UUID REFERENCES vulnerability_bundle(id) ON DELETE SET NULL,
-    model_name          VARCHAR(200) NOT NULL,
-    prompt_version      VARCHAR(80) NOT NULL,
+    rule_version        VARCHAR(80) NOT NULL,
     context_sha256      CHAR(64) NOT NULL,
     context_snapshot    JSONB NOT NULL,
-    assessment          JSONB NOT NULL,
-    input_tokens        INTEGER,
-    output_tokens       INTEGER,
-    total_duration_ms   BIGINT,
+    evaluation          JSONB NOT NULL,
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_ai_triage_assessment_context
-        UNIQUE (project_id, fingerprint, context_sha256, model_name, prompt_version)
+    CONSTRAINT uq_sca_deterministic_assessment_context
+        UNIQUE NULLS NOT DISTINCT (project_id, fingerprint, vulnerability_bundle_id, context_sha256, rule_version)
 );
 
-COMMENT ON TABLE ai_triage_assessment IS 'Historial append-only de propuestas de triaje IA para SCA. Cada evaluacion queda ligada al contexto, bundle, modelo y prompt usados; la decision final permanece en finding_triage.';
+COMMENT ON TABLE sca_deterministic_assessment IS 'Historial append-only de evaluaciones SCA deterministas ligadas al contexto, bundle y versión de reglas; la decisión final permanece en finding_triage.';
 
 COMMENT ON TABLE  sast_finding_location IS 'Ubicación o traza de un hallazgo SAST. Un hallazgo puede tener múltiples filas: ubicación principal, trazas de flujo de datos, pares source/sink o eventos de Coverity/SARIF.';
 
@@ -532,7 +528,7 @@ CREATE TABLE finding_triage (
     CONSTRAINT uq_finding_triage_identity UNIQUE (project_id, finding_type, fingerprint)
 );
 
-COMMENT ON TABLE finding_triage IS 'Decisión persistente de triage por proyecto, tipo de hallazgo y fingerprint. Aplica a futuras ejecuciones donde reaparezca el mismo fingerprint.';
+COMMENT ON TABLE finding_triage IS 'Decisión persistente de triaje por proyecto, tipo de hallazgo y fingerprint. Se aplica a futuras ejecuciones en las que reaparezca el mismo fingerprint.';
 
 -- ============================================================
 -- compliance_finding
@@ -669,7 +665,7 @@ COMMENT ON COLUMN hardening_result.passed      IS 'TRUE si el binario supera la 
 -- ---------------------------------------------------------------------------
 -- ÍNDICES
 -- Cubren los patrones de consulta más frecuentes del dashboard y el ETL.
--- Los índices por fingerprint soportan triage histórico y correlación entre ejecuciones.
+-- Los índices por fingerprint permiten el triaje histórico y la correlación entre ejecuciones.
 -- Los índices por execution_id/tool_run_id evitan escaneos completos en vistas de detalle.
 -- ---------------------------------------------------------------------------
 
@@ -726,9 +722,9 @@ CREATE INDEX idx_sastfl_finding ON sast_finding_location (finding_id);
 CREATE INDEX idx_ai_recommendation_finding_created
     ON ai_recommendation (finding_id, created_at DESC);
 
--- ai_triage_assessment
-CREATE INDEX idx_ai_triage_sca_finding_created
-    ON ai_triage_assessment (sca_finding_id, created_at DESC);
+-- sca_deterministic_assessment
+CREATE INDEX idx_sca_deterministic_finding_created
+    ON sca_deterministic_assessment (sca_finding_id, created_at DESC);
 
 -- finding_triage
 CREATE INDEX idx_finding_triage_identity ON finding_triage (project_id, finding_type, fingerprint);

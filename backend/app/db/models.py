@@ -469,16 +469,17 @@ class AiRecommendation(Base):
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
 
-class AiTriageAssessment(Base):
-    __tablename__ = "ai_triage_assessment"
+class ScaDeterministicAssessment(Base):
+    __tablename__ = "sca_deterministic_assessment"
     __table_args__ = (
         UniqueConstraint(
             "project_id",
             "fingerprint",
+            "vulnerability_bundle_id",
             "context_sha256",
-            "model_name",
-            "prompt_version",
-            name="uq_ai_triage_assessment_context",
+            "rule_version",
+            name="uq_sca_deterministic_assessment_context",
+            postgresql_nulls_not_distinct=True,
         ),
     )
 
@@ -497,14 +498,10 @@ class AiTriageAssessment(Base):
         PG_UUID(as_uuid=True),
         ForeignKey("vulnerability_bundle.id", ondelete="SET NULL"),
     )
-    model_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    prompt_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    rule_version: Mapped[str] = mapped_column(String(80), nullable=False)
     context_sha256: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     context_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    assessment: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    input_tokens: Mapped[int | None] = mapped_column(Integer)
-    output_tokens: Mapped[int | None] = mapped_column(Integer)
-    total_duration_ms: Mapped[int | None] = mapped_column(BigInteger)
+    evaluation: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(nullable=False)
 
 

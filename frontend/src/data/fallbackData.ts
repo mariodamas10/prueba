@@ -306,7 +306,7 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
           capability: "Secretos y seguridad temprana",
           title: "Detección de secretos en pre-commit",
           control_type: "semiautomatic",
-          control_type_label: "Semiautomatico",
+          control_type_label: "Semiautomático",
           evidence: "Hook pre-commit configurado.",
           criteria: [
             { status: "fulfilled", label: "Cumplido", description: "Existe detección local." },
@@ -428,8 +428,8 @@ export const fallbackSecurityControlAudit: SecurityControlAuditRead = {
           capability: "SBOM y SCA",
           title: "Riesgo de CVEs críticas/altas en dependencias incluidas",
           control_type: "semiautomatic",
-          control_type_label: "Semiautomatico",
-          evidence: "CVSS, EPSS, KEV, exposicion, fix y tratamiento.",
+          control_type_label: "Semiautomático",
+          evidence: "CVSS, EPSS, KEV, exposición, corrección y tratamiento.",
           criteria: [
             { status: "fulfilled", label: "Cumplido", description: "EPSS bajo, 0 KEV y con plan." },
             { status: "partial", label: "Parcial", description: "Riesgo aceptado temporalmente." },

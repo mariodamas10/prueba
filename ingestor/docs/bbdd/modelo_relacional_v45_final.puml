@@ -380,21 +380,17 @@ entity "sca_finding" as SCAF {
     scanner_evidence      : JSONB
 }
 
-entity "ai_triage_assessment" as AIT {
+entity "sca_deterministic_assessment" as SDA {
   * id                      : UUID <<PK>>
   --
   * project_id              : UUID <<FK>>
   * fingerprint             : CHAR(64)
     sca_finding_id          : UUID <<FK>>
     vulnerability_bundle_id : UUID <<FK>>
-  * model_name              : VARCHAR(200)
-  * prompt_version          : VARCHAR(80)
+  * rule_version            : VARCHAR(80)
   * context_sha256          : CHAR(64)
   * context_snapshot        : JSONB
-  * assessment              : JSONB
-    input_tokens            : INTEGER
-    output_tokens           : INTEGER
-    total_duration_ms       : BIGINT
+  * evaluation              : JSONB
   * created_at              : TIMESTAMP
 }
 
@@ -429,8 +425,8 @@ P    ||--o{             MC    : ""
 P    ||--o{             FT    : ""
 P    ||--o{             SCMA  : ""
 VB   |o-[norank]-o{     AE    : ""
-VB   |o-[norank]-o{     AIT   : ""
-P    ||-[norank]-o{     AIT   : ""
+VB   |o-[norank]-o{     SDA   : ""
+P    ||-[norank]-o{     SDA   : ""
 
 ' — COL 1 → COL 2 —
 AE   ||--o{             TR    : ""
@@ -460,7 +456,7 @@ CSE   |o--o{            SCAF  : ""
 PC    ||--o{            SCAF  : ""
 TR    |o--o{            SCAF  : ""
 V     ||-[norank]-o{    SCAF  : ""
-SCAF  |o--o{            AIT   : ""
+SCAF  |o--o{            SDA   : ""
 SASTFL||--o{             AIR   : ""
 SASTF ||-[norank]-o{     AIR   : ""
 
@@ -493,7 +489,7 @@ FAR    -[hidden]down- HR
 HR     -[hidden]down- FC
 
 ' Col 5
-SCAF   -[hidden]down- AIT
-AIT    -[hidden]down- AIR
+SCAF   -[hidden]down- SDA
+SDA    -[hidden]down- AIR
 
 @enduml

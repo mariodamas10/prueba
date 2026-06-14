@@ -1,9 +1,24 @@
 import json
 
 import pytest
+from pydantic import BaseModel, ConfigDict
 
 from app.integrations.ollama import OllamaClient, OllamaError, _ollama_output_schema
-from app.schemas.ai import AiMitigationContent, AiTriageContent
+from app.schemas.ai import AiMitigationContent
+
+
+class AlternativeStructuredContent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    classification: str
+    confidence: str
+    summary: str
+    nvd_applicability: str
+    component_identity_assessment: str
+    product_presence_assessment: str
+    supporting_evidence: list[str]
+    uncertainties: list[str]
+    analyst_checks: list[str]
 
 
 class _Response:
@@ -125,7 +140,7 @@ def test_ollama_client_accepts_a_different_structured_contract(monkeypatch) -> N
         model="qwen2.5-coder:3b",
         system_prompt="system",
         user_prompt="user",
-        output_model=AiTriageContent,
+        output_model=AlternativeStructuredContent,
         keep_alive="2m",
         context_window=4096,
         max_output_tokens=700,

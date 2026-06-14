@@ -8,7 +8,7 @@ import { ReviewStatusIndicator } from "../sbom/ReviewStatusIndicator";
 import { updateScaFindingTriage } from "../../services/devsecopsApi";
 import { ApiError } from "../../services/apiClient";
 import type { FindingStatus, ScaFindingRead } from "../../types/api";
-import { ScaAiTriage } from "./ScaAiTriage";
+import { ScaDeterministicAssessment } from "./ScaDeterministicAssessment";
 import { ScaFindingHistory } from "./ScaFindingHistory";
 import {
   formatComponentRole,
@@ -30,7 +30,7 @@ interface ScaFindingDrawerProps {
   onFindingUpdate: (finding: ScaFindingRead) => void;
 }
 
-type ScaDrawerTab = "detail" | "component" | "ai-triage" | "history" | "references";
+type ScaDrawerTab = "detail" | "component" | "assessment" | "history" | "references";
 
 export function ScaFindingDrawer({ context = "sca", finding, onClose, onFindingUpdate }: ScaFindingDrawerProps) {
   const [activeTab, setActiveTab] = useState<ScaDrawerTab>("detail");
@@ -68,7 +68,7 @@ export function ScaFindingDrawer({ context = "sca", finding, onClose, onFindingU
       tabs={[
         { id: "detail", label: "Detalle" },
         { id: "component", label: "Componente" },
-        { id: "ai-triage", label: "Triaje IA" },
+        { id: "assessment", label: "Evaluación determinista" },
         { id: "history", label: "Historial" },
         { id: "references", label: "Referencias", count: referenceCount(finding) },
       ]}
@@ -86,7 +86,9 @@ export function ScaFindingDrawer({ context = "sca", finding, onClose, onFindingU
     >
       {activeTab === "detail" ? <FindingDetail finding={finding} /> : null}
       {activeTab === "component" ? <ComponentDetail finding={finding} /> : null}
-      {activeTab === "ai-triage" ? <ScaAiTriage finding={finding} /> : null}
+      {activeTab === "assessment" ? (
+        <ScaDeterministicAssessment finding={finding} />
+      ) : null}
       {activeTab === "history" ? <ScaFindingHistory context={context} finding={finding} /> : null}
       {activeTab === "references" ? <ReferenceList finding={finding} /> : null}
     </Drawer>
@@ -105,7 +107,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
         <article>
           <span>CVSS</span>
           <strong>{formatScore(finding.vulnerability.cvss_score)}</strong>
-          <small>risk {formatScore(finding.vulnerability.risk_score)}</small>
+          <small>riesgo {formatScore(finding.vulnerability.risk_score)}</small>
         </article>
         <article>
           <InfoTooltip
@@ -119,7 +121,7 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
             <span>EPSS</span>
           </InfoTooltip>
           <strong>{formatPercent(finding.vulnerability.epss_score)}</strong>
-          <small>pctl {formatPercent(finding.vulnerability.epss_percentile)}</small>
+          <small>percentil {formatPercent(finding.vulnerability.epss_percentile)}</small>
         </article>
       </section>
 
@@ -132,7 +134,9 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
           <span className={finding.product_impact ? styles.impact : styles.chip}>
             {finding.product_impact ? "impacto producto" : "sin impacto producto"}
           </span>
-          {finding.fix_available ? <span className={styles.fixChip}>fix disponible</span> : null}
+          {finding.fix_available ? (
+            <span className={styles.fixChip}>corrección disponible</span>
+          ) : null}
         </div>
         <p>{finding.vulnerability.description || "Sin descripción almacenada."}</p>
       </section>
@@ -161,11 +165,11 @@ function FindingDetail({ finding }: { finding: ScaFindingRead }) {
             <dd>{finding.vulnerability.cwe_ids || "-"}</dd>
           </div>
           <div>
-            <dt>CVSS vector</dt>
+            <dt>Vector CVSS</dt>
             <dd className={styles.monoValue}>{finding.vulnerability.cvss_vector || "-"}</dd>
           </div>
           <div>
-            <dt>Fix Version</dt>
+            <dt>Versión corregida</dt>
             <dd>{formatFixVersions(finding)}</dd>
           </div>
         </dl>
@@ -185,7 +189,7 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
           <dd>{finding.component.name}</dd>
         </div>
         <div>
-          <dt>Version</dt>
+          <dt>Versión</dt>
           <dd>{formatFullComponentVersion(finding.component.version)}</dd>
         </div>
         <div>
@@ -193,11 +197,11 @@ function ComponentDetail({ finding }: { finding: ScaFindingRead }) {
           <dd>{formatComponentRole(finding.component.component_role)}</dd>
         </div>
         <div>
-          <dt>Build</dt>
+          <dt>Compilación</dt>
           <dd>{finding.component.included_in_product_build ? "Incluido" : "No incluido"}</dd>
         </div>
         <div>
-          <dt>Runtime</dt>
+          <dt>Tiempo de ejecución</dt>
           <dd>{finding.component.included_in_runtime_artifact ? "Incluido" : "No incluido"}</dd>
         </div>
         <div>

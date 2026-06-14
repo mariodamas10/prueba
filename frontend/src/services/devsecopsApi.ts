@@ -63,7 +63,7 @@ import type {
   SecretFindingRead,
   SecretSummary,
   AiRecommendationRead,
-  AiTriageAssessmentRead,
+  ScaDeterministicAssessmentRead,
   SastFindingFilters,
   SastFindingHistoryItem,
   SastFindingRead,
@@ -568,23 +568,12 @@ export function updateScaFindingTriage(
   });
 }
 
-export function getScaAiTriage(
+export function getScaDeterministicAssessment(
   findingId: string,
   options: RequestOptions = {},
-): Promise<AiTriageAssessmentRead> {
-  return apiGet<AiTriageAssessmentRead>(
-    `/executions/findings/sca/${findingId}/ai-triage`,
-    { signal: options.signal },
-  );
-}
-
-export function generateScaAiTriage(
-  findingId: string,
-  options: RequestOptions = {},
-): Promise<AiTriageAssessmentRead> {
-  return apiPost<AiTriageAssessmentRead>(
-    `/executions/findings/sca/${findingId}/ai-triage`,
-    {},
+): Promise<ScaDeterministicAssessmentRead> {
+  return apiGet<ScaDeterministicAssessmentRead>(
+    `/executions/findings/sca/${findingId}/deterministic-assessment`,
     { signal: options.signal },
   );
 }

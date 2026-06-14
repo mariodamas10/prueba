@@ -95,7 +95,7 @@ def build_security_control_audit_report_context(
     return {
         "report": {
             "title": "Auditoría de controles de seguridad",
-            "subtitle": "Evaluacion SSDLC / DevSecOps para software embebido C/C++",
+            "subtitle": "Evaluación SSDLC / DevSecOps para software embebido C/C++",
             "classification": "Confidencial",
             "reference": build_report_reference(execution, "AUDIT"),
             "generated_at": generated_at,

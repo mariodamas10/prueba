@@ -117,7 +117,7 @@ def test_gitlab_issue_sync_creates_one_issue_per_cve() -> None:
     assert "source::cve-monitor" in created["labels"]
     assert created["start_date"] == "2026-06-03"
     assert created["due_date"] == "2026-06-10"
-    assert f"Ejecucion offline: `{execution.id}`" not in created["description"]
+    assert f"Ejecución offline: `{execution.id}`" not in created["description"]
     assert "- Build CI reevaluado: `#17`" in created["description"]
     assert "- Build monitorizacion: `#42`" in created["description"]
     assert "CPE `cpe:2.3:a:openssl:openssl:3.0.0:*:*:*:*:*:*:*`" in created["description"]

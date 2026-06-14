@@ -24,7 +24,7 @@ El modelo NO almacena artefactos pesados (ficheros SARIF, SBOM, informes HTML de
 
 **Trazabilidad del bundle air-gap.** En un entorno air-gap sin acceso a Internet, las bases de datos de vulnerabilidades se importan manualmente. `vulnerability_bundle` registra qué bundle inmutable estaba activo en cada ejecución, incluyendo el índice de contexto NVD verificado, permitiendo reproducir el análisis con la misma inteligencia.
 
-**Triaje IA exclusivo de SCA.** `ai_triage_assessment` mantiene un historial append-only por proyecto, fingerprint, contexto, modelo y versión de prompt. El contexto conserva la evidencia de Grype y las configuraciones NVD recuperadas sin convertirlas en un veredicto automático. La decisión humana permanece en `finding_triage`.
+**Evaluación determinista exclusiva de SCA.** `sca_deterministic_assessment` mantiene un historial append-only por proyecto, fingerprint, bundle, contexto y versión de reglas. El backend evalúa CPE, versión y configuraciones NVD y conserva la trazabilidad del veredicto. La decisión humana permanece en `finding_triage`.
 
 ---
 
@@ -300,14 +300,14 @@ Decisión persistente de revisión por proyecto, tipo de hallazgo y fingerprint.
 | Campo | Tipo | Nulable | Descripción |
 |---|---|---|---|
 | `id` | UUID | No | Clave primaria |
-| `project_id` | UUID FK | No | Proyecto al que aplica la decision |
-| `finding_type` | VARCHAR(40) | No | Tipo logico del hallazgo: `sast`, `sca`, `secret`, etc. |
+| `project_id` | UUID FK | No | Proyecto al que se aplica la decisión |
+| `finding_type` | VARCHAR(40) | No | Tipo lógico del hallazgo: `sast`, `sca`, `secret`, etc. |
 | `fingerprint` | CHAR(64) | No | Identidad estable del hallazgo |
-| `status` | finding_status | No | Estado de triage persistente |
+| `status` | finding_status | No | Estado de triaje persistente |
 | `comment` | TEXT | Sí | Comentario de revisión |
-| `reviewed_by` | VARCHAR(160) | Sí | Usuario o sistema que reviso el hallazgo |
+| `reviewed_by` | VARCHAR(160) | Sí | Usuario o sistema que revisó el hallazgo |
 | `reviewed_at` | TIMESTAMPTZ | Sí | Momento de revisión |
-| `created_at` | TIMESTAMPTZ | No | Fecha de creacion |
+| `created_at` | TIMESTAMPTZ | No | Fecha de creación |
 | `updated_at` | TIMESTAMPTZ | No | Fecha de última actualización |
 
 ---

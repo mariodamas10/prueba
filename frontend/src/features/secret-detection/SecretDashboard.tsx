@@ -78,7 +78,7 @@ export function SecretDashboard({
             <article className={styles.sidePanel}>
               <div className={styles.panelHead}>
                 <div>
-                  <span className={styles.eyebrow}>Triage</span>
+                  <span className={styles.eyebrow}>Triaje</span>
                   <h2>Estado de hallazgos</h2>
                 </div>
               </div>

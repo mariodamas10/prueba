@@ -2,21 +2,21 @@
 
 La plataforma permanente contiene tres servicios:
 
-- `frontend`: build estatico servido por Nginx; unico puerto publicado.
+- `frontend`: build estático servido por Nginx; único puerto publicado.
 - `backend`: FastAPI privada, accesible desde Nginx.
 - `postgres`: base persistente en una red Docker interna.
 
-El ingestor no es un servicio permanente. Jenkins crea un contenedor efimero,
+El ingestor no es un servicio permanente. Jenkins crea un contenedor efímero,
 lo conecta a la red exclusiva `cipherbit_ingestion` y lo elimina al finalizar.
 
 La IA local es opcional. Al incluir `docker-compose.ai.yml`, se añade Ollama
 en una red interna exclusiva con el backend. Ollama no publica puertos, no
 recibe secretos y no monta el repositorio ni los artefactos.
 `OLLAMA_NO_CLOUD=true` queda fijado en el Compose de IA para impedir consultas
-a servicios remotos y el uso de modelos cloud, tambien durante el desarrollo.
+a servicios remotos y el uso de modelos cloud, también durante el desarrollo.
 Este control no se puede desactivar mediante `infra/.env`.
 
-## Preparacion
+## Preparación
 
 1. Copia `infra/.env.example` a `infra/.env`.
 2. Crea valores aleatorios y distintos en:
@@ -38,24 +38,24 @@ Este control no se puede desactivar mediante `infra/.env`.
    ```
 
    El script mantiene `0600` como permiso POSIX y añade lectura ACL solamente
-   al UID interno de PostgreSQL para las claves de inicializacion y al UID
+   al UID interno de PostgreSQL para las claves de inicialización y al UID
    `10001` del backend para sus cuatro secretos.
 
-Los secretos reales estan ignorados por Git. No reutilices una clave entre
+Los secretos reales están ignorados por Git. No reutilices una clave entre
 roles. En Docker Compose local, los secretos basados en ficheros conservan los
 permisos del host; por eso este paso es obligatorio antes del primer arranque.
 
-El token GitLab debe ser tecnico y estar limitado al proyecto configurado. Debe
+El token GitLab debe ser técnico y estar limitado al proyecto configurado. Debe
 poder leer el repositorio y crear o actualizar issues, sin permisos
 administrativos.
 
-Configuracion recomendada en GitLab:
+Configuración recomendada en GitLab:
 
 - Tipo: Project Access Token del proyecto analizado.
-- Rol: `Reporter` o el minimo superior requerido por la politica de la instancia.
+- Rol: `Reporter` o el mínimo superior requerido por la política de la instancia.
 - Scope: `api`, necesario para leer la API y crear/actualizar issues.
-- Sin `write_repository`: la plataforma no modifica el codigo fuente.
-- Caducidad obligatoria y rotacion planificada.
+- Sin `write_repository`: la plataforma no modifica el código fuente.
+- Caducidad obligatoria y rotación planificada.
 
 Guarda su valor, sin espacios ni saltos adicionales, en
 `infra/secrets/gitlab_access_token.txt`. Configura en `infra/.env`:
@@ -70,7 +70,7 @@ GITLAB_SOURCE_CONTEXT_LINES=8
 
 `GITLAB_BASE_URL` debe ser resoluble y alcanzable desde el contenedor backend.
 Si GitLab utiliza una CA privada, incorpora esa CA al trust store de la imagen;
-no desactives la validacion TLS.
+no desactives la validación TLS.
 
 ## Desarrollo con Internet
 
@@ -82,7 +82,7 @@ docker compose ps
 ```
 
 La interfaz escucha por defecto en `127.0.0.1:3000`. El override de desarrollo
-habilita Swagger y recarga de codigo; no debe usarse en el host aislado.
+habilita Swagger y recarga de código; no debe usarse en el host aislado.
 
 ## Recomendaciones IA locales con Ollama
 
@@ -159,6 +159,15 @@ docker compose \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
   -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < postgres/migrations/007-sca-nvd-ai-context.sql
+
+docker compose \
+  --env-file .env \
+  -f docker-compose.yml \
+  -f docker-compose.dev.yml \
+  exec -T postgres sh -c \
+  'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
+  -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < postgres/migrations/008-sca-deterministic-assessments.sql
 ```
 
 Comprueba la tabla y sus privilegios:
@@ -171,7 +180,7 @@ docker compose \
   exec postgres sh -c \
   'PGPASSWORD="$(cat /run/secrets/postgres_owner_password)" exec psql \
   -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-  -c "\dp ai_recommendation" -c "\dp ai_triage_assessment"'
+  -c "\dp ai_recommendation" -c "\dp sca_deterministic_assessment"'
 ```
 
 ### 3. Descargar el modelo
@@ -255,16 +264,12 @@ Si el fichero no es compatible, la línea no pertenece a una función, el árbol
 sintáctico contiene errores o la función supera el límite configurado, se usa
 una ventana reducida alrededor del hallazgo.
 
-Desde el detalle de un hallazgo SCA abre `Triaje IA` y pulsa
-`Generar triaje asistido`. El backend construye un contexto local con la
-identidad y versión del componente, inclusión en build/runtime, fase, tipo de
-match, vulnerabilidad, evidencia estructurada de Grype y configuraciones NVD
-recuperadas del índice inmutable del bundle. El servicio no envía
-`component_source_evidence`, `artifact.evidence`, SBOM ni informes completos.
-La salida propone `probable_true_positive`,
-`probable_false_positive` o `needs_review`, con justificación, hechos de
-soporte y contradictorios, suposiciones, incertidumbres y comprobaciones para
-el analista. No actualiza el estado del hallazgo.
+Desde el detalle de un hallazgo SCA abre `Evaluación determinista`. El backend
+recupera las configuraciones NVD del índice inmutable del bundle y evalúa CPE,
+versión, árbol lógico y presencia en build/runtime. El motor propone
+`probable_true_positive`, `probable_false_positive` o `needs_review` y genera
+explicaciones y comprobaciones mediante reglas. No llama a Ollama ni actualiza
+el estado del hallazgo.
 
 La extracción admite `.c`, `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` y
 cabeceras `.h`, para las que se prueban las gramáticas de C y C++. Tree-sitter
@@ -335,34 +340,35 @@ docker compose \
 En el host aislado usa imágenes por digest. No incluyas
 `docker-compose.ai.dev.yml`, porque habilita la red temporal de descarga.
 
-### Despliegue del triaje SCA verificable v4
+### Despliegue de la evaluación SCA determinista
 
-La evaluacion SCA calcula en el backend la compatibilidad CPE, los limites de
-version y el arbol NVD antes de invocar Ollama. La interfaz muestra por separado
-los hechos calculados, la interpretacion asistida y las comprobaciones humanas.
+La evaluación SCA calcula en el backend la compatibilidad CPE, los límites de
+versión y el árbol NVD sin invocar Ollama. La interfaz muestra el veredicto,
+los hechos calculados, la calidad de los datos y las comprobaciones humanas.
 
-Configura:
+Configura los límites del contexto NVD local:
 
 ```env
-AI_TRIAGE_PROMPT_VERSION=sca-nvd-v4
+NVD_MAX_CONFIGURATIONS=4
+NVD_MAX_CONTEXT_CHARS=8000
 ```
 
-No existe una migracion nueva posterior a
-`007-sca-nvd-ai-context.sql`. Despliega backend y frontend juntos:
+Aplica `008-sca-deterministic-assessments.sql`. Despliega backend y frontend
+juntos. `docker-compose.ai.yml` solo es necesario si también se utilizan las
+recomendaciones SAST:
 
 ```bash
 docker compose \
   --env-file .env \
   -f docker-compose.yml \
   -f docker-compose.dev.yml \
-  -f docker-compose.ai.yml \
   up -d --build --force-recreate backend frontend
 ```
 
-Las evaluaciones anteriores permanecen como historial, pero no se reutilizan
-porque difieren el prompt y el hash del contexto. La nueva evaluacion se genera
-bajo demanda desde el Drawer SCA o mediante el endpoint `POST` existente. No es
-necesario borrar filas ni modificar `finding_triage`.
+Las evaluaciones generativas anteriores se archivan como historial y no se
+reutilizan. La nueva evaluación se calcula al abrir la pestaña del Drawer SCA o
+consultar el endpoint `GET`. No es necesario borrar filas ni modificar
+`finding_triage`.
 
 ### Acceso local con pgAdmin
 
@@ -387,8 +393,8 @@ Username: cipherbit_backend
 Password: contenido de infra/secrets/backend_db_password.txt
 ```
 
-`cipherbit_backend` puede leer todas las tablas, pero tambien modificar las
-tres tablas manuales de la aplicacion. No guardes la contraseña en pgAdmin si
+`cipherbit_backend` puede leer todas las tablas, pero también modificar las
+tres tablas manuales de la aplicación. No guardes la contraseña en pgAdmin si
 el equipo es compartido. Usa `cipherbit_owner` solamente para migraciones o
 administracion deliberada.
 
@@ -436,16 +442,16 @@ docker compose \
 ```
 
 La escritura se valida cuando el primer hallazgo SCA elegible crea o actualiza
-una issue. GitLab tambien proporciona el fichero y commit de las evidencias
+una incidencia. GitLab también proporciona el fichero y el commit de las evidencias
 SAST.
 
 ## Roles PostgreSQL
 
 - `cipherbit_owner`: crea esquema y aplica migraciones.
 - `cipherbit_backend`: lectura global y escritura en las tres tablas manuales.
-- `cipherbit_ingestor`: lectura global e insercion/actualizacion de resultados.
+- `cipherbit_ingestor`: lectura global e inserción/actualización de resultados.
 
-El ingestor no puede borrar filas. Ningun contenedor de aplicacion recibe la
+El ingestor no puede borrar filas. Ningún contenedor de aplicación recibe la
 clave del propietario. Se revoca `CREATE` sobre `public` y el acceso por defecto
 al database.
 
@@ -461,7 +467,7 @@ bash prepare-secret-permissions.sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
-No borres el volumen en produccion. Alli debes respaldar y aplicar una migracion
+No borres el volumen en producción. Allí debes respaldar y aplicar una migración
 SQL revisada usando la cuenta propietaria.
 
 Para volúmenes ya existentes, incorpora la evidencia JSONB de artefactos con:
@@ -531,7 +537,7 @@ reanalisar SBOM o aplicar retención.
 
 ## Host aislado
 
-Las cuatro imagenes (`postgres`, `backend`, `frontend`, `ingestor`) deben llegar
+Las cuatro imágenes (`postgres`, `backend`, `frontend`, `ingestor`) deben llegar
 ya construidas, analizadas, firmadas o verificadas y cargadas localmente. Usa
 referencias inmutables:
 
@@ -541,20 +547,20 @@ docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d
 ```
 
 `pull_policy: never` impide descargas accidentales. Antes de publicar
-`FRONTEND_BIND_ADDRESS` fuera de loopback, coloca autenticacion y TLS delante:
-la aplicacion todavia no implementa control de acceso de usuarios.
+`FRONTEND_BIND_ADDRESS` fuera de loopback, coloca autenticación y TLS delante:
+la aplicación todavía no implementa control de acceso de usuarios.
 
 ## Riesgos que siguen siendo estructurales
 
 - Un usuario Jenkins con acceso al daemon Docker equivale practicamente a root
-  en el host. Limita quien puede modificar o ejecutar jobs y considera un
+  en el host. Limita quién puede modificar o ejecutar jobs y considera un
   daemon rootless o agentes aislados.
-- Los Jenkinsfiles y scripts del repositorio son codigo ejecutable. No ejecutes
+- Los Jenkinsfiles y scripts del repositorio son código ejecutable. No ejecutes
   pull requests no confiables con credenciales ni acceso al laboratorio.
-- EMBA conserva temporalmente su ejecucion en el host Jenkins actual mediante
+- EMBA conserva temporalmente su ejecución en el host Jenkins actual mediante
   `agent any` y usa `sudo`. Esto mantiene compatibilidad operativa, pero es un
-  riesgo alto: limita estrictamente quien modifica o ejecuta el pipeline y no
-  analices ramas no confiables. La evolucion prevista es un agente dedicado
+  riesgo alto: limita estrictamente quién modifica o ejecuta el pipeline y no
+  analices ramas no confiables. La evolución prevista es un agente dedicado
   `emba-isolated` con un wrapper y `sudoers` restringido.
-- Sin autenticacion de usuarios, el bind seguro es `127.0.0.1`. Una red aislada
-  reduce exposicion, pero no sustituye autenticacion, autorizacion ni TLS.
+- Sin autenticación de usuarios, el bind seguro es `127.0.0.1`. Una red aislada
+  reduce la exposición, pero no sustituye la autenticación, la autorización ni TLS.

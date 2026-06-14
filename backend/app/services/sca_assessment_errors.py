@@ -1,0 +1,2 @@
+class ScaAssessmentIdentityError(RuntimeError):
+    pass

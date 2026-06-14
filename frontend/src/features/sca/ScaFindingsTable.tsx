@@ -65,7 +65,7 @@ export function ScaFindingsTable({
           <span>EPSS</span>
           <span>Alcance</span>
           <span>Estado</span>
-          <span>Fix Version</span>
+          <span>Versión corregida</span>
         </div>
         {page.items.map((finding) => {
           const version = formatComponentVersion(finding.component.version);
