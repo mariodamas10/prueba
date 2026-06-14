@@ -3,7 +3,6 @@ import {
   CircleHelp,
   CircleSlash,
   ClipboardCheck,
-  PackageCheck,
   SearchCheck,
   ShieldAlert,
 } from "lucide-react";
@@ -147,29 +146,16 @@ export function ScaDeterministicAssessment({ finding }: { finding: ScaFindingRea
             />
           </div>
 
-          <div className={styles.assessmentGrid}>
-            <AssessmentList
-              icon={<PackageCheck size={17} aria-hidden="true" />}
-              title="Datos que respaldan la propuesta"
-              items={evaluation.supporting_evidence}
-            />
-            {evaluation.conflicting_evidence.length ? (
+          {evaluation.conflicting_evidence.length ? (
+            <div className={styles.assessmentGrid}>
               <AssessmentList
                 icon={<CircleSlash size={17} aria-hidden="true" />}
                 title="Evidencias contradictorias"
                 items={evaluation.conflicting_evidence}
                 warning
               />
-            ) : null}
-            {evaluation.limitations.length ? (
-              <AssessmentList
-                icon={<CircleHelp size={17} aria-hidden="true" />}
-                title="Aspectos pendientes de confirmar"
-                items={evaluation.limitations}
-                warning
-              />
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </details>
 
