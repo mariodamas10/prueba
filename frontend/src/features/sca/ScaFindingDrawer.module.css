@@ -217,72 +217,85 @@
   font-size: 15px;
 }
 
-.deterministicSection {
+.decisionSummary {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 16px;
   background: rgba(118, 170, 255, .06);
   border: 1px solid rgba(118, 170, 255, .22);
   border-radius: var(--radius);
 }
 
-.deterministicGrid {
+.decisionGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
-.deterministicValue {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.decisionCheck {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
   min-width: 0;
   padding: 11px;
   background: var(--surface-2);
   border: 1px solid var(--border);
+  border-left-width: 3px;
   border-radius: var(--radius);
 }
 
-.deterministicValue > span {
+.decisionCheck > svg {
+  margin-top: 1px;
+}
+
+.decisionCheck > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.decisionCheck span {
   color: var(--fg-muted);
   font-size: 11px;
 }
 
-.deterministicValue > strong {
+.decisionCheck strong {
   color: var(--fg);
   font-size: 13px;
 }
 
-.deterministicValue > small {
+.decisionCheck small {
+  overflow-wrap: anywhere;
   color: var(--fg-2);
   font-size: 11px;
   line-height: 1.35;
 }
 
-.deterministicValue[data-tone="applicable"] {
+.decisionCheck[data-tone="applicable"] {
   border-left: 3px solid var(--sev-critical);
 }
 
-.deterministicValue[data-tone="not_applicable"] {
+.decisionCheck[data-tone="applicable"] > svg {
+  color: var(--sev-critical);
+}
+
+.decisionCheck[data-tone="not_applicable"] {
   border-left: 3px solid var(--ok);
 }
 
-.deterministicValue[data-tone="indeterminate"] {
+.decisionCheck[data-tone="not_applicable"] > svg {
+  color: var(--ok);
+}
+
+.decisionCheck[data-tone="indeterminate"] {
   border-left: 3px solid var(--sev-high);
 }
 
-.deterministicFacts,
-.assessmentList ul,
-.assessmentWarning ul {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin: 0;
-  padding-left: 18px;
-  color: var(--fg-2);
-  font-size: 12px;
-  line-height: 1.45;
+.decisionCheck[data-tone="indeterminate"] > svg {
+  color: var(--sev-high);
 }
 
 .verdictCard {
@@ -350,10 +363,167 @@
   line-height: 1.55;
 }
 
+.verdictScope {
+  padding: 10px 12px;
+  color: var(--fg-2);
+  background: rgba(118, 170, 255, .06);
+  border: 1px solid rgba(118, 170, 255, .16);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.verdictScope strong {
+  color: var(--fg);
+}
+
 .assessmentGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.analystAction {
+  padding: 16px;
+  background: rgba(89, 192, 138, .07);
+  border: 1px solid rgba(89, 192, 138, .24);
+  border-radius: var(--radius);
+}
+
+.actionHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.actionHeader h3 {
+  margin: 2px 0 0;
+  color: var(--fg);
+  font-size: 15px;
+}
+
+.actionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  color: var(--ok);
+  background: var(--ok-bg);
+  border: 1px solid rgba(89, 192, 138, .22);
+  border-radius: 50%;
+}
+
+.analystAction ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.analystAction li::marker {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.technicalDetails {
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.technicalDetails > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  color: var(--fg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.technicalDetails > summary::-webkit-details-marker {
+  display: none;
+}
+
+.technicalDetails > summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.technicalDetails > summary svg {
+  color: var(--brand-link);
+}
+
+.technicalDetails > summary small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.technicalDetails[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.technicalDetailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+}
+
+.explanationSteps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.explanationStep {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  padding: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--brand-link);
+  background: rgba(118, 170, 255, .1);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.explanationStep h4 {
+  margin: 2px 0 5px;
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.explanationStep p {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .assessmentList,
@@ -601,7 +771,8 @@
     grid-template-columns: 1fr;
   }
 
-  .deterministicGrid {
+  .decisionGrid,
+  .explanationSteps {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -616,5 +787,10 @@
 
   .assessmentMetadata {
     grid-template-columns: 1fr;
+  }
+
+  .technicalDetails > summary {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
