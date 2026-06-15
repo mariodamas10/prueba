@@ -7,7 +7,7 @@ set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"
 TAG="${BUILD_NUMBER:-local}"
-IMAGE="${REGISTRY}/cipherbit-frontend:${TAG}"
+IMAGE="${REGISTRY}/cipherbit-appsec-frontend:${TAG}"
 NODE_IMAGE="${NODE_IMAGE:-${REGISTRY}/node:20-alpine}"
 NGINX_IMAGE="${NGINX_IMAGE:-${REGISTRY}/nginx:alpine}"
 

@@ -1,6 +1,6 @@
 # frontend
 
-Web UI for CipherBit.
+Web UI for Cipherbit AppSec.
 
 ## Overview
 
@@ -37,5 +37,5 @@ npm install
 # On the air-gapped server:
 docker build \
   --build-arg NPM_REGISTRY=http://npm.internal/ \
-  -t registry.internal:5000/cipherbit-frontend:latest .
+  -t registry.internal:5000/cipherbit-appsec-frontend:latest .
 ```

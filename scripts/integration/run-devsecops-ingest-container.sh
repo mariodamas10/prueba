@@ -30,7 +30,7 @@ esac
 : "${LAB:?LAB is required}"
 : "${DEVSECOPS_DB_PASSWORD_FILE:?DEVSECOPS_DB_PASSWORD_FILE is required}"
 
-INGESTOR_IMAGE="${INGESTOR_IMAGE:-cipherbit-ingestor:local}"
+INGESTOR_IMAGE="${INGESTOR_IMAGE:-cipherbit-appsec-ingestor:local}"
 DEVSECOPS_DOCKER_NETWORK="${DEVSECOPS_DOCKER_NETWORK:-cipherbit_ingestion}"
 WORKSPACE_PATH="$(pwd -P)"
 LAB_PATH="$(cd "${LAB}" && pwd -P)"

@@ -77,7 +77,7 @@ no desactives la validación TLS.
 ```bash
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-docker build -t cipherbit-ingestor:local ../ingestor
+docker build -t cipherbit-appsec-ingestor:local ../ingestor
 docker compose ps
 ```
 
@@ -514,7 +514,7 @@ Propiedades globales:
 ```text
 DEVSECOPS_API_BASE_URL=http://127.0.0.1:3000/api/v1
 DEVSECOPS_API_CONTAINER_BASE_URL=http://backend:8000/api/v1
-INGESTOR_IMAGE=cipherbit-ingestor:local
+INGESTOR_IMAGE=cipherbit-appsec-ingestor:local
 DEVSECOPS_DOCKER_NETWORK=cipherbit_ingestion
 ```
 

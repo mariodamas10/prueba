@@ -9,7 +9,7 @@ services:
       - postgres_dev_access
 
   backend:
-    image: ${BACKEND_DEV_IMAGE:-cipherbit-backend-dev:local}
+    image: ${BACKEND_DEV_IMAGE:-cipherbit-appsec-backend-dev:local}
     pull_policy: build
     command:
       - uvicorn
@@ -25,7 +25,7 @@ services:
       API_DOCS_ENABLED: "true"
 
   frontend:
-    image: ${FRONTEND_DEV_IMAGE:-cipherbit-frontend-dev:local}
+    image: ${FRONTEND_DEV_IMAGE:-cipherbit-appsec-frontend-dev:local}
     pull_policy: build
     build:
       target: builder

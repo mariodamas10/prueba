@@ -16,6 +16,7 @@ env/
 .ruff_cache/
 .pytest_cache/
 pytest-cache-files-*/
+pytest-tmp/
 htmlcov/
 .coverage
 coverage.xml
@@ -33,6 +34,7 @@ out/
 .nuxt/
 .cache/
 *.tsbuildinfo
+frontend/coverage/
 
 # ── C / C++ ──────────────────────────────────────────────────────────────────
 *.o

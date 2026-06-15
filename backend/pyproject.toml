@@ -35,6 +35,7 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["app/tests"]
+addopts = ["--basetemp=pytest-tmp"]
 
 [tool.ruff]
 line-length = 100

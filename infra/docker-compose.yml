@@ -43,7 +43,7 @@ services:
     pids_limit: 200
 
   backend:
-    image: ${BACKEND_IMAGE:-cipherbit-backend:local}
+    image: ${BACKEND_IMAGE:-cipherbit-appsec-backend:local}
     pull_policy: never
     build:
       context: ../backend
@@ -111,7 +111,7 @@ services:
       - jenkins_api
 
   frontend:
-    image: ${FRONTEND_IMAGE:-cipherbit-frontend:local}
+    image: ${FRONTEND_IMAGE:-cipherbit-appsec-frontend:local}
     pull_policy: never
     build:
       context: ../frontend

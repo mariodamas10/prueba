@@ -26,5 +26,9 @@ line-length = 100
 [tool.mypy]
 strict = true
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--basetemp=pytest-tmp"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/ingestor"]

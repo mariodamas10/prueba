@@ -2,7 +2,7 @@
 
 ## 1. Propósito del sistema
 
-CipherBit DevSecOps es una plataforma DevSecOps orientada a redes locales aisladas. El sistema centraliza resultados de herramientas de seguridad, los normaliza, los persiste en PostgreSQL y los presenta en una consola web para análisis, revisión y auditoría.
+Cipherbit AppSec es una plataforma DevSecOps orientada a redes locales aisladas. El sistema centraliza resultados de herramientas de seguridad, los normaliza, los persiste en PostgreSQL y los presenta en una consola web para análisis, revisión y auditoría.
 
 ## 2. Alcance documental
 

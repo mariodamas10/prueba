@@ -7,7 +7,7 @@ set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"
 TAG="${BUILD_NUMBER:-local}"
-IMAGE="${REGISTRY}/cipherbit-ingestor:${TAG}"
+IMAGE="${REGISTRY}/cipherbit-appsec-ingestor:${TAG}"
 PYTHON_IMAGE="${PYTHON_IMAGE:-${REGISTRY}/python:3.11-slim}"
 
 echo "[ingestor] Building ${IMAGE}"

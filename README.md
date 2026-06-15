@@ -1,4 +1,4 @@
-# cipherbit
+# Cipherbit AppSec
 
 A DevSecOps platform for continuous vulnerability management,
 designed to operate on an **isolated local network (air-gapped)**.

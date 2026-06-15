@@ -7,7 +7,7 @@ set -euo pipefail
 
 REGISTRY="${REGISTRY:-registry.internal:5000}"
 TAG="${BUILD_NUMBER:-local}"
-IMAGE="${REGISTRY}/cipherbit-backend:${TAG}"
+IMAGE="${REGISTRY}/cipherbit-appsec-backend:${TAG}"
 PYTHON_IMAGE="${PYTHON_IMAGE:-${REGISTRY}/python:3.11-slim}"
 
 echo "[backend] Building ${IMAGE}"

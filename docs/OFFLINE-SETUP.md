@@ -1,6 +1,6 @@
 # Offline (Air-Gapped) Setup Guide
 
-This document describes how to deploy CipherBit on an isolated network with no external connectivity.
+This document describes how to deploy Cipherbit AppSec on an isolated network with no external connectivity.
 
 ---
 
