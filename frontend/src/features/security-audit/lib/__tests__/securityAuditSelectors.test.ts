@@ -43,11 +43,18 @@ function cat(controls: SecurityControlRead[]): SecurityControlCategoryRead {
 
 function audit(categories: SecurityControlCategoryRead[]): SecurityControlAuditRead {
   return {
-    id: 'audit-1', project_id: 1, execution_id: 'exec-1',
-    catalog_version: 'v4.0.0', categories,
-    summary: {} as any, framework_summary: [], attention_points: [],
-    executive_summary: '', created_at: '2024-01-01T00:00:00Z',
-  } as SecurityControlAuditRead
+    execution_id: 'exec-1',
+    project_name: 'Project 1',
+    build_number: 1,
+    generated_at: '2024-01-01T00:00:00Z',
+    catalog_version: 'v4.0.0',
+    scoring_model: 'test',
+    categories,
+    summary: {} as any,
+    framework_summary: [],
+    attention_points: [],
+    executive_summary: '',
+  }
 }
 
 describe('flattenControls', () => {
