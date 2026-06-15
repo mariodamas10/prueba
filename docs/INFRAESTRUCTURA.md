@@ -374,11 +374,16 @@ herramientas de análisis no deberían ejecutarse en esta misma VM.
 El equipo de preparación necesita Docker con contenedores Linux y acceso a
 Internet o a los mirrors corporativos. Ejecutar desde la raíz del repositorio:
 
+> Los comandos de esta sección son Bash. En Windows deben ejecutarse dentro de
+> WSL, no en PowerShell. No añadir una barra invertida seguida de espacios
+> (`\ `): Bash la interpreta como un argumento y ejecuta la línea siguiente
+> como otro comando. Los comandos críticos de la PoC se muestran en una sola
+> línea para que puedan copiarse desde Word o PDF sin romperse.
+
 ```bash
 REPO="$(pwd -P)"
 VERSION=0.1.0
 RELEASE_DIR="${HOME}/cipherbit-appsec-release-${VERSION}"
-
 mkdir -p "${RELEASE_DIR}"
 ```
 
@@ -390,36 +395,25 @@ git rev-parse HEAD
 ```
 
 No generar una release definitiva con cambios sin confirmar. Crear
-`infra/.env.release`:
+`infra/.env.release` con la misma variable `VERSION`:
 
 ```bash
 cd "${REPO}/infra"
-cp .env.example .env.release
+bash prepare-poc-env.sh "${VERSION}" .env.release
 ```
 
-Configurar al menos estas referencias:
-
-```env
-BACKEND_IMAGE=cipherbit-appsec-backend:0.1.0
-FRONTEND_IMAGE=cipherbit-appsec-frontend:0.1.0
-INGESTOR_IMAGE=cipherbit-appsec-ingestor:0.1.0
-POSTGRES_IMAGE=postgres:16-alpine
-```
+El script se niega a sobrescribir el archivo. Si se está regenerando
+deliberadamente una release, eliminar primero el `.env.release` anterior tras
+comprobar que no contiene configuración que deba conservarse. Revisar en él los
+valores de GitLab y Jenkins si también se utilizará para una prueba de arranque.
 
 Construir las imágenes finales:
 
 ```bash
 cd "${REPO}/infra"
-
 docker pull postgres:16-alpine
-
-docker compose --env-file .env.release \
-  -f docker-compose.yml \
-  build backend frontend
-
-docker build \
-  -t "cipherbit-appsec-ingestor:${VERSION}" \
-  "${REPO}/ingestor"
+docker compose --env-file .env.release -f docker-compose.yml build backend frontend
+docker build -t "cipherbit-appsec-ingestor:${VERSION}" "${REPO}/ingestor"
 ```
 
 Comprobar que las cuatro imágenes de ejecución existen:
@@ -435,52 +429,50 @@ Las imágenes base `python`, `node` y `nginx` no necesitan transferirse: ya
 están incorporadas en las imágenes finales. Exportar el conjunto de ejecución:
 
 ```bash
-docker save \
-  postgres:16-alpine \
-  "cipherbit-appsec-backend:${VERSION}" \
-  "cipherbit-appsec-frontend:${VERSION}" \
-  "cipherbit-appsec-ingestor:${VERSION}" \
-  -o "${RELEASE_DIR}/cipherbit-appsec-images-${VERSION}.tar"
+docker save postgres:16-alpine "cipherbit-appsec-backend:${VERSION}" "cipherbit-appsec-frontend:${VERSION}" "cipherbit-appsec-ingestor:${VERSION}" -o "${RELEASE_DIR}/cipherbit-appsec-images-${VERSION}.tar"
 ```
 
-Empaquetar exactamente el commit utilizado para construir. El prefijo crea el
-directorio `devsecops_platform` al extraer:
+Empaquetar exactamente el commit utilizado para construir. El archivo no añade
+un directorio raíz: este se creará explícitamente en la VM para evitar nombres
+concatenados como `devsecops_platforminfra`:
 
 ```bash
 cd "${REPO}"
-
-git archive \
-  --format=tar.gz \
-  --prefix=devsecops_platform/ \
-  --output="${RELEASE_DIR}/cipherbit-appsec-platform-${VERSION}.tar.gz" \
-  HEAD
+git archive --format=tar.gz --output="${RELEASE_DIR}/cipherbit-appsec-platform-${VERSION}.tar.gz" HEAD
 ```
 
 Registrar la revisión y calcular hashes:
 
 ```bash
 git rev-parse HEAD > "${RELEASE_DIR}/GIT_COMMIT"
-
 cd "${RELEASE_DIR}"
-sha256sum \
-  "cipherbit-appsec-images-${VERSION}.tar" \
-  "cipherbit-appsec-platform-${VERSION}.tar.gz" \
-  GIT_COMMIT \
-  > SHA256SUMS
+sha256sum "cipherbit-appsec-images-${VERSION}.tar" "cipherbit-appsec-platform-${VERSION}.tar.gz" GIT_COMMIT > SHA256SUMS
 ```
 
 El directorio resultante que debe transferirse es:
 
 ```text
-cipherbit-appsec-release-0.1.0/
-├── cipherbit-appsec-images-0.1.0.tar
-├── cipherbit-appsec-platform-0.1.0.tar.gz
+cipherbit-appsec-release-<VERSION>/
+├── cipherbit-appsec-images-<VERSION>.tar
+├── cipherbit-appsec-platform-<VERSION>.tar.gz
 ├── GIT_COMMIT
 └── SHA256SUMS
 ```
 
 No incluir `infra/.env`, `infra/.env.release` ni `infra/secrets/` en la
 transferencia.
+
+Antes de abandonar el equipo de preparación:
+
+```bash
+cd "${RELEASE_DIR}"
+sha256sum -c SHA256SUMS
+tar -tzf "cipherbit-appsec-platform-${VERSION}.tar.gz" | grep -E '^(infra/(\.env\.example|docker-compose\.yml|prepare-poc-env\.sh)|backend/Dockerfile|frontend/Dockerfile|ingestor/Dockerfile)$'
+```
+
+El segundo comando debe mostrar exactamente esos seis archivos. Si aparecen
+rutas como `devsecops_platforminfra/`, regenerar el paquete con el comando
+anterior.
 
 ### 9.3. Preparar la VM
 
@@ -510,55 +502,76 @@ root sobre la VM. Limitar este acceso a los operadores de la PoC.
 Crear los directorios persistentes:
 
 ```bash
-sudo mkdir -p \
-  /opt/devsecops-lab/platform \
-  /opt/devsecops-lab/imports \
-  /opt/devsecops-lab/artifacts \
-  /opt/devsecops-lab/monitoring \
-  /opt/devsecops-lab/vuln-dbs \
-  /opt/devsecops-lab/backups \
-  /opt/cipherbit/releases/0.1.0
-
-sudo chown -R "${USER}":"${USER}" \
-  /opt/devsecops-lab \
-  /opt/cipherbit
+VERSION=0.1.0
+sudo mkdir -p /opt/devsecops-lab/platform /opt/devsecops-lab/imports /opt/devsecops-lab/artifacts /opt/devsecops-lab/monitoring /opt/devsecops-lab/vuln-dbs /opt/devsecops-lab/backups "/opt/cipherbit/releases/${VERSION}"
+sudo chown -R "${USER}":"${USER}" /opt/devsecops-lab /opt/cipherbit
 ```
 
 Si el agente Jenkins utiliza el UID/GID `101:103` definido en los Jenkinsfiles,
 preparar los directorios en los que debe escribir:
 
 ```bash
-sudo chown -R 101:103 \
-  /opt/devsecops-lab/artifacts \
-  /opt/devsecops-lab/monitoring \
-  /opt/devsecops-lab/imports
-
-sudo chmod -R u+rwX,g+rwX,o-rwx \
-  /opt/devsecops-lab/artifacts \
-  /opt/devsecops-lab/monitoring \
-  /opt/devsecops-lab/imports
+sudo chown -R 101:103 /opt/devsecops-lab/artifacts /opt/devsecops-lab/monitoring /opt/devsecops-lab/imports
+sudo chmod -R u+rwX,g+rwX,o-rwx /opt/devsecops-lab/artifacts /opt/devsecops-lab/monitoring /opt/devsecops-lab/imports
 ```
 
 No utilizar permisos globales `777`.
 
-Copiar el contenido de la release a `/opt/cipherbit/releases/0.1.0`. Después:
+Copiar primero los cuatro archivos de la release a
+`/opt/cipherbit/releases/<VERSION>`. Crear el directorio no transfiere los
+artefactos. Si la release está en el directorio Descargas de Windows y la VM de
+prueba es WSL, un ejemplo es:
+
+```bash
+VERSION=0.1.0
+WINDOWS_RELEASE="/mnt/c/Users/<USUARIO_WINDOWS>/Downloads/cipherbit-appsec-release-${VERSION}"
+RELEASE_DIR="/opt/cipherbit/releases/${VERSION}"
+cp "${WINDOWS_RELEASE}/cipherbit-appsec-images-${VERSION}.tar" "${RELEASE_DIR}/"
+cp "${WINDOWS_RELEASE}/cipherbit-appsec-platform-${VERSION}.tar.gz" "${RELEASE_DIR}/"
+cp "${WINDOWS_RELEASE}/GIT_COMMIT" "${WINDOWS_RELEASE}/SHA256SUMS" "${RELEASE_DIR}/"
+```
+
+En una VM Citrix distinta de WSL, utilizar el mecanismo de transferencia
+corporativo y dejar esos mismos cuatro archivos en `RELEASE_DIR`. No copiar
+los ficheros `*:Zone.Identifier` generados por Windows.
+
+Después:
 
 ```bash
 VERSION=0.1.0
 RELEASE_DIR="/opt/cipherbit/releases/${VERSION}"
-
 cd "${RELEASE_DIR}"
+test -s "cipherbit-appsec-images-${VERSION}.tar"
+test -s "cipherbit-appsec-platform-${VERSION}.tar.gz"
+test -s GIT_COMMIT
+test -s SHA256SUMS
 sha256sum -c SHA256SUMS
 
-docker load \
-  -i "cipherbit-appsec-images-${VERSION}.tar"
-
-tar \
-  -xzf "cipherbit-appsec-platform-${VERSION}.tar.gz" \
-  -C /opt/devsecops-lab/platform
+docker load -i "cipherbit-appsec-images-${VERSION}.tar"
 
 REPO=/opt/devsecops-lab/platform/devsecops_platform
+mkdir -p "${REPO}"
+tar -xzf "cipherbit-appsec-platform-${VERSION}.tar.gz" -C "${REPO}"
+
+test -f "${REPO}/infra/docker-compose.yml"
+test -f "${REPO}/infra/.env.example"
+test -f "${REPO}/infra/prepare-poc-env.sh"
+test -f "${REPO}/backend/Dockerfile"
+test -f "${REPO}/frontend/Dockerfile"
+test -f "${REPO}/ingestor/Dockerfile"
 ```
+
+Errores observados durante la réplica y su interpretación:
+
+| Mensaje | Causa | Corrección |
+|---|---|---|
+| `chown: cannot access ' '` o `docker load accepts no arguments` | Se copió `\ ` con un espacio después de la barra | Utilizar los comandos de una sola línea |
+| `SHA256SUMS: No such file or directory` | El directorio de release estaba vacío | Copiar y validar los cuatro ficheros antes de continuar |
+| `cipherbit-appsec-platform-0.1.0.tar.gz: No such file` | Se mezclaron paquetes `0.1.0` y `0.5.0` | Imágenes, plataforma, directorio y `VERSION` deben usar la misma versión |
+| `${0.5.0}: bad substitution` | Se intentó usar una versión como nombre de variable | Ejecutar `VERSION=0.5.0` y referenciar `${VERSION}` |
+| Directorios `devsecops_platforminfra`, `devsecops_platformbackend`, etc. | El paquete tenía un prefijo mal formado | Regenerar el paquete sin prefijo y extraerlo dentro de `${REPO}` |
+| `Missing or empty secret` | La redirección se separó del `printf` | Crear cada token en una sola línea y comprobar `test -s` |
+| `unable to prepare context: .../frontend not found` | `.env` apuntaba a `:local` y el repositorio estaba mal extraído | Generar `.env` con `prepare-poc-env.sh` y arrancar con `--no-build` |
 
 Verificar que no falta ninguna imagen:
 
@@ -571,14 +584,18 @@ docker image inspect postgres:16-alpine >/dev/null
 
 ### 9.4. Configurar la PoC
 
-Crear la configuración de ejecución:
+Crear la configuración de ejecución directamente con la versión cargada:
 
 ```bash
 cd "${REPO}/infra"
-cp .env.example .env
+bash prepare-poc-env.sh "${VERSION}"
 ```
 
-Valores principales:
+No continuar con las imágenes `:local` de `.env.example`. El script se niega
+a sobrescribir un `.env` existente; si ya existe una configuración real,
+conservarla y actualizar manualmente únicamente las tres referencias de imagen.
+
+Editar después los valores corporativos. El resultado principal debe ser:
 
 ```env
 # Exposición de la PoC hacia las máquinas Citrix.
@@ -586,9 +603,9 @@ FRONTEND_BIND_ADDRESS=0.0.0.0
 FRONTEND_PORT=3000
 
 POSTGRES_IMAGE=postgres:16-alpine
-BACKEND_IMAGE=cipherbit-appsec-backend:0.1.0
-FRONTEND_IMAGE=cipherbit-appsec-frontend:0.1.0
-INGESTOR_IMAGE=cipherbit-appsec-ingestor:0.1.0
+BACKEND_IMAGE=cipherbit-appsec-backend:<VERSION>
+FRONTEND_IMAGE=cipherbit-appsec-frontend:<VERSION>
+INGESTOR_IMAGE=cipherbit-appsec-ingestor:<VERSION>
 
 DEVSECOPS_LAB_ROOT=/opt/devsecops-lab
 
@@ -630,15 +647,20 @@ chmod 0700 secrets
 openssl rand -hex 32 > secrets/postgres_owner_password.txt
 openssl rand -hex 32 > secrets/backend_db_password.txt
 openssl rand -hex 32 > secrets/ingestor_db_password.txt
-
-printf '%s' '<TOKEN_API_JENKINS>' \
-  > secrets/jenkins_api_token.txt
-printf '%s' '<TOKEN_WEBHOOK_JENKINS>' \
-  > secrets/jenkins_webhook_token.txt
-printf '%s' '<TOKEN_GITLAB>' \
-  > secrets/gitlab_access_token.txt
-
+printf '%s' '<TOKEN_API_JENKINS>' > secrets/jenkins_api_token.txt
+printf '%s' '<TOKEN_WEBHOOK_JENKINS>' > secrets/jenkins_webhook_token.txt
+printf '%s' '<TOKEN_GITLAB>' > secrets/gitlab_access_token.txt
+for secret in secrets/*.txt; do test -s "${secret}" || { echo "Secreto vacío: ${secret}" >&2; exit 1; }; done
 bash prepare-secret-permissions.sh
+```
+
+No ejecutar `bash bash prepare-secret-permissions.sh`; el comando correcto es
+`bash prepare-secret-permissions.sh`. Si aparece `setfacl is required`, instalar
+el paquete `acl` antes de repetir el script:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y acl
 ```
 
 El token GitLab debe estar limitado al proyecto y disponer solo de los permisos
@@ -651,29 +673,41 @@ No utilizar `docker-compose.dev.yml` en la VM:
 
 ```bash
 cd "${REPO}/infra"
-
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  config --images
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml config --images
 ```
 
 La salida debe incluir:
 
 ```text
 postgres:16-alpine
-cipherbit-appsec-backend:0.1.0
-cipherbit-appsec-frontend:0.1.0
+cipherbit-appsec-backend:<VERSION>
+cipherbit-appsec-frontend:<VERSION>
+```
+
+El ingestor no aparece en `config --images` porque es un contenedor efímero
+lanzado por Jenkins. Verificarlo aparte:
+
+```bash
+docker image inspect "cipherbit-appsec-ingestor:${VERSION}" >/dev/null
+```
+
+Si la salida contiene imágenes `:local`, detenerse y corregir `.env`:
+
+```bash
+grep -E '^(BACKEND_IMAGE|FRONTEND_IMAGE|INGESTOR_IMAGE)=' .env
+docker image inspect "cipherbit-appsec-backend:${VERSION}" >/dev/null
+docker image inspect "cipherbit-appsec-frontend:${VERSION}" >/dev/null
 ```
 
 Arrancar:
 
 ```bash
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  up -d
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml up -d --no-build
 ```
+
+`--no-build` es obligatorio en la VM. Si una imagen no existe con la etiqueta
+configurada, Compose debe fallar y no intentar usar los contextos
+`../backend` o `../frontend`.
 
 En una instalación limpia, PostgreSQL ejecuta automáticamente
 `001-schema.sql` y `002-create-app-role.sh`. No aplicar manualmente las
@@ -683,25 +717,11 @@ migraciones sobre un volumen vacío.
 
 ```bash
 cd "${REPO}/infra"
-
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  ps
-
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml ps
 curl --fail http://127.0.0.1:3000/healthz
 curl --fail http://127.0.0.1:3000/api/v1/health
-
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  exec backend python -m app.verify_gitlab
-
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  port frontend 8080
-
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml exec backend python -m app.verify_gitlab
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml port frontend 8080
 docker port cipherbit-backend-1
 docker port cipherbit-postgres-1
 ```
@@ -720,7 +740,7 @@ Si se utiliza DNS corporativo, la URL recomendada para la PoC es
 Los jobs general y de monitorización deben utilizar:
 
 ```text
-INGESTOR_IMAGE=cipherbit-appsec-ingestor:0.1.0
+INGESTOR_IMAGE=cipherbit-appsec-ingestor:<VERSION>
 DEVSECOPS_DOCKER_NETWORK=cipherbit_ingestion
 DEVSECOPS_API_BASE_URL=http://<IP_O_DNS_DE_LA_VM>:3000/api/v1
 DEVSECOPS_API_CONTAINER_BASE_URL=http://backend:8000/api/v1
@@ -737,10 +757,7 @@ Parada sin pérdida de datos:
 
 ```bash
 cd "${REPO}/infra"
-docker compose --env-file .env \
-  -f docker-compose.yml \
-  -f docker-compose.offline.yml \
-  stop
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.offline.yml stop
 ```
 
 Antes de actualizar, realizar un backup de PostgreSQL y conservar la release
